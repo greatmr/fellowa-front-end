@@ -28,4 +28,4 @@ Tier 3 triggers from `.claude/CLAUDE.md` apply, or: you would add a shared compo
 
 ## Never
 
-Redesign architecture without cause; mix a refactor into a behavior change; add a dependency without saying so and why; hand-edit a file in `src/components/ui/` beyond what the task needs (they are vendored from the shadcn registry and should stay updatable); re-implement a shadcn primitive that already exists; put authorization logic on the client; commit, push, branch or stash unless asked.
+Redesign architecture without cause; mix a refactor into a behavior change; add a dependency without saying so and why; hand-edit a file in `src/components/ui/` beyond what the task needs (they are vendored from the shadcn registry and should stay updatable); re-implement a shadcn primitive that already exists; put authorization logic on the client; stash unless asked; commit, branch and merge only as skill `git-conventions` → Merging describes, for the task you were given.
