@@ -8,17 +8,18 @@ import { Button } from '@/components/ui/button'
 
 /**
  * The public address with a copy button (presentation `DashboardView`
- * :449-466 @ d843c3b), showing the real address `/creators/:id` (C-9)
- * instead of the prototype's `fellowa.ir/{slug}`. Always shown; copying is
- * held back until the page is published, because an unpublished page
- * answers 404 to everyone else (FQ-29 default).
+ * :449-466 @ d843c3b): the username link `fellowa.ir/<alias>` (FQ-37,
+ * FE-PAGE-04), shown left to right. Shown whenever the page has a username;
+ * copying is held back until the page is published, because an unpublished
+ * page answers 404 to everyone else (FQ-29 default).
  */
 export function PublicAddressRow({
-  path,
+  display,
   url,
   isPublished,
 }: {
-  path: string
+  /** Host and path for reading (`fellowa.ir/sara`). */
+  display: string
   /** Absolute; `null` when the app origin is not configured. */
   url: string | null
   isPublished: boolean
@@ -46,7 +47,7 @@ export function PublicAddressRow({
           dir="ltr"
           className="min-w-0 text-body font-semibold break-all text-primary"
         >
-          {url ?? path}
+          {display}
         </bdi>
         <Button
           type="button"

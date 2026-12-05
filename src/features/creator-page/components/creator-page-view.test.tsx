@@ -86,7 +86,7 @@ const postPage = (
   page?: { total?: number; next?: number | null }
 ): CreatorPostPage => parseCreatorPostPage(ok(rawPostPage(items, page)), 4)
 
-const PAGE_URL = 'https://fellowa.test/creators/4'
+const PAGE_URL = 'https://fellowa.test/dana'
 
 type Overrides = {
   profile?: Partial<CreatorProfile>
@@ -269,6 +269,38 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       renderPage('signedIn')
 
       expect(screen.queryByText(/live preview of your public page/)).toBeNull()
+    })
+  })
+
+  describe('support card (FQ-39, FE-PAGE-04)', () => {
+    it.each<CreatorPageViewer>(['anonymous', 'signedIn'])(
+      'is in the side column for a %s visitor, payment disabled',
+      (viewer) => {
+        renderPage(viewer)
+        const side = page().getByRole('complementary', {
+          name: 'One-time support',
+        })
+        expect(
+          within(side).getByRole('heading', { name: 'One-time support' })
+        ).toBeInTheDocument()
+        expect(
+          within(side).getByRole('button', { name: 'Pay and support' })
+        ).toBeDisabled()
+      }
+    )
+
+    it('is never shown to the owner, on /creators/:id or /me', () => {
+      renderPage('owner')
+      expect(
+        screen.queryByRole('heading', { name: 'One-time support' })
+      ).not.toBeInTheDocument()
+    })
+
+    it('is never shown on the own page, published or not', () => {
+      renderPage('owner', { ownPage: { isPublished: true } })
+      expect(
+        screen.queryByRole('heading', { name: 'One-time support' })
+      ).not.toBeInTheDocument()
     })
   })
 
@@ -833,7 +865,7 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
     expect(creatorPageTab(value)).toBe(tab)
   })
 
-  describe("the owner's preview at /creator (BE-LAND-10)", () => {
+  describe("the owner's own page at /me (BE-LAND-10)", () => {
     const unpublished = { ownPage: { isPublished: false } }
 
     it('shows the not-published bar with publish and edit, and nothing to share', () => {

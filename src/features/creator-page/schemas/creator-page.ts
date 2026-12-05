@@ -104,6 +104,27 @@ const rawPostPageSchema = z.object({
   }),
 })
 
+const rawCreatorByAliasSchema = z.object({ id, alias: z.string().min(1) })
+
+/**
+ * `GET /landing/creators/by-alias/:alias` (BE-LAND-11, FQ-37): the published
+ * page's id and its username as stored. Only the id is used: the page itself
+ * is read from `creators/:id`.
+ */
+export function parseCreatorByAlias(value: unknown): {
+  id: number
+  alias: string
+} {
+  return parseEnvelope(rawCreatorByAliasSchema, value, invalid)
+}
+
+/**
+ * A `/<username>` route segment in the username format (BE-LAND-11's own
+ * check, `^[A-Za-z0-9_]{3,30}$`, not trimmed). Anything else is a 404 without
+ * a request.
+ */
+export const usernameSegmentSchema = z.string().regex(/^[A-Za-z0-9_]{3,30}$/)
+
 export function parseCreatorProfile(value: unknown): CreatorProfile {
   return toCreatorProfile(parseEnvelope(rawProfileSchema, value, invalid))
 }

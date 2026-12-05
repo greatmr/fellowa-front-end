@@ -27,6 +27,8 @@ import { googleSignInEnabled } from '@/features/auth/server/google-sign-in'
 import { getSession } from '@/features/auth/server/session'
 import { redirect } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
+import { env } from '@/lib/env'
+import { usernameLinkPrefix } from '@/lib/username-link'
 
 type Props = {
   mode:
@@ -171,6 +173,7 @@ export async function PageAddressScreen({ locale, searchParams }: StepProps) {
       profileName={session.user.displayName}
       currentAddress={backFromInterests ? session.user.alias : null}
       backFromInterests={backFromInterests}
+      addressPrefix={usernameLinkPrefix(env.NEXT_PUBLIC_APP_URL)}
     />
   )
 }

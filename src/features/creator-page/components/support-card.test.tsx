@@ -1,0 +1,60 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+
+import { renderWithIntl } from '../../../../test/render'
+import { SupportCard } from './support-card'
+
+const renderCard = (locale: 'en' | 'fa' = 'en') =>
+  renderWithIntl(<SupportCard name="Dana" />, { locale, strict: true })
+
+const amount = () => screen.getByLabelText('Amount to support Dana')
+
+describe('SupportCard (FQ-39)', () => {
+  it('keeps digits only, grouped as typed, with the amount and its unit below', async () => {
+    const user = userEvent.setup()
+    renderCard()
+
+    await user.type(amount(), '0a1-5x0000')
+
+    expect(amount()).toHaveValue('150,000')
+    expect(amount()).toHaveAttribute('dir', 'ltr')
+    expect(screen.getByText('150,000 Toman')).toBeInTheDocument()
+  })
+
+  it('fills the field from a preset chip and marks it pressed', async () => {
+    const user = userEvent.setup()
+    renderCard()
+
+    const chip = screen.getByRole('button', { name: '50,000 Toman' })
+    await user.click(chip)
+
+    expect(amount()).toHaveValue('50,000')
+    expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.getByRole('button', { name: '30,000 Toman' })
+    ).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('never lets payment start: the button is disabled, coming soon', async () => {
+    const user = userEvent.setup()
+    renderCard()
+
+    await user.click(screen.getByRole('button', { name: '300,000 Toman' }))
+
+    const pay = screen.getByRole('button', { name: 'Pay and support' })
+    expect(pay).toBeDisabled()
+    expect(pay).toHaveAccessibleDescription(
+      'One-time support payments are coming soon.'
+    )
+  })
+
+  it('accepts Persian digits and shows Persian figures in fa', async () => {
+    const user = userEvent.setup()
+    renderCard('fa')
+
+    await user.type(screen.getByLabelText('مبلغ حمایت از Dana'), '۲۵۰۰۰')
+
+    expect(screen.getByLabelText('مبلغ حمایت از Dana')).toHaveValue('۲۵٬۰۰۰')
+  })
+})

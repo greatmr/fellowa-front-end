@@ -56,7 +56,7 @@ export default async function CreatorLayout({
  */
 async function CreatorFrame({ children }: { children: React.ReactNode }) {
   const session = await getSession()
-  // No alias: no item; otherwise `/creator`, which previews an unpublished
+  // No alias: no item; otherwise `/me`, which previews an unpublished
   // page (`ownPageHref`).
   const ownPageHref = session ? ownPageHrefOf(session.user) : undefined
 

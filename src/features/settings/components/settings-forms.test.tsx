@@ -395,6 +395,7 @@ describe('SettingsView page name section', () => {
       <SettingsView
         viewerId={42}
         email="me@example.com"
+        alias="dana_atelier"
         isVerified
         personal={{ firstName: '', lastName: '', phoneNumber: '' }}
         page={page}
@@ -430,12 +431,41 @@ describe('SettingsView page name section', () => {
   })
 })
 
+describe('SettingsView username (FQ-37)', () => {
+  const view = (alias: string | null) =>
+    renderForm(
+      <SettingsView
+        viewerId={42}
+        email={null}
+        alias={alias}
+        isVerified
+        personal={{ firstName: '', lastName: '', phoneNumber: '' }}
+        page={{ hasPage: alias !== null, pageName: null }}
+        password={{ hasPassword: true, hasDisplayName: true }}
+        heading={<h1>Settings</h1>}
+      />
+    )
+
+  it('shows the username as @alias, left to right', () => {
+    view('dana_atelier')
+
+    expect(screen.getByText('@dana_atelier')).toHaveAttribute('dir', 'ltr')
+  })
+
+  it('says there is none yet before the address step', () => {
+    view(null)
+
+    expect(screen.getByText('No username yet')).toBeInTheDocument()
+  })
+})
+
 describe('SettingsView password section (FE-AUTH-05)', () => {
   const view = (password: { hasPassword: boolean; hasDisplayName: boolean }) =>
     renderForm(
       <SettingsView
         viewerId={42}
         email={null}
+        alias={null}
         isVerified
         personal={{ firstName: '', lastName: '', phoneNumber: '' }}
         page={{ hasPage: true, pageName: null }}

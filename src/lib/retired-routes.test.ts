@@ -14,6 +14,8 @@ describe('retiredPanelRedirects (FE-SHELL-05)', () => {
     ['/studio/tiers', '/tiers'],
     ['/studio/audience', '/audience'],
     ['/studio/payouts', '/payouts'],
+    // FE-PAGE-04: the own page.
+    ['/creator', '/me'],
   ])('sends %s to %s permanently, in both locale forms', (source, to) => {
     expect(rules).toContainEqual({ source, destination: to, permanent: true })
     expect(rules).toContainEqual({
@@ -23,10 +25,12 @@ describe('retiredPanelRedirects (FE-SHELL-05)', () => {
     })
   })
 
-  it('redirects only from the old prefix, never to it', () => {
+  it('redirects only from the retired addresses, never to them', () => {
     for (const rule of rules) {
-      expect(rule.source).toMatch(/^(\/:locale\(fa\|en\))?\/studio(\/|$)/)
-      expect(rule.destination).not.toMatch(/studio/)
+      expect(rule.source).toMatch(
+        /^(\/:locale\(fa\|en\))?\/(studio(\/|$)|creator$)/
+      )
+      expect(rule.destination).not.toMatch(/studio|\/creator$/)
       expect(rule.permanent).toBe(true)
     }
   })
@@ -37,5 +41,7 @@ describe('currentPanelPath', () => {
     expect(currentPanelPath('/studio/tiers')).toBe('/tiers')
     expect(currentPanelPath('/studio/posts/:postId/edit')).toBeUndefined()
     expect(currentPanelPath('/tiers')).toBeUndefined()
+    expect(currentPanelPath('/creator')).toBe('/me')
+    expect(currentPanelPath('/creators')).toBeUndefined()
   })
 })

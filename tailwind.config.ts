@@ -206,6 +206,15 @@ export const maxWidth = {
   'tier-card': `calc((${publicWidth} - 3rem - 2rem) / 3)`,
 } as const
 
+/**
+ * The public creator page's two columns at `lg` (presentation
+ * `CreatorProfileView` `lg:grid-cols-[1fr_330px]` @ af4966f): the main column
+ * and the side column with the support card (FE-PAGE-04, FQ-39).
+ */
+export const gridTemplateColumns = {
+  'creator-page': 'minmax(0, 1fr) 20.625rem',
+} as const
+
 export const boxShadow = {
   soft: '0 2px 10px -4px rgb(16 16 16 / 0.10)',
   panel: '0 24px 60px -24px rgb(16 16 16 / 0.30)',
@@ -347,6 +356,7 @@ const config = {
       borderRadius,
       spacing,
       maxWidth,
+      gridTemplateColumns,
       boxShadow,
       backgroundImage,
       blur,

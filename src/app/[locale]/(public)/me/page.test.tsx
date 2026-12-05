@@ -41,13 +41,13 @@ beforeEach(() => {
   mocks.redirect.mockClear()
 })
 
-describe('/creator (BE-LAND-10)', () => {
-  it('sends a signed-out visitor to sign in and back to /creator', async () => {
+describe('/me (BE-LAND-10, FE-PAGE-04)', () => {
+  it('sends a signed-out visitor to sign in and back to /me', async () => {
     mocks.load.mockResolvedValue({ kind: 'signedOut' })
 
     await expect(Page(props())).rejects.toThrow('NEXT_REDIRECT')
     expect(mocks.redirect).toHaveBeenCalledWith({
-      href: { pathname: '/auth', query: { returnTo: '/creator' } },
+      href: { pathname: '/auth', query: { returnTo: '/me' } },
       locale: 'en',
     })
   })
@@ -77,7 +77,7 @@ describe('/creator (BE-LAND-10)', () => {
       screen.getByRole('link', { name: 'Choose an address' })
     ).toHaveAttribute(
       'href',
-      expect.stringMatching(/\/auth\/url\?returnTo=%2Fcreator$/)
+      expect.stringMatching(/\/auth\/url\?returnTo=%2Fme$/)
     )
     expect(mocks.redirect).not.toHaveBeenCalled()
   })

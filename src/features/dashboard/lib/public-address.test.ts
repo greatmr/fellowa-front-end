@@ -31,10 +31,10 @@ describe('postReaderUrl', () => {
 })
 
 describe('ownPageHref', () => {
-  it('opens /creator for an account with an address, published or not', () => {
-    // `/creator` previews an unpublished page (BE-LAND-10), so publication
-    // no longer changes the link.
-    expect(ownPageHref({ alias: 'sara' })).toBe('/creator')
+  it('opens /me for an account with an address, published or not', () => {
+    // `/me` previews an unpublished page (BE-LAND-10, FE-PAGE-04), so
+    // publication does not change the link.
+    expect(ownPageHref({ alias: 'sara' })).toBe('/me')
   })
 
   it('has no item without an address', () => {
