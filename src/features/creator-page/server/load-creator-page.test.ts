@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   tiers: vi.fn(),
   posts: vi.fn(),
   collections: vi.fn(),
+  goal: vi.fn(),
   session: vi.fn(),
   categories: vi.fn(),
 }))
@@ -19,6 +20,7 @@ vi.mock('@/features/creator-page/api/creator-page-api', () => ({
   getCreatorTiers: api.tiers,
   getCreatorPostPage: api.posts,
   getCreatorCollections: api.collections,
+  getCreatorGoal: api.goal,
 }))
 vi.mock('@/features/auth/server', () => ({
   readOptionalSessionToken: api.session,
@@ -42,9 +44,20 @@ beforeEach(() => {
   api.tiers.mockResolvedValue([])
   api.posts.mockResolvedValue(firstPage)
   api.collections.mockResolvedValue([])
+  api.goal.mockResolvedValue(null)
   api.session.mockResolvedValue(null)
   api.categories.mockResolvedValue([{ id: 2, title: 'Music' }])
 })
+
+const goal = {
+  id: 1,
+  title: 'A new microphone',
+  description: null,
+  targetAmount: 20_000_000,
+  raisedAmount: 5_000_000,
+  isVisible: true,
+  updatedAt: '2026-12-05T10:00:00.000Z',
+}
 
 describe('loadCreatorPage (FE-PAGE-01/02/03)', () => {
   it('reads everything for a canonical id and names the category', async () => {
@@ -60,6 +73,15 @@ describe('loadCreatorPage (FE-PAGE-01/02/03)', () => {
     expect(api.profile).toHaveBeenCalledWith(4, undefined)
     // The first page of the public list, read with no token (Q-51).
     expect(api.posts).toHaveBeenCalledWith(4, 1)
+  })
+
+  it('reads the visible goal (BE-USER-09), and hides only it on failure', async () => {
+    api.goal.mockResolvedValue(goal)
+    expect(await loadCreatorPage('4')).toMatchObject({ goal })
+    expect(api.goal).toHaveBeenCalledWith(4)
+
+    api.goal.mockRejectedValue(new ApiError({ message: 'boom', status: 500 }))
+    expect(await loadCreatorPage('4')).toMatchObject({ profile, goal: null })
   })
 
   it('has no link to share without a username (FQ-37)', async () => {

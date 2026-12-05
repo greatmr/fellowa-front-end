@@ -6,6 +6,7 @@ import {
   getOwnCreatorPage,
   getOwnCreatorPostPage,
   getOwnCreatorTiers,
+  getOwnGoal,
 } from '@/features/creator-page/api/creator-page-api'
 import { InvalidCreatorPageResponseError } from '@/features/creator-page/schemas/creator-page'
 import {
@@ -42,13 +43,19 @@ export async function loadOwnCreatorPage(): Promise<OwnCreatorPageResult> {
   const { token, user } = session
 
   try {
-    const [own, tiers, posts, collections, categories] = await Promise.all([
-      getOwnCreatorPage(token),
-      getOwnCreatorTiers(token).catch(() => null),
-      getOwnCreatorPostPage(token, user.id, 1).catch(() => null),
-      getOwnCreatorCollections(token).catch(() => null),
-      loadExploreCategories(),
-    ])
+    const [own, tiers, posts, collections, ownGoal, categories] =
+      await Promise.all([
+        getOwnCreatorPage(token),
+        getOwnCreatorTiers(token).catch(() => null),
+        getOwnCreatorPostPage(token, user.id, 1).catch(() => null),
+        getOwnCreatorCollections(token).catch(() => null),
+        // The owner's goal, visible or not (BE-USER-09); unreadable → the
+        // card reads it itself.
+        getOwnGoal(token)
+          .then((goal) => ({ goal }))
+          .catch(() => null),
+        loadExploreCategories(),
+      ])
     // The token's own page, or a backend defect: never another page.
     if (own.profile.id !== user.id) throw new InvalidCreatorPageResponseError()
     return {
@@ -58,6 +65,8 @@ export async function loadOwnCreatorPage(): Promise<OwnCreatorPageResult> {
         tiers,
         posts,
         collections,
+        goal: ownGoal?.goal?.isVisible ? ownGoal.goal : null,
+        ownGoal,
         categoryTitle:
           categories.find((c) => c.id === own.profile.categoryId)?.title ??
           null,

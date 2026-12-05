@@ -17,6 +17,14 @@ const actions = vi.hoisted(() => ({
   listOwnPageCollectionPostsAction: vi.fn(),
 }))
 vi.mock('@/features/creator-page/server/actions', () => actions)
+// The owner's goal on /me (FE-PAGE-05): its HTTP boundary is tested in
+// goal-actions.test.ts.
+const goalActions = vi.hoisted(() => ({
+  getOwnGoalAction: vi.fn(),
+  saveOwnGoalAction: vi.fn(),
+  deleteOwnGoalAction: vi.fn(),
+}))
+vi.mock('@/features/creator-page/server/goal-actions', () => goalActions)
 // The dashboard's shared publish action (FE-STUDIO-03), used by the owner's
 // preview bar; its HTTP boundary is tested with the dashboard.
 const publish = vi.hoisted(() => ({
@@ -34,6 +42,7 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
 import type { CreatorPageViewer } from '@/features/creator-page/server/load-creator-page'
 import type {
   CreatorCollection,
+  CreatorGoal,
   CreatorPostPage,
   CreatorProfile,
   CreatorTier,
@@ -95,6 +104,8 @@ type Overrides = {
   collections?: CreatorCollection[] | null
   categoryTitle?: string | null
   pageUrl?: string | null
+  goal?: CreatorGoal | null
+  ownGoal?: { goal: CreatorGoal | null } | null
   initialTab?: 'posts' | 'collections' | 'tiers' | 'about'
   ownPage?: { isPublished: boolean }
 }
@@ -113,6 +124,8 @@ function view(viewer: CreatorPageViewer, overrides: Overrides = {}) {
           ? 'Music'
           : overrides.categoryTitle
       }
+      goal={overrides.goal ?? null}
+      ownGoal={overrides.ownGoal}
       viewer={viewer}
       pageUrl={overrides.pageUrl === undefined ? PAGE_URL : overrides.pageUrl}
       initialTab={overrides.initialTab}
@@ -144,7 +157,18 @@ const page = () => within(screen.getByRole('article'))
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/en/creators/4')
+  goalActions.getOwnGoalAction.mockResolvedValue({ ok: true, data: null })
 })
+
+const goal: CreatorGoal = {
+  id: 1,
+  title: 'A new microphone',
+  description: 'For clearer episodes.',
+  targetAmount: 20_000_000,
+  raisedAmount: 5_000_000,
+  isVisible: true,
+  updatedAt: '2026-12-05T10:00:00.000Z',
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -278,7 +302,7 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       (viewer) => {
         renderPage(viewer)
         const side = page().getByRole('complementary', {
-          name: 'One-time support',
+          name: 'Goal and support',
         })
         expect(
           within(side).getByRole('heading', { name: 'One-time support' })
@@ -301,6 +325,63 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       expect(
         screen.queryByRole('heading', { name: 'One-time support' })
       ).not.toBeInTheDocument()
+    })
+  })
+
+  describe('goal (FQ-38, FE-PAGE-05)', () => {
+    it('shows a visitor the visible goal, read-only, above the support card', () => {
+      renderPage('anonymous', { goal })
+      const side = page().getByRole('complementary', {
+        name: 'Goal and support',
+      })
+      const headings = within(side)
+        .getAllByRole('heading')
+        .map((heading) => heading.textContent)
+      expect(headings).toEqual(['A new microphone', 'One-time support'])
+      expect(within(side).getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '25'
+      )
+      expect(within(side).getByText('20,000,000 Toman')).toBeInTheDocument()
+      expect(
+        within(side).queryByRole('button', { name: /Edit goal/ })
+      ).toBeNull()
+    })
+
+    it('shows a visitor no goal card when there is none', () => {
+      renderPage('signedIn', { goal: null })
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      expect(screen.queryByText('No goal yet')).toBeNull()
+    })
+
+    it('shows the owner on /me their hidden goal with a badge and an edit button', () => {
+      renderPage('owner', {
+        ownPage: { isPublished: true },
+        ownGoal: { goal: { ...goal, isVisible: false } },
+      })
+      expect(page().getByText('Hidden from visitors')).toBeVisible()
+      expect(
+        page().getByRole('button', { name: 'Edit goal' })
+      ).toBeInTheDocument()
+      expect(goalActions.getOwnGoalAction).not.toHaveBeenCalled()
+    })
+
+    it('offers the owner on /me to create a goal when there is none', () => {
+      renderPage('owner', {
+        ownPage: { isPublished: false },
+        ownGoal: { goal: null },
+      })
+      expect(page().getByText('No goal yet')).toBeVisible()
+      expect(
+        page().getByRole('button', { name: 'Create a goal' })
+      ).toBeInTheDocument()
+    })
+
+    it('reads the goal itself when the server could not', async () => {
+      goalActions.getOwnGoalAction.mockResolvedValue({ ok: true, data: goal })
+      renderPage('owner', { ownPage: { isPublished: true }, ownGoal: null })
+      expect(await page().findByText('A new microphone')).toBeVisible()
+      expect(goalActions.getOwnGoalAction).toHaveBeenCalledWith(4)
     })
   })
 

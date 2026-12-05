@@ -8,7 +8,18 @@ import {
   parseCreatorTiers,
   parseOwnCreatorPage,
 } from '@/features/creator-page/schemas/creator-page'
-import { apiDelete, apiGet, apiPost, withBearer } from '@/lib/api/client'
+import {
+  parseGoal,
+  parseGoalOrNull,
+} from '@/features/creator-page/schemas/goal'
+import type { GoalPayload } from '@/features/creator-page/types/creator-page'
+import {
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPut,
+  withBearer,
+} from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 
 /**
@@ -177,4 +188,32 @@ export async function setFollowing(
         (!follow && error.code === 'SUB_FOLLOW_NOT_FOUND'))
     if (!settled) throw error
   }
+}
+
+/**
+ * `GET /landing/creators/:id/goal` (BE-USER-09): the goal visitors see;
+ * `null` when there is none or it is hidden. 404 when the page is not public.
+ */
+export async function getCreatorGoal(id: number) {
+  return parseGoalOrNull(await apiGet<unknown>(`/landing/creators/${id}/goal`))
+}
+
+/**
+ * `GET /user/goal` (BE-USER-09): the owner's goal, visible or not, or
+ * `null`. 400 `USER_ALIAS_REQUIRED` without a page.
+ */
+export async function getOwnGoal(token: string) {
+  return parseGoalOrNull(await apiGet<unknown>('/user/goal', withBearer(token)))
+}
+
+/** `PUT /user/goal`: creates or replaces the owner's goal; answers it. */
+export async function putOwnGoal(token: string, payload: GoalPayload) {
+  return parseGoal(
+    await apiPut<unknown, GoalPayload>('/user/goal', payload, withBearer(token))
+  )
+}
+
+/** `DELETE /user/goal`: idempotent (`{ message }`, also with none). */
+export async function deleteOwnGoal(token: string): Promise<void> {
+  await apiDelete<unknown>('/user/goal', withBearer(token))
 }
