@@ -62,7 +62,7 @@ describe('loadOwnCreatorPage (BE-LAND-10)', () => {
         posts: firstPage,
         collections: [],
         categoryTitle: 'Music',
-        pageUrl: 'https://fellowa.test/creators/4',
+        pageUrl: 'https://fellowa.test/dana',
         viewer: 'owner',
         ownPage: { isPublished: false },
       },

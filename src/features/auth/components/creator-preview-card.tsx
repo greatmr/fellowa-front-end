@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 /**
  * The live page preview of the address step (presentation
  * `CreatorPreviewCard` @ fdb5f6c): the name saved on the account step and the
- * address being typed as `@username` (FQ-18: no `fellowa.ir/` link exists),
- * skeletons until there is one. Not ported: the topic
+ * address being typed as the username link, `fellowa.ir/<username>` (FQ-37,
+ * FE-PAGE-04), skeletons until there is one. Not ported: the topic
  * chips (interests are out, FQ-4) and social icons (socials are not part of
  * sign-up); the row says none are added yet, which is true of a page being
  * created.
@@ -13,9 +13,12 @@ import { useTranslations } from 'next-intl'
 export function CreatorPreviewCard({
   name,
   address,
+  addressPrefix,
 }: {
   name: string
   address: string
+  /** `fellowa.ir/`, from the address step (`usernameLinkPrefix`). */
+  addressPrefix: string
 }) {
   const t = useTranslations('auth')
   const displayName = name.trim()
@@ -58,7 +61,7 @@ export function CreatorPreviewCard({
               dir="ltr"
               className="text-start text-body-sm font-medium tracking-tight text-muted-foreground rtl:text-end"
             >
-              {t('url.prefix')}
+              {addressPrefix}
               <span className="font-bold text-link">{slug}</span>
             </p>
           ) : (

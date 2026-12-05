@@ -21,7 +21,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const { CreatorDashboard } = await import('./creator-dashboard')
 
 describe('CreatorDashboard (FE-STUDIO-03)', () => {
-  it('wires the absolute address, the edit link and one shared publish action', async () => {
+  it('wires the username link (FQ-37), the edit link and one shared publish action', async () => {
     mocks.publish.mockReturnValue(new Promise(() => {}))
     const user = userEvent.setup()
     renderWithIntl(
@@ -47,9 +47,7 @@ describe('CreatorDashboard (FE-STUDIO-03)', () => {
       { locale: 'en', strict: true }
     )
 
-    expect(
-      screen.getByText('https://fellowa.test/creators/42')
-    ).toBeInTheDocument()
+    expect(screen.getByText('fellowa.test/sara')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Edit page' })).toHaveAttribute(
       'href',
       '/settings'
@@ -61,5 +59,34 @@ describe('CreatorDashboard (FE-STUDIO-03)', () => {
       screen.getByRole('button', { name: /Publish your page/ })
     ).toBeDisabled()
     expect(mocks.publish).toHaveBeenCalledExactlyOnceWith(42)
+  })
+
+  it('shows no address row before the page has a username', () => {
+    renderWithIntl(
+      <CreatorDashboard
+        viewerId={42}
+        facts={{
+          username: null,
+          hasProfileImages: false,
+          hasTier: false,
+          hasPost: false,
+          hasPayoutDetails: false,
+          isPublished: false,
+        }}
+        identity={{
+          pageName: null,
+          displayName: 'Sara',
+          alias: null,
+          avatarUrl: null,
+        }}
+        recentPosts={{ ok: true, posts: [] }}
+        heading={<h1>Dashboard</h1>}
+      />,
+      { locale: 'en', strict: true }
+    )
+
+    expect(
+      screen.queryByRole('button', { name: 'Copy address' })
+    ).not.toBeInTheDocument()
   })
 })

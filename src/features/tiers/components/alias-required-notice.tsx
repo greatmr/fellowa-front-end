@@ -5,7 +5,7 @@ import { Link } from '@/i18n/navigation'
 
 /**
  * `POST /tire` and `POST /tire/cover` answer 400 `USER_ALIAS_REQUIRED` while
- * the caller has no page, as does the owner's preview (`/creator`,
+ * the caller has no page, as does the owner's own page (`/me`,
  * BE-LAND-10). The address step (FE-ONB-02) returns to `returnTo`; `body`
  * replaces the tiers' explanation where another page shows the notice.
  */

@@ -37,6 +37,9 @@ type AuthFlow = {
   /** The address being typed on the address step, for the live preview. */
   pageAddress: string
   setPageAddress: (address: string) => void
+  /** What precedes it in the username link (`fellowa.ir/`, FQ-37). */
+  pageAddressPrefix: string
+  setPageAddressPrefix: (prefix: string) => void
   /** The categories ticked on the interests step, for its preview column. */
   pickedCategoryIds: readonly number[]
   setPickedCategoryIds: (ids: readonly number[]) => void
@@ -58,6 +61,7 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
   const [signedInPhone, setSignedInPhone] = useState<string | null>(null)
   const [pageName, setPageName] = useState('')
   const [pageAddress, setPageAddress] = useState('')
+  const [pageAddressPrefix, setPageAddressPrefix] = useState('/')
   const [pickedCategoryIds, setPickedCategoryIds] = useState(NO_PICKS)
 
   const value = useMemo(
@@ -70,10 +74,19 @@ export function AuthFlowProvider({ children }: { children: ReactNode }) {
       setPageName,
       pageAddress,
       setPageAddress,
+      pageAddressPrefix,
+      setPageAddressPrefix,
       pickedCategoryIds,
       setPickedCategoryIds,
     }),
-    [target, signedInPhone, pageName, pageAddress, pickedCategoryIds]
+    [
+      target,
+      signedInPhone,
+      pageName,
+      pageAddress,
+      pageAddressPrefix,
+      pickedCategoryIds,
+    ]
   )
 
   return (

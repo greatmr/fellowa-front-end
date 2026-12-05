@@ -1,6 +1,7 @@
 import 'server-only'
 
 import {
+  parseCreatorByAlias,
   parseCreatorCollections,
   parseCreatorPostPage,
   parseCreatorProfile,
@@ -15,6 +16,20 @@ import { ApiError } from '@/lib/api/errors'
  * is a 404 on every route. The profile takes an optional token: with a valid
  * one the backend adds whether the viewer follows (BE-LAND-09).
  */
+/**
+ * `GET /landing/creators/by-alias/:alias` (BE-LAND-11, FQ-37): the published
+ * page with this username, any letter case. Public, no token. 404
+ * `LANDING_CREATOR_NOT_FOUND` for an unknown, unpublished, deleted or
+ * malformed username.
+ */
+export async function getCreatorByAlias(alias: string) {
+  return parseCreatorByAlias(
+    await apiGet<unknown>(
+      `/landing/creators/by-alias/${encodeURIComponent(alias)}`
+    )
+  )
+}
+
 export async function getCreatorProfile(id: number, token?: string) {
   return parseCreatorProfile(
     await apiGet<unknown>(

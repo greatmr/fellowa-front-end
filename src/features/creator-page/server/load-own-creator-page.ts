@@ -8,11 +8,12 @@ import {
   getOwnCreatorTiers,
 } from '@/features/creator-page/api/creator-page-api'
 import { InvalidCreatorPageResponseError } from '@/features/creator-page/schemas/creator-page'
-import type { CreatorPageData } from '@/features/creator-page/server/load-creator-page'
-import { publicPageAddress } from '@/features/dashboard'
+import {
+  pageLink,
+  type CreatorPageData,
+} from '@/features/creator-page/server/load-creator-page'
 import { loadExploreCategories } from '@/features/explore/server'
 import { ApiError } from '@/lib/api/errors'
-import { env } from '@/lib/env'
 
 export type OwnCreatorPageResult =
   | { kind: 'page'; data: CreatorPageData }
@@ -27,7 +28,7 @@ const hasStatus = (error: unknown, status: number) =>
   error instanceof ApiError && error.status === status
 
 /**
- * Everything `/creator` renders: the signed-in creator's own page as visitors
+ * Everything `/me` renders (FE-PAGE-04; formerly `/creator`): the signed-in creator's own page as visitors
  * see it, published or not (BE-LAND-10), read with the session's token from
  * `/landing/me/page…`, never from the public routes (an unpublished page is
  * 404 there). Tiers, posts and collections degrade alone, as on
@@ -60,7 +61,7 @@ export async function loadOwnCreatorPage(): Promise<OwnCreatorPageResult> {
         categoryTitle:
           categories.find((c) => c.id === own.profile.categoryId)?.title ??
           null,
-        pageUrl: publicPageAddress(env.NEXT_PUBLIC_APP_URL, user.id).url,
+        pageUrl: pageLink(own.profile.alias),
         viewer: 'owner',
         ownPage: { isPublished: own.isPublished },
       },

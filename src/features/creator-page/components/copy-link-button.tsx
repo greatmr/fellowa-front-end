@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 
 /**
- * Copies the page's public address (`NEXT_PUBLIC_APP_URL` + `/creators/:id`,
+ * Copies the page's username link (`NEXT_PUBLIC_APP_URL/<alias>`, FQ-37,
  * as FE-STUDIO-03's address row). Disabled when the origin is not
  * configured, so nothing relative is copied as if it were shareable.
  * `iconOnly` keeps the label for assistive technology. `messages` replaces

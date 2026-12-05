@@ -8,6 +8,10 @@
  * `/studio/page` was a placeholder for "View my page"; that link now opens the
  * creator's own `/creators/:id`, which a static redirect cannot know, so the
  * old address goes to the dashboard (it shows the public address).
+ *
+ * FE-PAGE-04 (FQ-37): the owner's own page moved from `/creator` to `/me`;
+ * the old address redirects permanently, and a saved `returnTo=/creator`
+ * maps to `/me`.
  */
 const RETIRED_PANEL_ROUTES = [
   ['/studio', '/dashboard'],
@@ -18,6 +22,7 @@ const RETIRED_PANEL_ROUTES = [
   ['/studio/tiers', '/tiers'],
   ['/studio/audience', '/audience'],
   ['/studio/payouts', '/payouts'],
+  ['/creator', '/me'],
 ] as const
 
 export function retiredPanelRedirects() {

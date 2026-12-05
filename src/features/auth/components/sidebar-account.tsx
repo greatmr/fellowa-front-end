@@ -12,7 +12,7 @@ import { getSession } from '@/features/auth/server/session'
 export async function SidebarAccount({
   ownPageHref,
 }: {
-  /** The creator's public page (`/creators/:id`), for "View my page". */
+  /** The creator's own page (`/me`), for "View my page". */
   ownPageHref?: string
 }) {
   const session = await getSession()

@@ -19,12 +19,16 @@ import { InterestsPreview } from './interests-preview'
  */
 export function AuthVisual({ samples }: { samples: ReactNode }) {
   const pathname = usePathname()
-  const { pageName, pageAddress } = useAuthFlow()
+  const { pageName, pageAddress, pageAddressPrefix } = useAuthFlow()
 
   if (pathname === PAGE_ADDRESS_PATH) {
     return (
       <div className="flex w-full justify-center">
-        <CreatorPreviewCard name={pageName} address={pageAddress} />
+        <CreatorPreviewCard
+          name={pageName}
+          address={pageAddress}
+          addressPrefix={pageAddressPrefix}
+        />
       </div>
     )
   }

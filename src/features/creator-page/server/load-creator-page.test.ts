@@ -55,11 +55,17 @@ describe('loadCreatorPage (FE-PAGE-01/02/03)', () => {
       collections: [],
       categoryTitle: 'Music',
       viewer: 'anonymous',
-      pageUrl: 'https://fellowa.test/creators/4',
+      pageUrl: 'https://fellowa.test/dana',
     })
     expect(api.profile).toHaveBeenCalledWith(4, undefined)
     // The first page of the public list, read with no token (Q-51).
     expect(api.posts).toHaveBeenCalledWith(4, 1)
+  })
+
+  it('has no link to share without a username (FQ-37)', async () => {
+    api.profile.mockResolvedValue({ ...profile, alias: null })
+
+    expect(await loadCreatorPage('4')).toMatchObject({ pageUrl: null })
   })
 
   it("sends the cookie's token with the profile read", async () => {

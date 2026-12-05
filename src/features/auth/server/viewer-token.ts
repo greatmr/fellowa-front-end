@@ -6,7 +6,7 @@ import type { ApiActionResult } from '@/lib/api/action-result'
 
 /**
  * The session for a mutation on the signed-in account, or a read only its
- * owner may make (the `/creator` preview's lists): origin check, a
+ * owner may make (the `/me` page's lists): origin check, a
  * validated session (a fresh owner-profile read), and the viewer id the page
  * rendered for — a different account in the cookie is refused rather than
  * edited.

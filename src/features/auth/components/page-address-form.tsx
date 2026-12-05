@@ -73,8 +73,9 @@ const BAD: readonly AddressStatus[] = [
  * in the visual column follows the field. The name comes from the owner
  * profile, so a Google sign-up or a reload still shows it (FE-AUTH-06); the
  * in-memory name from the account step covers a profile read without one.
- * The address is shown as `@username` (FQ-18): public pages are
- * `/creators/:id`, so no `fellowa.ir/<alias>` link exists to promise.
+ * The address is shown as the username link, `fellowa.ir/` and the
+ * username (FQ-37, FE-PAGE-04; reverses FQ-18's `@username`), the host from
+ * `NEXT_PUBLIC_APP_URL`.
  */
 export function PageAddressForm({
   destination,
@@ -82,6 +83,7 @@ export function PageAddressForm({
   profileName,
   currentAddress = null,
   backFromInterests = false,
+  addressPrefix,
 }: {
   /** Where the account goes once the page has its address. */
   destination: string
@@ -92,12 +94,15 @@ export function PageAddressForm({
   currentAddress?: string | null
   /** Back from the interests step: "back" returns there (FE-AUTH-08). */
   backFromInterests?: boolean
+  /** The username link before the username (`fellowa.ir/`, `usernameLinkPrefix`). */
+  addressPrefix: string
 }) {
   const t = useTranslations('auth.url')
   const toastT = useTranslations('auth.phone.toast')
   const { navigating, replace } = useStepNavigation()
   const statusId = useId()
-  const { pageName, setPageName, setPageAddress } = useAuthFlow()
+  const { pageName, setPageName, setPageAddress, setPageAddressPrefix } =
+    useAuthFlow()
   const name = profileName ?? pageName
   // Opened from settings or the dashboard checklist rather than sign-up
   // (FE-ONB-02): no step count, and "back" returns there.
@@ -142,6 +147,9 @@ export function PageAddressForm({
   useEffect(() => {
     setPageAddress(value)
   }, [value, setPageAddress])
+  useEffect(() => {
+    setPageAddressPrefix(addressPrefix)
+  }, [addressPrefix, setPageAddressPrefix])
 
   function change(raw: string) {
     const cleaned = cleanAddressInput(raw)
@@ -227,7 +235,7 @@ export function PageAddressForm({
             )}
           >
             <span className="me-0.5 text-body-lg font-medium text-muted-foreground select-none">
-              {t('prefix')}
+              {addressPrefix}
             </span>
             <input
               id="page-address"

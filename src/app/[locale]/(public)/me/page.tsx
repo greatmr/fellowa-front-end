@@ -3,15 +3,17 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CreatorPageView } from '@/features/creator-page/components/creator-page-view'
 import { creatorPageTab } from '@/features/creator-page/lib/tabs'
 import { loadOwnCreatorPage } from '@/features/creator-page/server/load-own-creator-page'
+import { OWN_PAGE_PATH } from '@/features/dashboard'
 import { AliasRequiredNotice } from '@/features/tiers'
 import { redirect } from '@/i18n/navigation'
 
 /**
- * The signed-in creator's own page (owner decision 2026-11-22, BE-LAND-10):
- * the page as visitors see it, published or not, with the owner's bar. Before
- * publication the bar offers publishing; the public `/creators/:id` stays the
- * visitor's view and is not redirected here. Signed out → sign in and back;
- * no username yet → the address step and back.
+ * `/me`, the signed-in creator's own page (owner decision 2026-11-22,
+ * BE-LAND-10; at `/me` since FQ-37, FE-PAGE-04, and `/creator` redirects
+ * here): the page as visitors see it, published or not, with the owner's
+ * bar. Before publication the bar offers publishing. The owner opening
+ * their own `/creators/:id` is sent here. Signed out → sign in and back; no
+ * username yet → the address step and back.
  */
 export default async function Page({
   params,
@@ -29,7 +31,7 @@ export default async function Page({
 
   if (result.kind === 'signedOut') {
     return redirect({
-      href: { pathname: '/auth', query: { returnTo: '/creator' } },
+      href: { pathname: '/auth', query: { returnTo: OWN_PAGE_PATH } },
       locale,
     })
   }
@@ -44,7 +46,7 @@ export default async function Page({
         <h1 className="text-headline font-black tracking-tight text-foreground">
           {t('title')}
         </h1>
-        <AliasRequiredNotice returnTo="/creator" body={t('noPageBody')} />
+        <AliasRequiredNotice returnTo={OWN_PAGE_PATH} body={t('noPageBody')} />
       </div>
     )
   }

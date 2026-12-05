@@ -1,5 +1,6 @@
 /** Public surface other features may use. */
 export {
+  OWN_PAGE_PATH,
   ownPageHref,
   publicPageAddress,
 } from '@/features/dashboard/lib/public-address'

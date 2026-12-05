@@ -225,18 +225,17 @@
     "url": {
       "title": "Create your page",
       "description": "You can always edit this later.",
-      "label": "Choose your username",
-      "prefix": "@",
+      "label": "Choose your page address (URL)",
       "placeholder": "yourname",
       "chars": "English letters, numbers and _ only",
-      "tooShort": "Your username must be at least {min, number} characters.",
-      "taken": "This username is already taken.",
-      "reserved": "This username cannot be used.",
-      "available": "This username is available.",
-      "rejected": "This username was not accepted. Try another one.",
+      "tooShort": "Your address must be at least {min, number} characters.",
+      "taken": "This address is already taken.",
+      "reserved": "This address cannot be used.",
+      "available": "This address is available.",
+      "rejected": "This address was not accepted. Try another one.",
       "submit": "Continue",
       "pending": "Creating your page…",
-      "renaming": "Saving your username…",
+      "renaming": "Saving your address…",
       "back": "Back"
     },
     "categoryList": {
@@ -908,6 +907,17 @@
       "gone": "This collection is no longer available."
     },
     "unpublishedNotice": "Your page isn't published yet. Once it is, visitors will see it just like this.",
+    "supportCard": {
+      "label": "One-time support",
+      "title": "One-time support",
+      "subtitle": "Any amount, no membership needed",
+      "amountLabel": "Amount to support {name}",
+      "placeholder": "e.g. {example}",
+      "unit": "Toman",
+      "presets": "Suggested amounts",
+      "pay": "Pay and support",
+      "comingSoon": "One-time support payments are coming soon."
+    },
     "ownPage": {
       "title": "My page",
       "noPageBody": "Your page starts with its address. Once you choose one, the preview of your page appears here."
@@ -916,6 +926,8 @@
   "settings": {
     "account": {
       "title": "Account",
+      "username": "Username",
+      "noUsername": "No username yet",
       "email": "Email",
       "verified": "Verified",
       "unverified": "Not verified",

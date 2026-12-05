@@ -218,27 +218,25 @@ describe('one publish action for the banner and the checklist (FE-STUDIO-03 row 
 })
 
 describe('PublicAddressRow (FE-STUDIO-03 row 4)', () => {
-  it('copies the absolute /creators/:id address once published', async () => {
+  it('shows the username link and copies its absolute form once published (FQ-37)', async () => {
     const user = userEvent.setup()
     const writeText = vi
       .spyOn(navigator.clipboard, 'writeText')
       .mockResolvedValue(undefined)
     renderWithIntl(
       <PublicAddressRow
-        path="/creators/42"
-        url="https://fellowa.test/creators/42"
+        display="fellowa.test/sara"
+        url="https://fellowa.test/sara"
         isPublished
       />,
       strictEn
     )
 
-    expect(
-      screen.getByText('https://fellowa.test/creators/42')
-    ).toBeInTheDocument()
+    expect(screen.getByText('fellowa.test/sara')).toHaveAttribute('dir', 'ltr')
     await user.click(screen.getByRole('button', { name: 'Copy address' }))
 
     expect(writeText).toHaveBeenCalledExactlyOnceWith(
-      'https://fellowa.test/creators/42'
+      'https://fellowa.test/sara'
     )
     expect(mocks.toastSuccess).toHaveBeenCalledWith('Address copied.')
   })
@@ -250,8 +248,8 @@ describe('PublicAddressRow (FE-STUDIO-03 row 4)', () => {
     )
     renderWithIntl(
       <PublicAddressRow
-        path="/creators/42"
-        url="https://fellowa.test/creators/42"
+        display="fellowa.test/sara"
+        url="https://fellowa.test/sara"
         isPublished
       />,
       strictEn
@@ -268,8 +266,8 @@ describe('PublicAddressRow (FE-STUDIO-03 row 4)', () => {
   it('shows the address but holds copy back until the page is published', () => {
     renderWithIntl(
       <PublicAddressRow
-        path="/creators/42"
-        url="https://fellowa.test/creators/42"
+        display="fellowa.test/sara"
+        url="https://fellowa.test/sara"
         isPublished={false}
       />,
       strictEn
@@ -285,17 +283,17 @@ describe('PublicAddressRow (FE-STUDIO-03 row 4)', () => {
 
   it('holds copy back without a configured origin, showing the path', () => {
     renderWithIntl(
-      <PublicAddressRow path="/creators/42" url={null} isPublished />,
+      <PublicAddressRow display="/sara" url={null} isPublished />,
       strictEn
     )
 
-    expect(screen.getByText('/creators/42')).toBeInTheDocument()
+    expect(screen.getByText('/sara')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeDisabled()
   })
 
   it('renders in Persian', () => {
     renderWithIntl(
-      <PublicAddressRow path="/creators/42" url={null} isPublished={false} />,
+      <PublicAddressRow display="/sara" url={null} isPublished={false} />,
       { locale: 'fa', strict: true }
     )
     expect(screen.getByRole('button', { name: 'کپی آدرس' })).toBeDisabled()

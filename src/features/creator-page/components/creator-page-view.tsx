@@ -30,6 +30,7 @@ import {
   OpenTabButton,
 } from '@/features/creator-page/components/creator-tabs'
 import { FollowButton } from '@/features/creator-page/components/follow-button'
+import { SupportCard } from '@/features/creator-page/components/support-card'
 import type {
   CreatorPageData,
   CreatorPageViewer,
@@ -43,6 +44,7 @@ import type { CreatorTier } from '@/features/creator-page/types/creator-page'
 import { PublishButton, PublishPageProvider } from '@/features/dashboard'
 import { Link } from '@/i18n/navigation'
 import { publicPageTitle } from '@/lib/page-name'
+import { cn } from '@/lib/utils'
 
 const HERO_ID = 'creator-page-hero'
 
@@ -55,11 +57,14 @@ const HERO_ID = 'creator-page-hero'
  * (FQ-33 A). Collections (FQ-35, BE-CONT-15) are a tab of their own when
  * the creator has any: beyond the design, in the page's own patterns. The
  * owner view is display only; the backend refuses
- * self-interaction. `ownPage` is the owner's preview at `/creator`
+ * self-interaction. `ownPage` is the owner's own page at `/me`
  * (BE-LAND-10): the lists read the owner's routes, and until the page is
  * published the bar offers publishing instead of the link to share, and posts
- * open in the editor (their public pages are 404 until then). Not ported: the support widget with goal, tips and
- * crypto (FQ-2/3/31), member counts (none is public), "most popular" and
+ * open in the editor (their public pages are 404 until then). Visitors get
+ * a side column at `lg` (stacked first below it, as designed) with the
+ * one-time support card (FQ-39, FE-PAGE-04); the owner never does, so `/me`
+ * stays one column. Not ported: the goal (FE-PAGE-05), crypto
+ * (FQ-3), member counts (none is public), "most popular" and
  * trial (FQ-12/11), single-post purchase, the avatar shuffle, likes and
  * comments, and the bio's "read more" (the whole bio is shown).
  */
@@ -93,6 +98,8 @@ export function CreatorPageView({
   const listSource = ownPage ? 'ownPage' : 'public'
   const unpublished = ownPage?.isPublished === false
   const postLink = unpublished ? 'editor' : 'reader'
+  // FQ-39: visitors only — never on `/me`, never for the page's owner.
+  const showSupport = viewer !== 'owner'
 
   const tabLabels: Record<CreatorPageTab, string> = {
     posts:
@@ -274,153 +281,174 @@ export function CreatorPageView({
           )}
         </div>
 
-        <CreatorTabs className="mt-6 gap-0">
-          <div id={CREATOR_TABS_ID} className="scroll-mt-20">
-            <TabsList
-              aria-label={t('tabsLabel')}
-              className="no-scrollbar h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0"
-            >
-              <UnderlineTab
-                value="posts"
-                icon={<FileTextIcon aria-hidden />}
-                label={t('tabs.posts')}
-                count={posts === null ? null : format.number(posts.total)}
-              />
-              {shownCollections === null ? null : (
+        <div
+          className={cn(
+            'mt-6',
+            showSupport && 'grid gap-8 lg:grid-cols-creator-page lg:items-start'
+          )}
+        >
+          <CreatorTabs className="min-w-0 gap-0">
+            <div id={CREATOR_TABS_ID} className="scroll-mt-20">
+              <TabsList
+                aria-label={t('tabsLabel')}
+                className="no-scrollbar h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0"
+              >
                 <UnderlineTab
-                  value="collections"
-                  icon={<FolderOpen aria-hidden />}
-                  label={t('tabs.collections')}
-                  count={format.number(shownCollections.length)}
+                  value="posts"
+                  icon={<FileTextIcon aria-hidden />}
+                  label={t('tabs.posts')}
+                  count={posts === null ? null : format.number(posts.total)}
+                />
+                {shownCollections === null ? null : (
+                  <UnderlineTab
+                    value="collections"
+                    icon={<FolderOpen aria-hidden />}
+                    label={t('tabs.collections')}
+                    count={format.number(shownCollections.length)}
+                  />
+                )}
+                <UnderlineTab
+                  value="tiers"
+                  icon={<SparklesIcon aria-hidden />}
+                  label={t('tabs.tiers')}
+                  count={tiers === null ? null : format.number(tiers.length)}
+                />
+                <UnderlineTab
+                  value="about"
+                  icon={<InfoIcon aria-hidden />}
+                  label={t('tabs.about')}
+                  count={null}
+                />
+              </TabsList>
+            </div>
+
+            {/* Kept mounted (the list is public, so hiding it gates nothing):
+              returning to Posts keeps the filter and the pages loaded. */}
+            <TabsContent
+              value="posts"
+              forceMount
+              className="mt-8 data-[state=inactive]:hidden"
+            >
+              {posts === null ? (
+                <ErrorState title={t('postsUnavailable')} />
+              ) : (
+                <CreatorPostList
+                  creatorId={profile.id}
+                  firstPage={posts}
+                  author={author}
+                  source={listSource}
+                  postLink={postLink}
                 />
               )}
-              <UnderlineTab
-                value="tiers"
-                icon={<SparklesIcon aria-hidden />}
-                label={t('tabs.tiers')}
-                count={tiers === null ? null : format.number(tiers.length)}
-              />
-              <UnderlineTab
-                value="about"
-                icon={<InfoIcon aria-hidden />}
-                label={t('tabs.about')}
-                count={null}
-              />
-            </TabsList>
-          </div>
-
-          {/* Kept mounted (the list is public, so hiding it gates nothing):
-              returning to Posts keeps the filter and the pages loaded. */}
-          <TabsContent
-            value="posts"
-            forceMount
-            className="mt-8 data-[state=inactive]:hidden"
-          >
-            {posts === null ? (
-              <ErrorState title={t('postsUnavailable')} />
-            ) : (
-              <CreatorPostList
-                creatorId={profile.id}
-                firstPage={posts}
-                author={author}
-                source={listSource}
-                postLink={postLink}
-              />
-            )}
-          </TabsContent>
-
-          {shownCollections === null ? null : (
-            <TabsContent value="collections" className="mt-8">
-              <CreatorCollections
-                creatorId={profile.id}
-                collections={shownCollections}
-                author={author}
-                source={listSource}
-                postLink={postLink}
-              />
             </TabsContent>
-          )}
 
-          <TabsContent value="tiers" className="mt-8 grid gap-6">
-            <div>
-              <h2 className="text-title-sm font-black text-foreground">
-                {t('tiersHeading')}
-              </h2>
-              <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-                {t('tiersIntro', { name })}
-              </p>
-            </div>
-            {tiers === null ? (
-              <ErrorState title={t('tiersUnavailable')} />
-            ) : tiers.length === 0 ? (
-              <EmptyState icon={<GemIcon />} title={t('emptyTiers')} />
-            ) : (
-              <>
-                {viewer === 'owner' ? null : (
-                  <p
-                    id="creator-join-soon"
-                    className="text-label text-muted-foreground"
-                  >
-                    {t('comingSoon')}
-                  </p>
-                )}
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {tiers.map((tier) => (
-                    <li key={tier.id} className="flex">
-                      <TierCard tier={tier} viewer={viewer} />
-                    </li>
-                  ))}
-                </ul>
-              </>
+            {shownCollections === null ? null : (
+              <TabsContent value="collections" className="mt-8">
+                <CreatorCollections
+                  creatorId={profile.id}
+                  collections={shownCollections}
+                  author={author}
+                  source={listSource}
+                  postLink={postLink}
+                />
+              </TabsContent>
             )}
-          </TabsContent>
 
-          <TabsContent value="about" className="mt-8">
-            {profile.bio || profile.links.length > 0 ? (
-              <Card className="gap-0 p-6">
+            <TabsContent value="tiers" className="mt-8 grid gap-6">
+              <div>
                 <h2 className="text-title-sm font-black text-foreground">
-                  {t('aboutHeading')}
+                  {t('tiersHeading')}
                 </h2>
-                {profile.bio ? (
-                  <p
-                    dir="auto"
-                    className="mt-3 text-body leading-8 whitespace-pre-line text-foreground"
+                <p className="mt-1 text-label leading-relaxed text-muted-foreground">
+                  {t('tiersIntro', { name })}
+                </p>
+              </div>
+              {tiers === null ? (
+                <ErrorState title={t('tiersUnavailable')} />
+              ) : tiers.length === 0 ? (
+                <EmptyState icon={<GemIcon />} title={t('emptyTiers')} />
+              ) : (
+                <>
+                  {viewer === 'owner' ? null : (
+                    <p
+                      id="creator-join-soon"
+                      className="text-label text-muted-foreground"
+                    >
+                      {t('comingSoon')}
+                    </p>
+                  )}
+                  <ul
+                    className={cn(
+                      'grid gap-4 sm:grid-cols-2',
+                      // Three across only on the full-width (owner) column.
+                      !showSupport && 'lg:grid-cols-3'
+                    )}
                   >
-                    {profile.bio}
-                  </p>
-                ) : null}
-                {profile.links.length > 0 ? (
-                  <div className="mt-6 border-t pt-6">
-                    <h3 className="mb-3 text-body-sm font-bold text-foreground">
-                      {t('linksHeading')}
-                    </h3>
-                    <ul className="flex flex-wrap gap-2.5">
-                      {profile.links.map((link) => (
-                        <li key={link.kind}>
-                          <Button asChild variant="outline" size="sm">
-                            <a
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer nofollow ugc"
-                            >
-                              {t(`links.${link.kind}`)}
-                              <ExternalLinkIcon
-                                aria-hidden
-                                className="size-3.5"
-                              />
-                            </a>
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </Card>
-            ) : (
-              <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
-            )}
-          </TabsContent>
-        </CreatorTabs>
+                    {tiers.map((tier) => (
+                      <li key={tier.id} className="flex">
+                        <TierCard tier={tier} viewer={viewer} />
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </TabsContent>
+
+            <TabsContent value="about" className="mt-8">
+              {profile.bio || profile.links.length > 0 ? (
+                <Card className="gap-0 p-6">
+                  <h2 className="text-title-sm font-black text-foreground">
+                    {t('aboutHeading')}
+                  </h2>
+                  {profile.bio ? (
+                    <p
+                      dir="auto"
+                      className="mt-3 text-body leading-8 whitespace-pre-line text-foreground"
+                    >
+                      {profile.bio}
+                    </p>
+                  ) : null}
+                  {profile.links.length > 0 ? (
+                    <div className="mt-6 border-t pt-6">
+                      <h3 className="mb-3 text-body-sm font-bold text-foreground">
+                        {t('linksHeading')}
+                      </h3>
+                      <ul className="flex flex-wrap gap-2.5">
+                        {profile.links.map((link) => (
+                          <li key={link.kind}>
+                            <Button asChild variant="outline" size="sm">
+                              <a
+                                href={link.url}
+                                target="_blank"
+                                rel="noopener noreferrer nofollow ugc"
+                              >
+                                {t(`links.${link.kind}`)}
+                                <ExternalLinkIcon
+                                  aria-hidden
+                                  className="size-3.5"
+                                />
+                              </a>
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </Card>
+              ) : (
+                <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
+              )}
+            </TabsContent>
+          </CreatorTabs>
+          {showSupport ? (
+            <aside
+              aria-label={t('supportCard.label')}
+              className="order-first lg:order-none"
+            >
+              <SupportCard name={name} />
+            </aside>
+          ) : null}
+        </div>
       </article>
     </CreatorTabsProvider>
   )
@@ -516,7 +544,7 @@ function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
 }
 
 /**
- * The owner's bar on the preview of an unpublished page (`/creator`, owner
+ * The owner's bar on the preview of an unpublished page (`/me`, owner
  * decision 2026-11-22): the page as visitors will see it, "not published
  * yet", and the dashboard's one publish action (FE-STUDIO-03's provider, so
  * a single request and pending state; it refreshes the page on success,

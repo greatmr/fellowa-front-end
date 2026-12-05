@@ -100,6 +100,8 @@ describe('PageAddressScreen (/auth/url)', () => {
       returnTo: undefined,
       currentAddress: null,
       backFromInterests: false,
+      // FQ-37: the username link's host, from NEXT_PUBLIC_APP_URL.
+      addressPrefix: 'fellowa.test/',
     })
   })
 

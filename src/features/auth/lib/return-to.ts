@@ -12,8 +12,9 @@ const privatePaths = new Set([
   '/feed',
   '/chats',
   '/notifications',
-  // The signed-in creator's own page (BE-LAND-10).
-  '/creator',
+  // The signed-in creator's own page (BE-LAND-10; `/me` since FE-PAGE-04,
+  // a saved `/creator` maps here through `currentPanelPath`).
+  '/me',
 ])
 
 /**

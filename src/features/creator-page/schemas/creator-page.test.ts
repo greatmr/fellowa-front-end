@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import {
   InvalidCreatorPageResponseError,
   creatorIdSchema,
+  parseCreatorByAlias,
   parseCreatorPostPage,
   parseCreatorProfile,
   parseCreatorTiers,
   parseOwnCreatorPage,
+  usernameSegmentSchema,
 } from './creator-page'
 import {
   FREE_BODY,
@@ -246,4 +248,29 @@ describe("the owner's preview response (BE-LAND-10)", () => {
       parseOwnCreatorPage(envelope({ ...profile, isPublished: 'yes' }))
     ).toThrow(InvalidCreatorPageResponseError)
   })
+})
+
+describe('parseCreatorByAlias (BE-LAND-11)', () => {
+  it('reads the id and the stored username', () => {
+    expect(
+      parseCreatorByAlias({ data: { id: 4, alias: 'dana' }, errors: null })
+    ).toEqual({ id: 4, alias: 'dana' })
+  })
+
+  it('refuses an answer without a usable id', () => {
+    expect(() =>
+      parseCreatorByAlias({ data: { id: 0, alias: 'dana' }, errors: null })
+    ).toThrow(InvalidCreatorPageResponseError)
+  })
+})
+
+describe('usernameSegmentSchema (FQ-37)', () => {
+  it.each(['dana', 'Dana_99', 'abc', 'a'.repeat(30)])('accepts %j', (raw) =>
+    expect(usernameSegmentSchema.safeParse(raw).success).toBe(true)
+  )
+
+  it.each(['ab', 'a'.repeat(31), ' dana', 'da.na', 'da-na', 'دانا'])(
+    'refuses %j',
+    (raw) => expect(usernameSegmentSchema.safeParse(raw).success).toBe(false)
+  )
 })

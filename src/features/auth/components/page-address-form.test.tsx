@@ -92,6 +92,7 @@ function renderStep(
           profileName={profileName}
           currentAddress={currentAddress}
           backFromInterests={currentAddress !== null}
+          addressPrefix="fellowa.ir/"
         />
         <AuthVisual samples={null} />
       </>
@@ -121,16 +122,17 @@ describe('page address (OnboardingUrlScreen)', () => {
       'aria-valuemax',
       '3'
     )
-    expect(screen.getAllByText(t.prefix)).toHaveLength(2)
+    // The field and the live preview both start with the link's host.
+    expect(screen.getAllByText('fellowa.ir/')).toHaveLength(2)
   })
 
-  it('shows the address as @username, never a fellowa.ir link (FQ-18)', async () => {
+  it('shows the address as the username link, not @username (FQ-37)', async () => {
     setup()
     renderStep('Atelier Sara')
     await field()
-    expect(t.prefix).toBe('@')
     expect(screen.getByLabelText(t.label)).toBeInTheDocument()
-    expect(document.body).not.toHaveTextContent('fellowa.ir')
+    expect(document.body).toHaveTextContent('fellowa.ir/ateliersara')
+    expect(screen.queryByText('@')).not.toBeInTheDocument()
   })
 
   it('takes the name from the owner profile after a Google sign-up or a reload', async () => {

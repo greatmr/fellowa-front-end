@@ -88,7 +88,7 @@ const asPageError = (error: unknown) =>
     : undefined
 
 /**
- * A page of the owner's own post list for the preview at `/creator`
+ * A page of the owner's own post list for the own page at `/me`
  * (BE-LAND-10, `GET /landing/me/page/posts`): the visitor's projection, read
  * with the session's token, published or not. `creatorId` is the account the
  * page rendered for; a different account in the cookie is refused rather

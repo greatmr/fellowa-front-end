@@ -5,7 +5,7 @@
  *
  * - `public`: `/landing/creators/:id/…`, no token (`/creators/:id`).
  * - `ownPage`: `/landing/me/page/…` with the session's token, the owner's
- *   preview at `/creator` (BE-LAND-10), published or not.
+ *   page at `/me` (BE-LAND-10), published or not.
  */
 export type CreatorListSource = 'public' | 'ownPage'
 

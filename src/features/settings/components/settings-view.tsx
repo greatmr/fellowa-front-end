@@ -30,6 +30,7 @@ import { Link } from '@/i18n/navigation'
 export function SettingsView({
   viewerId,
   email,
+  alias,
   isVerified,
   personal,
   page,
@@ -38,6 +39,8 @@ export function SettingsView({
 }: {
   viewerId: number
   email: string | null
+  /** The username, shown as `@alias` (FQ-37); `null` before it is chosen. */
+  alias: string | null
   isVerified: boolean
   personal: PersonalDetails
   /** `null` when it could not be read. */
@@ -53,6 +56,19 @@ export function SettingsView({
 
       <Section title={t('account.title')}>
         <dl className="grid gap-1">
+          <dt className="text-label text-muted-foreground">
+            {t('account.username')}
+          </dt>
+          <dd className="mb-3 text-body font-semibold">
+            {alias ? (
+              <bdi dir="ltr">@{alias}</bdi>
+            ) : (
+              // The page section below offers the address step.
+              <span className="text-muted-foreground">
+                {t('account.noUsername')}
+              </span>
+            )}
+          </dd>
           <dt className="text-label text-muted-foreground">
             {t('account.email')}
           </dt>

@@ -15,9 +15,9 @@ import type {
   CreatorTier,
 } from '@/features/creator-page/types/creator-page'
 import { loadExploreCategories } from '@/features/explore/server'
-import { publicPageAddress } from '@/features/dashboard'
 import { ApiError } from '@/lib/api/errors'
 import { env } from '@/lib/env'
+import { usernameLink } from '@/lib/username-link'
 
 /**
  * Who is looking, for the action row only. `owner` is a display choice: the
@@ -42,16 +42,21 @@ export type CreatorPageData = {
   categoryTitle: string | null
   viewer: CreatorPageViewer
   /**
-   * The page's absolute address to copy (`NEXT_PUBLIC_APP_URL` +
-   * `/creators/:id`); `null` when the origin is not configured.
+   * The page's username link to copy (`NEXT_PUBLIC_APP_URL/<alias>`, FQ-37);
+   * `null` when the origin is not configured or the page has no username.
    */
   pageUrl: string | null
   /**
-   * Set only on the owner's preview at `/creator` (BE-LAND-10): the lists
+   * Set only on the owner's own page at `/me` (BE-LAND-10): the lists
    * read `/landing/me/page/…`, and an unpublished page shows the publish bar
    * instead of the share controls. Absent on `/creators/:id`.
    */
   ownPage?: { isPublished: boolean }
+}
+
+/** The username link to share (FQ-37), absolute; `null` without one. */
+export function pageLink(alias: string | null): string | null {
+  return alias ? usernameLink(env.NEXT_PUBLIC_APP_URL, alias).url : null
 }
 
 const isNotFound = (error: unknown) =>
@@ -93,7 +98,7 @@ export async function loadCreatorPage(
       collections,
       categoryTitle:
         categories.find((c) => c.id === profile.categoryId)?.title ?? null,
-      pageUrl: publicPageAddress(env.NEXT_PUBLIC_APP_URL, profile.id).url,
+      pageUrl: pageLink(profile.alias),
       viewer:
         profile.viewerFollows === null || !session
           ? 'anonymous'

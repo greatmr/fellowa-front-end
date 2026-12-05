@@ -11,6 +11,8 @@ import type {
 export type SettingsData = {
   viewerId: number
   email: string | null
+  /** The username (`alias`, FQ-37); `null` until the account chooses one. */
+  alias: string | null
   isVerified: boolean
   personal: PersonalDetails
   /** `null` when it could not be read: only that section degrades. */
@@ -30,6 +32,7 @@ export async function loadSettings(
   return {
     viewerId: session.user.id,
     email: session.user.email,
+    alias: session.user.alias?.trim() || null,
     isVerified: session.user.isVerified,
     personal,
     page,
