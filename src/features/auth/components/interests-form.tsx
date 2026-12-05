@@ -31,12 +31,12 @@ const NO_PICKS: readonly number[] = []
 const STALE_LIST = 'USER_CATEGORY_NOT_FOUND'
 
 /**
- * Step 3 of 4 of sign-up (presentation `InterestsScreen` @ dc8467f,
+ * Step 3 of 3 of sign-up (presentation `InterestsScreen` @ dc8467f,
  * FE-AUTH-08): the categories the account likes. The chips are the public
  * category list (`GET /landing/categories`, in its order), ticked from what
  * the account saved before (`GET /user/interests`); Continue replaces that set
  * (`PUT /user/interests`, BE-USER-08) and skip leaves it alone. Both go on to
- * the page's category (FQ-23). Sign-up never stops here: skip stays available
+ * the sign-up destination (FE-AUTH-10, FQ-36). Sign-up never stops here: skip stays available
  * whatever fails. Not ported: the prototype's page creation with these topics;
  * the page was created on the address step.
  */
@@ -46,7 +46,7 @@ export function InterestsForm({
 }: {
   /** The signed-in account, for its per-account cache entry. */
   viewerId: number
-  /** The next step, saved or skipped. */
+  /** Where sign-up ends, saved or skipped. */
   next: AuthHref
 }) {
   const t = useTranslations('auth.interests')

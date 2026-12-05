@@ -33,14 +33,15 @@ import { AuthScreenHeading, AuthStepIndicator } from './auth-heading'
 import { PhoneFeedback, PhoneNumber } from './phone-ui'
 
 /**
- * Step 1 of 2 (presentation `CompleteAccountScreen` @ fdb5f6c): a display name
+ * Step 1 of 3 (presentation `CompleteAccountScreen` @ af4966f): a display name
  * and, optionally, a first password (`PUT /auth/account`). The name is also
  * the page's public name (FQ-17, BE-USER-07). Both fields are filled wells
- * that show their hint or their error, never both. "Skip" still sends the name; it
- * only leaves the password out. Then the page address step, or straight back
- * to the page the account started from (FQ-17). Not ported: the bottom "back
- * to the previous step" link; the account is signed in by now, and the
- * header's back button covers it.
+ * that show their hint or their error, never both. One submit: an empty
+ * password field leaves the password out (the prototype removed its two
+ * skip-password controls in 324efb3; FE-AUTH-10). Then the page address step,
+ * or straight back to the page the account started from (FQ-17). Not ported:
+ * the bottom "back to the previous step" link; the account is signed in by
+ * now, and the header's back button covers it.
  */
 export function CompleteAccountForm({
   next,
@@ -48,7 +49,7 @@ export function CompleteAccountForm({
 }: {
   /** Where the account goes after this step (`afterAccountDestination`). */
   next: AuthHref
-  /** The address step follows: show "step 1 of 2". */
+  /** The address step follows: show "step 1 of 3". */
   firstOfSteps: boolean
 }) {
   const t = useTranslations('auth.phone')
@@ -98,17 +99,6 @@ export function CompleteAccountForm({
         submitting.current = false
       }
     )(event)
-  }
-
-  async function skip() {
-    if (submitting.current || pending) return
-    submitting.current = true
-    form.clearErrors('password')
-    if (!(await form.trigger('displayName', { shouldFocus: true }))) {
-      submitting.current = false
-      return
-    }
-    save({ displayName: form.getValues('displayName').trim() })
   }
 
   return (
@@ -163,24 +153,12 @@ export function CompleteAccountForm({
             name="password"
             render={({ field, fieldState }) => (
               <FormItem>
-                <div className="flex items-center justify-between gap-3">
-                  <FormLabel>
-                    {t('account.passwordLabel')}{' '}
-                    <span className="text-label font-normal text-muted-foreground">
-                      {t('account.optional')}
-                    </span>
-                  </FormLabel>
-                  <Button
-                    type="button"
-                    variant="link"
-                    size="sm"
-                    className="h-auto p-0 text-label"
-                    onClick={skip}
-                    disabled={pending}
-                  >
-                    {t('account.skipLink')}
-                  </Button>
-                </div>
+                <FormLabel>
+                  {t('account.passwordLabel')}{' '}
+                  <span className="text-label font-normal text-muted-foreground">
+                    {t('account.optional')}
+                  </span>
+                </FormLabel>
                 <PasswordInput
                   {...field}
                   value={field.value ?? ''}
@@ -211,15 +189,6 @@ export function CompleteAccountForm({
               />
             )}
             {t(pending ? 'account.pending' : 'account.submit')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full"
-            onClick={skip}
-            disabled={!canSubmit || pending}
-          >
-            {t('account.skip')}
           </Button>
         </form>
       </Form>

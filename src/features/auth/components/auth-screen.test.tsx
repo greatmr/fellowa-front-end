@@ -29,11 +29,9 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
 
 vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://api.fellowa.test/api')
 vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://fellowa.test')
-const { InterestsScreen, PageAddressScreen, PageCategoryScreen } =
-  await import('./auth-screen')
+const { InterestsScreen, PageAddressScreen } = await import('./auth-screen')
 const { InterestsForm } = await import('./interests-form')
 const { PageAddressForm } = await import('./page-address-form')
-const { PageCategoryForm } = await import('./page-category-form')
 afterAll(() => vi.unstubAllEnvs())
 
 /** The owner profile the session read: a creator with a page by default. */
@@ -163,82 +161,20 @@ describe('InterestsScreen (/auth/interests)', () => {
     expect(await redirectOf(InterestsScreen(props()))).toEqual(to('/auth'))
   })
 
-  it.each([
-    [{}, '/auth/category'],
-    [
-      { returnTo: '/settings' },
-      { pathname: '/auth/category', query: { returnTo: '/settings' } },
-    ],
+  // FE-AUTH-10 (FQ-36): the last step of sign-up, page or not; the
+  // page-category step that followed it for a page is retired.
+  it.each<[Partial<AuthUser>, Record<string, string>, string]>([
+    [{}, {}, '/dashboard'],
+    [{}, { returnTo: '/settings' }, '/settings'],
+    [{ alias: null }, {}, '/dashboard'],
+    [{ alias: null }, { returnTo: '/creators/5' }, '/creators/5'],
   ])(
-    'with a page and %j, goes on to the page category step',
-    async (query, next) => {
-      signIn()
+    'for %j with %j, goes on to the destination %s',
+    async (user, query, next) => {
+      signIn(user)
       const element = await InterestsScreen(props(query))
       expect(element.type).toBe(InterestsForm)
       expect(element.props).toEqual({ viewerId: 42, next })
     }
   )
-
-  it.each([
-    [{}, '/dashboard'],
-    [{ returnTo: '/creators/5' }, '/creators/5'],
-  ])(
-    'with no page and %j, goes on to its destination, past the category step',
-    async (query, next) => {
-      signIn({ alias: null })
-      const element = await InterestsScreen(props(query))
-      expect(element.type).toBe(InterestsForm)
-      expect(element.props).toEqual({ viewerId: 42, next })
-    }
-  )
-})
-
-describe('PageCategoryScreen (/auth/category)', () => {
-  it('signed out, sends the account to sign in', async () => {
-    expect(
-      await redirectOf(PageCategoryScreen(props({ returnTo: '/settings' })))
-    ).toEqual(to({ pathname: '/auth', query: { returnTo: '/settings' } }))
-  })
-
-  it('sends an unverified account to verify its email', async () => {
-    signIn({ isVerified: false })
-    expect(await redirectOf(PageCategoryScreen(props()))).toEqual(
-      to('/auth/verify-email')
-    )
-  })
-
-  it.each([
-    [{}, '/dashboard'],
-    [{ returnTo: '/creators/5' }, '/creators/5'],
-  ])(
-    'with no page and %j, goes on to %s, not to make a page',
-    async (query, href) => {
-      signIn({ alias: null })
-      expect(await redirectOf(PageCategoryScreen(props(query)))).toEqual(
-        to(href)
-      )
-    }
-  )
-
-  it('with a page, starts from its category', async () => {
-    signIn({ categoryId: 7 })
-    const element = await PageCategoryScreen(props())
-    expect(element.type).toBe(PageCategoryForm)
-    expect(element.props).toEqual({
-      viewerId: 42,
-      currentCategoryId: 7,
-      destination: '/dashboard',
-      returnTo: undefined,
-    })
-  })
-
-  it('with a page and no category, starts with none', async () => {
-    signIn({ categoryId: null })
-    const element = await PageCategoryScreen(props({ returnTo: '/settings' }))
-    expect(element.props).toMatchObject({
-      currentCategoryId: null,
-      destination: '/settings',
-      returnTo: '/settings',
-    })
-  })
 })

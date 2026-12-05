@@ -24,6 +24,18 @@ describe('legacyAuthRedirects', () => {
         destination: '/:locale/auth/url',
         permanent: false,
       },
+      // FE-AUTH-10 (FQ-36): the retired page-category step opens the
+      // interests, sign-up's last step.
+      {
+        source: '/auth/category',
+        destination: '/auth/interests',
+        permanent: false,
+      },
+      {
+        source: '/:locale(fa|en)/auth/category',
+        destination: '/:locale/auth/interests',
+        permanent: false,
+      },
     ])
   })
 

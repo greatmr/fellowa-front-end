@@ -841,56 +841,50 @@ describe('complete account (CompleteAccountScreen)', () => {
     renderAccount({ next: '/creators/5', firstOfSteps: false })
     await user.type(await screen.findByLabelText(t.account.nameLabel), 'Sara')
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: t.account.skip }))
+    await user.click(screen.getByRole('button', { name: t.account.submit }))
     await waitFor(() =>
       expect(mocked.replace).toHaveBeenCalledWith('/creators/5')
     )
   })
 
-  it('sends the name without a password on skip, then the address step', async () => {
+  it('sends the name without a password when the field is empty, then the address step', async () => {
     const user = setup()
     renderAccount()
     expect(await screen.findByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '1'
     )
-    // Account, address, interests, page category (FE-AUTH-08).
+    // Account, address, interests (FE-AUTH-10, FQ-36).
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuemax',
-      '4'
+      '3'
     )
-    const skip = screen.getByRole('button', { name: t.account.skip })
-    expect(skip).toBeDisabled()
+    const submit = screen.getByRole('button', { name: t.account.submit })
+    expect(submit).toBeDisabled()
     await user.type(
       await screen.findByLabelText(t.account.nameLabel),
       '  Sara '
     )
-    await user.click(skip)
+    await user.click(submit)
     await waitFor(() =>
       expect(mocked.replace).toHaveBeenCalledWith('/auth/url')
     )
     expect(mocked.actions.completeAccountForHook).toHaveBeenCalledWith({
       displayName: 'Sara',
     })
+    expect(mocked.toast.success).toHaveBeenCalledWith(t.toast.skipped)
   })
 
-  it('asks for a name before the skip link does anything', async () => {
-    const user = setup()
+  it('has one submit and no skip-password control (presentation 324efb3)', async () => {
     renderAccount()
-    await user.click(
-      await screen.findByRole('button', { name: t.account.skipLink })
+    await screen.findByLabelText(t.account.nameLabel)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(
+      expect.not.arrayContaining([expect.stringMatching(/skip/i)])
     )
     expect(
-      await screen.findByText(
-        t.validation.displayNameLength
-          .replace('{min}', '2')
-          .replace('{max}', '80')
-      )
-    ).toBeInTheDocument()
-    // The error takes the hint's place (FE-AUTH-06): never both.
-    expect(screen.queryByText(t.account.nameHint)).not.toBeInTheDocument()
+      screen.getAllByRole('button', { name: t.account.submit })
+    ).toHaveLength(1)
     expect(screen.getByText(t.account.passwordHint)).toBeInTheDocument()
-    expect(mocked.actions.completeAccountForHook).not.toHaveBeenCalled()
   })
 
   it('holds the password to the API minimum of 8', async () => {
@@ -936,7 +930,7 @@ describe('complete account (CompleteAccountScreen)', () => {
     )
     renderAccount()
     await user.type(await screen.findByLabelText(t.account.nameLabel), 'Sara')
-    await user.click(screen.getByRole('button', { name: t.account.skip }))
+    await user.click(screen.getByRole('button', { name: t.account.submit }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
       en.auth.sessionExpired.title
     )

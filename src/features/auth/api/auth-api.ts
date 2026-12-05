@@ -11,7 +11,6 @@ import type {
   GoogleAuthPayload,
   GoogleSignIn,
   InterestsPayload,
-  PageCategoryPayload,
   PhoneCodeRequestPayload,
   PhoneCodeSent,
   PhoneLoginPayload,
@@ -269,20 +268,6 @@ export async function completeAccount(
     withBearer(token)
   )
   return parseEnvelope(completedAccountSchema, response, invalid)
-}
-
-/**
- * `PUT /user/category`: the caller's page's one category. 400
- * `USER_ALIAS_REQUIRED` with no page; 400 `USER_CATEGORY_NOT_FOUND` for an
- * unknown id.
- */
-export async function setPageCategory(token: string, categoryId: number) {
-  const response = await apiPut<unknown, PageCategoryPayload>(
-    '/user/category',
-    { categoryId },
-    withBearer(token)
-  )
-  parseEnvelope(messageSchema, response, invalid)
 }
 
 /** `GET /user/interests` (BE-USER-08): the caller's liked category ids. */

@@ -160,12 +160,10 @@
         "nameHint": "Shown at the top of your page for your supporters.",
         "passwordLabel": "Password",
         "optional": "(optional)",
-        "skipLink": "Skip (set it later in settings)",
         "passwordPlaceholder": "At least {min} characters (or leave it empty)",
         "passwordHint": "Without a password you can always sign in with a one-time SMS code, or set one later in settings.",
         "submit": "Continue to the next step",
-        "pending": "Saving…",
-        "skip": "Continue without a password (skip)"
+        "pending": "Saving…"
       },
       "validation": {
         "phone": "Enter an 11-digit mobile number that starts with 09.",
@@ -266,16 +264,6 @@
           "mahsa": "Mahsa Karimi"
         }
       }
-    },
-    "pageCategory": {
-      "pageTitle": "Your page",
-      "title": "What do you mostly make?",
-      "description": "Pick one so the right fans can find you more easily.",
-      "options": "Page topic",
-      "helper": "Just one.",
-      "submit": "Continue",
-      "pending": "Saving…",
-      "skip": "Skip for now"
     }
   },
   "common": {
