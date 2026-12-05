@@ -11,15 +11,13 @@ import {
  * has none either: the account is signed in by then, and `/auth` would send
  * it on to its destination, out of sign-up. `/auth/interests` goes back to
  * the address step in its return mode (`BACK_FROM_INTERESTS`), which keeps the
- * page it has just created, so the address can still be changed (FE-AUTH-08);
- * the category step goes back to the interests.
+ * page it has just created, so the address can still be changed (FE-AUTH-08).
  */
 const BACK: Readonly<Record<string, string>> = {
   '/auth/otp': '/auth',
   '/auth/password': '/auth',
   '/auth/url': '/auth/account',
   '/auth/interests': '/auth/url',
-  '/auth/category': '/auth/interests',
   '/auth/login/email': '/auth',
   '/auth/register/email': '/auth',
   '/auth/forgot-password': '/auth/login/email',
@@ -45,7 +43,7 @@ export function returnsFromInterests(from: unknown): boolean {
  * address step opened from a page rather than sign-up (settings, the dashboard
  * checklist; FE-ONB-02) goes back to that page, not to the account step. In
  * its return mode (`from`) it goes back to the interests: the account step
- * would end sign-up there, skipping the interests and the category.
+ * would end sign-up there, skipping the interests.
  */
 export function authBackHref(
   pathname: string,
@@ -64,20 +62,17 @@ export function authBackHref(
 }
 
 /**
- * The registration steps after the code: the account, the page address, the
- * interests and the page's category (FE-AUTH-08; the owner's answers to FQ-22
- * and FQ-23, 2026-11-18).
+ * The registration steps after the code: the account, the page address and
+ * the interests (FE-AUTH-08; presentation `AuthContainer` @ af4966f). The
+ * page-category step of FQ-23 is retired (FQ-36, FE-AUTH-10, 2026-12-05).
  */
-export const SIGN_UP_STEPS = 4
+export const SIGN_UP_STEPS = 3
 
 /** The route whose visual column shows the live page preview. */
 export const PAGE_ADDRESS_PATH = '/auth/url'
 
 /**
- * Step 3 of 4 of sign-up: the categories the account likes. Its visual
- * column previews how they re-order the sample creators.
+ * Step 3 of 3 of sign-up, its last: the categories the account likes. Its
+ * visual column previews how they re-order the sample creators.
  */
 export const INTERESTS_PATH = '/auth/interests'
-
-/** Step 4 of 4 of sign-up: the one category of the page (FQ-23). */
-export const PAGE_CATEGORY_PATH = '/auth/category'

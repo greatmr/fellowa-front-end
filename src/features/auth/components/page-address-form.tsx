@@ -64,7 +64,7 @@ const BAD: readonly AddressStatus[] = [
 ]
 
 /**
- * Step 2 of 4 of sign-up, or on its own from settings or the dashboard checklist
+ * Step 2 of 3 of sign-up, or on its own from settings or the dashboard checklist
  * (presentation `OnboardingUrlScreen` @ fdb5f6c; FE-ONB-02): the page's
  * address, checked as it is typed (`GET /auth/alias/availability`, BE-AUTH-09)
  * and saved with `PUT /auth/alias`, which creates the page, or renames it when

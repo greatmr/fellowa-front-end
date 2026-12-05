@@ -26,7 +26,6 @@ import {
   resendEmailForHook,
   saveInterestsForHook,
   setAliasForHook,
-  setPageCategoryForHook,
   verifyAuthTokenForHook,
   verifyEmailForHook,
   verifyPhoneCodeForHook,
@@ -39,7 +38,6 @@ import type {
   CredentialsPayload,
   GoogleAuthPayload,
   InterestsPayload,
-  PageCategoryPayload,
   PhoneCodeRequestPayload,
   PhoneCodeSent,
   PhoneLoginPayload,
@@ -174,7 +172,7 @@ export function useInterestsQuery(viewerId: number) {
 /**
  * Replaces the account's interests. The PUT answers the saved set, which
  * becomes the cached `GET /user/interests` at once: a return to the step
- * (back from the category step) shows it, never the set it replaced, and no
+ * (back from a later page) shows it, never the set it replaced, and no
  * refetch holds the navigation back (server actions run one at a time).
  */
 export function useSaveInterestsMutation(
@@ -193,22 +191,6 @@ export function useSaveInterestsMutation(
         await options?.onSuccess?.(saved, variables, onMutateResult, context)
       },
     }
-  )
-}
-
-/**
- * The page's category (`PUT /user/category`). It is part of the owner
- * profile (`categoryId`), so the profile is invalidated.
- */
-export function useSetPageCategoryMutation(
-  viewerId: number,
-  options?: MutationOptions<null, PageCategoryPayload>
-) {
-  return useAuthMutation(
-    'set-page-category',
-    (input: PageCategoryPayload) => setPageCategoryForHook(viewerId, input),
-    'profile',
-    options
   )
 }
 

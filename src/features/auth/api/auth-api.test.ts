@@ -15,7 +15,6 @@ const {
   resendEmailCode,
   saveInterests,
   setCreatorAlias,
-  setPageCategory,
   submitCredentials,
   verifyAuthToken,
   verifyEmailCode,
@@ -251,40 +250,6 @@ describe('server authentication API', () => {
     })
     await expect(fetchOwnProfile('token', 5)).rejects.toMatchObject({
       name: 'InvalidAuthResponseError',
-    })
-  })
-
-  it('sets the page category with the bearer token, and keeps a refusal code', async () => {
-    server.use(
-      http.put(`${origin}/api/user/category`, async ({ request }) => {
-        expect(request.headers.get('authorization')).toBe('Bearer token')
-        const { categoryId } = (await request.json()) as {
-          categoryId: number
-        }
-        if (categoryId === 2) {
-          return HttpResponse.json({
-            data: { message: 'Category updated' },
-            errors: null,
-          })
-        }
-        return HttpResponse.json(
-          {
-            data: null,
-            errors: [
-              {
-                message: 'Set an alias before setting up your page',
-                code: 'USER_ALIAS_REQUIRED',
-              },
-            ],
-          },
-          { status: 400 }
-        )
-      })
-    )
-    await expect(setPageCategory('token', 2)).resolves.toBeUndefined()
-    await expect(setPageCategory('token', 3)).rejects.toMatchObject({
-      status: 400,
-      code: 'USER_ALIAS_REQUIRED',
     })
   })
 

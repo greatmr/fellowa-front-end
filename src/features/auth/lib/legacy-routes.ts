@@ -9,6 +9,10 @@
  * - FE-ONB-02 (FQ-20): the old onboarding (name → username → socials) is
  *   retired; choosing the page's username is the address step, `/auth/url`.
  *   Its old `step` query is passed along and ignored.
+ * - FE-AUTH-10 (FQ-36): sign-up is three steps again; the page-category step
+ *   is retired. A link to it (an open tab mid-sign-up) opens the interests
+ *   step, which now ends sign-up and keeps the account's own checks, with
+ *   `returnTo` kept.
  *
  * The locale-prefixed forms stay: `/en/auth/login` → `/en/auth`, which the
  * proxy then redirects to `/auth` while storing English in the locale cookie
@@ -18,6 +22,7 @@ const LEGACY_ROUTES = [
   ['/auth/login', '/auth'],
   ['/auth/register', '/auth'],
   ['/onboarding', '/auth/url'],
+  ['/auth/category', '/auth/interests'],
 ] as const
 
 export function legacyAuthRedirects() {

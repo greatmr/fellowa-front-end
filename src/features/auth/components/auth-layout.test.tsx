@@ -98,7 +98,6 @@ describe('AuthLayout frame (presentation AuthLayout)', () => {
   it.each([
     // The address step in its return mode: it keeps the page just created.
     ['/auth/interests', '', '/auth/url?from=interests'],
-    ['/auth/category', '', '/auth/interests'],
     // Back in that mode, the account step would end sign-up: to the interests.
     ['/auth/url', 'from=interests', '/auth/interests'],
     // Opened from a page, the address step goes back there, marker or not.
@@ -120,7 +119,8 @@ describe('AuthLayout frame (presentation AuthLayout)', () => {
     )
   })
 
-  it.each(['/auth/account', '/auth/verify-email'])(
+  // `/auth/category` is no step since FE-AUTH-10 (a redirect to the interests).
+  it.each(['/auth/account', '/auth/verify-email', '/auth/category'])(
     'has no back button on %s',
     (pathname) => {
       route.pathname = pathname
@@ -158,18 +158,6 @@ describe('AuthLayout visual column', () => {
       column.queryByText(messages.auth.interests.preview.badge)
     ).not.toBeInTheDocument()
     expect(explore.listExploreCategoriesForHook).not.toHaveBeenCalled()
-  })
-
-  it('keeps the sample cards on the page category step (the preview card has no category)', () => {
-    route.pathname = '/auth/category'
-    const messages = renderLayout()
-    const column = within(visual())
-    expect(
-      column.getByText(messages.auth.samples.podcaster.tag)
-    ).toBeInTheDocument()
-    expect(
-      column.queryByText(messages.auth.preview.badge)
-    ).not.toBeInTheDocument()
   })
 
   it('shows the live page preview on the address step', () => {

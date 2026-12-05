@@ -10,9 +10,8 @@ import { cn } from '@/lib/utils'
 import { AuthErrorLine } from './auth-error-line'
 
 /**
- * The category list's own states on the sign-up steps that pick from it (the
- * interests and the page's category, FE-AUTH-08): chip-shaped placeholders
- * while it loads.
+ * The category list's own states on the sign-up step that picks from it (the
+ * interests, FE-AUTH-08): chip-shaped placeholders while it loads.
  */
 export function CategoryListLoading({ className }: { className?: string }) {
   const t = useTranslations('common')

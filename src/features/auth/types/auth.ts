@@ -42,8 +42,8 @@ export type AuthUser = {
   hasPassword: boolean
   /**
    * The page's category (`toSelfProfile`: `null` with no page or none
-   * chosen), for the sign-up category step (FE-AUTH-08). Optional: only
-   * that step reads it.
+   * chosen). Optional, and read by nothing since the sign-up category step
+   * was retired (FE-AUTH-10); kept as part of the owner profile's shape.
    */
   categoryId?: number | null
   /**

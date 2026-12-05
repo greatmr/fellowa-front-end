@@ -70,9 +70,9 @@ beforeEach(() => {
   )
 })
 
-/** `next`: the page category step, as the route passes it. */
+/** `next`: the sign-up destination, as the route passes it (FE-AUTH-10). */
 function renderStep({
-  next = '/auth/category',
+  next = '/dashboard',
   locale = 'en',
   queryClient,
 }: {
@@ -99,7 +99,7 @@ const submit = () => screen.getByRole('button', { name: t.submit })
 const skip = () => screen.getByRole('button', { name: t.skip })
 
 describe('interests (InterestsScreen, FE-AUTH-08)', () => {
-  it('is step 3 of 4, with the chips in the order the API lists them', async () => {
+  it('is step 3 of 3, with the chips in the order the API lists them', async () => {
     renderStep()
     expect(await screen.findByRole('heading', { name: t.title })).toBeVisible()
     expect(screen.getByText(t.description)).toBeInTheDocument()
@@ -109,7 +109,7 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     )
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuemax',
-      '4'
+      '3'
     )
     await waitFor(() =>
       expect(chips().map((button) => button.textContent)).toEqual(
@@ -157,7 +157,7 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     expect(mocked.auth.interestsForHook).toHaveBeenCalledWith(viewerId)
   })
 
-  it('saves the ticked set in list order, then goes on to the page category with a toast', async () => {
+  it('saves the ticked set in list order, then goes on to the destination with a toast', async () => {
     const user = userEvent.setup()
     renderStep()
     await user.click(await screen.findByRole('button', { name: 'موسیقی' }))
@@ -167,7 +167,7 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     expect(chip('پادکست')).toHaveAttribute('aria-pressed', 'false')
     await user.click(submit())
     await waitFor(() =>
-      expect(mocked.replace).toHaveBeenCalledWith('/auth/category')
+      expect(mocked.replace).toHaveBeenCalledWith('/dashboard')
     )
     expect(mocked.auth.saveInterestsForHook).toHaveBeenCalledWith(viewerId, {
       categoryIds: [4, 7],
@@ -191,11 +191,11 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     await user.click(chip('ویدیو'))
     await user.click(submit())
     await waitFor(() =>
-      expect(mocked.replace).toHaveBeenCalledWith('/auth/category')
+      expect(mocked.replace).toHaveBeenCalledWith('/dashboard')
     )
     first.unmount()
 
-    // Back from the category step: the step reads the set again, and that
+    // Back on the step later: the step reads the set again, and that
     // read is still out. The old set must not be what a tap builds on.
     const reread = deferred<ReturnType<typeof ok<number[]>>>()
     mocked.auth.interestsForHook.mockReturnValue(reread.promise)
@@ -231,17 +231,14 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     expect(mocked.replace).not.toHaveBeenCalled()
     save.resolve(ok([7]))
     await waitFor(() =>
-      expect(mocked.replace).toHaveBeenCalledWith('/auth/category')
+      expect(mocked.replace).toHaveBeenCalledWith('/dashboard')
     )
     expect(mocked.replace).toHaveBeenCalledTimes(1)
   })
 
-  it('skips to the next step without a request, keeping returnTo', async () => {
+  it('skips to the destination without a request', async () => {
     const user = userEvent.setup()
-    const next = {
-      pathname: '/auth/category',
-      query: { returnTo: '/settings' },
-    }
+    const next = '/settings'
     renderStep({ next })
     await user.click(await screen.findByRole('button', { name: 'موسیقی' }))
     await user.click(skip())
@@ -316,7 +313,7 @@ describe('interests (InterestsScreen, FE-AUTH-08)', () => {
     expect(mocked.replace).not.toHaveBeenCalled()
     await user.click(submit())
     await waitFor(() =>
-      expect(mocked.replace).toHaveBeenCalledWith('/auth/category')
+      expect(mocked.replace).toHaveBeenCalledWith('/dashboard')
     )
   })
 
@@ -462,7 +459,7 @@ function SlowRoute({ ready }: { ready: Promise<void> }) {
       {left ? (
         <NextStep ready={ready} />
       ) : (
-        <InterestsForm viewerId={viewerId} next="/auth/category" />
+        <InterestsForm viewerId={viewerId} next="/dashboard" />
       )}
     </Suspense>
   )
@@ -520,7 +517,7 @@ describe('interests: moving on keeps the step, its button pending', () => {
     expect(screen.queryByTestId('step-fallback')).not.toBeInTheDocument()
     await act(async () => skip().click())
     expect(mocked.replace).toHaveBeenCalledTimes(1)
-    expect(mocked.replace).toHaveBeenCalledWith('/auth/category')
+    expect(mocked.replace).toHaveBeenCalledWith('/dashboard')
 
     await act(async () => ready.resolve())
     expect(await screen.findByTestId('next-step')).toBeInTheDocument()
