@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   tiers: vi.fn(),
   posts: vi.fn(),
   collections: vi.fn(),
+  goal: vi.fn(),
   session: vi.fn(),
   categories: vi.fn(),
   publicProfile: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('@/features/creator-page/api/creator-page-api', () => ({
   getOwnCreatorTiers: api.tiers,
   getOwnCreatorPostPage: api.posts,
   getOwnCreatorCollections: api.collections,
+  getOwnGoal: api.goal,
   getCreatorProfile: api.publicProfile,
 }))
 vi.mock('@/features/auth/server', () => ({ getSession: api.session }))
@@ -49,10 +51,44 @@ beforeEach(() => {
   api.tiers.mockResolvedValue([])
   api.posts.mockResolvedValue(firstPage)
   api.collections.mockResolvedValue([])
+  api.goal.mockResolvedValue(null)
   api.categories.mockResolvedValue([{ id: 2, title: 'Music' }])
 })
 
+const goal = {
+  id: 1,
+  title: 'A new microphone',
+  description: null,
+  targetAmount: 20_000_000,
+  raisedAmount: 5_000_000,
+  isVisible: true,
+  updatedAt: '2026-12-05T10:00:00.000Z',
+}
+
 describe('loadOwnCreatorPage (BE-LAND-10)', () => {
+  it("reads the owner's goal, hidden or not, for the editable card (BE-USER-09)", async () => {
+    api.goal.mockResolvedValue({ ...goal, isVisible: false })
+
+    expect(await loadOwnCreatorPage()).toMatchObject({
+      kind: 'page',
+      data: {
+        ownGoal: { goal: { ...goal, isVisible: false } },
+        // What visitors would see: nothing while it is hidden.
+        goal: null,
+      },
+    })
+    expect(api.goal).toHaveBeenCalledWith('t0ken')
+  })
+
+  it('leaves the goal to the card when it cannot be read', async () => {
+    api.goal.mockRejectedValue(new ApiError({ message: 'boom', status: 500 }))
+
+    expect(await loadOwnCreatorPage()).toMatchObject({
+      kind: 'page',
+      data: { ownGoal: null, goal: null },
+    })
+  })
+
   it("reads the owner's page from the me/page routes with the session token", async () => {
     expect(await loadOwnCreatorPage()).toEqual({
       kind: 'page',
@@ -61,6 +97,8 @@ describe('loadOwnCreatorPage (BE-LAND-10)', () => {
         tiers: [],
         posts: firstPage,
         collections: [],
+        goal: null,
+        ownGoal: { goal: null },
         categoryTitle: 'Music',
         pageUrl: 'https://fellowa.test/dana',
         viewer: 'owner',

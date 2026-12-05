@@ -3,6 +3,7 @@ import 'server-only'
 import { readOptionalSessionToken } from '@/features/auth/server'
 import {
   getCreatorCollections,
+  getCreatorGoal,
   getCreatorPostPage,
   getCreatorProfile,
   getCreatorTiers,
@@ -10,6 +11,7 @@ import {
 import { creatorIdSchema } from '@/features/creator-page/schemas/creator-page'
 import type {
   CreatorCollection,
+  CreatorGoal,
   CreatorPostPage,
   CreatorProfile,
   CreatorTier,
@@ -40,6 +42,18 @@ export type CreatorPageData = {
    */
   collections: CreatorCollection[] | null
   categoryTitle: string | null
+  /**
+   * The goal visitors see (BE-USER-09, FQ-38): `null` when there is none,
+   * it is hidden, or it could not be read (an extra; only the card is left
+   * out).
+   */
+  goal: CreatorGoal | null
+  /**
+   * Only on `/me`: the owner's goal, visible or not (`GET /user/goal`), for
+   * the editable card; `null` when it could not be read (the card reads it
+   * itself then).
+   */
+  ownGoal?: { goal: CreatorGoal | null } | null
   viewer: CreatorPageViewer
   /**
    * The page's username link to copy (`NEXT_PUBLIC_APP_URL/<alias>`, FQ-37);
@@ -77,25 +91,29 @@ export async function loadCreatorPage(
 
   const session = await readOptionalSessionToken().catch(() => null)
   try {
-    const [profile, tiers, posts, collections, categories] = await Promise.all([
-      getCreatorProfile(id.data, session?.token),
-      getCreatorTiers(id.data).catch((error: unknown) => {
-        if (isNotFound(error)) throw error
-        return null
-      }),
-      getCreatorPostPage(id.data, 1).catch((error: unknown) => {
-        if (isNotFound(error)) throw error
-        return null
-      }),
-      // An extra on the page: whatever fails here only hides the tab.
-      getCreatorCollections(id.data).catch(() => null),
-      loadExploreCategories(),
-    ])
+    const [profile, tiers, posts, collections, goal, categories] =
+      await Promise.all([
+        getCreatorProfile(id.data, session?.token),
+        getCreatorTiers(id.data).catch((error: unknown) => {
+          if (isNotFound(error)) throw error
+          return null
+        }),
+        getCreatorPostPage(id.data, 1).catch((error: unknown) => {
+          if (isNotFound(error)) throw error
+          return null
+        }),
+        // An extra on the page: whatever fails here only hides the tab.
+        getCreatorCollections(id.data).catch(() => null),
+        // An extra too: whatever fails here only hides the goal card.
+        getCreatorGoal(id.data).catch(() => null),
+        loadExploreCategories(),
+      ])
     return {
       profile,
       tiers,
       posts,
       collections,
+      goal,
       categoryTitle:
         categories.find((c) => c.id === profile.categoryId)?.title ?? null,
       pageUrl: pageLink(profile.alias),

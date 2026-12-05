@@ -30,6 +30,8 @@ import {
   OpenTabButton,
 } from '@/features/creator-page/components/creator-tabs'
 import { FollowButton } from '@/features/creator-page/components/follow-button'
+import { GoalCard } from '@/features/creator-page/components/goal-card'
+import { OwnGoalCard } from '@/features/creator-page/components/own-goal-card'
 import { SupportCard } from '@/features/creator-page/components/support-card'
 import type {
   CreatorPageData,
@@ -60,10 +62,12 @@ const HERO_ID = 'creator-page-hero'
  * self-interaction. `ownPage` is the owner's own page at `/me`
  * (BE-LAND-10): the lists read the owner's routes, and until the page is
  * published the bar offers publishing instead of the link to share, and posts
- * open in the editor (their public pages are 404 until then). Visitors get
- * a side column at `lg` (stacked first below it, as designed) with the
- * one-time support card (FQ-39, FE-PAGE-04); the owner never does, so `/me`
- * stays one column. Not ported: the goal (FE-PAGE-05), crypto
+ * open in the editor (their public pages are 404 until then). A side column
+ * at `lg` (stacked first below it, as designed) holds the goal (FQ-38,
+ * FE-PAGE-05) above the one-time support card (FQ-39, FE-PAGE-04): visitors
+ * see a visible goal read-only and the support card; the owner on `/me`
+ * sees their own goal, hidden or not, editable, and never the support card.
+ * Not ported: crypto
  * (FQ-3), member counts (none is public), "most popular" and
  * trial (FQ-12/11), single-post purchase, the avatar shuffle, likes and
  * comments, and the bio's "read more" (the whole bio is shown).
@@ -74,6 +78,8 @@ export function CreatorPageView({
   posts,
   collections,
   categoryTitle,
+  goal,
+  ownGoal,
   viewer,
   pageUrl,
   ownPage,
@@ -100,6 +106,9 @@ export function CreatorPageView({
   const postLink = unpublished ? 'editor' : 'reader'
   // FQ-39: visitors only — never on `/me`, never for the page's owner.
   const showSupport = viewer !== 'owner'
+  // The owner's editable goal lives on `/me` only.
+  const showOwnGoal = viewer === 'owner' && ownPage !== undefined
+  const sideColumn = showSupport || showOwnGoal
 
   const tabLabels: Record<CreatorPageTab, string> = {
     posts:
@@ -284,7 +293,7 @@ export function CreatorPageView({
         <div
           className={cn(
             'mt-6',
-            showSupport && 'grid gap-8 lg:grid-cols-creator-page lg:items-start'
+            sideColumn && 'grid gap-8 lg:grid-cols-creator-page lg:items-start'
           )}
         >
           <CreatorTabs className="min-w-0 gap-0">
@@ -381,7 +390,7 @@ export function CreatorPageView({
                     className={cn(
                       'grid gap-4 sm:grid-cols-2',
                       // Three across only on the full-width (owner) column.
-                      !showSupport && 'lg:grid-cols-3'
+                      !sideColumn && 'lg:grid-cols-3'
                     )}
                   >
                     {tiers.map((tier) => (
@@ -440,12 +449,17 @@ export function CreatorPageView({
               )}
             </TabsContent>
           </CreatorTabs>
-          {showSupport ? (
+          {sideColumn ? (
             <aside
-              aria-label={t('supportCard.label')}
-              className="order-first lg:order-none"
+              aria-label={t('sideColumnLabel')}
+              className="order-first grid gap-5 lg:order-none"
             >
-              <SupportCard name={name} />
+              {showOwnGoal ? (
+                <OwnGoalCard viewerId={profile.id} initial={ownGoal ?? null} />
+              ) : goal ? (
+                <GoalCard goal={goal} />
+              ) : null}
+              {showSupport ? <SupportCard name={name} /> : null}
             </aside>
           ) : null}
         </div>

@@ -1,0 +1,63 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import {
+  deleteOwnGoalAction,
+  getOwnGoalAction,
+  saveOwnGoalAction,
+} from '@/features/creator-page/server/goal-actions'
+import type {
+  CreatorGoal,
+  GoalPayload,
+} from '@/features/creator-page/types/creator-page'
+import { unwrapApiActionResult } from '@/lib/api/action-result'
+import type { ApiError } from '@/lib/api/errors'
+
+export const goalKeys = {
+  own: (viewerId: number) => ['creator-page', viewerId, 'own-goal'] as const,
+}
+
+/**
+ * The owner's goal on `/me` (`GET /user/goal`), visible or not. Starts from
+ * what the server read with the page when it could; otherwise it reads it.
+ */
+export function useOwnGoalQuery(
+  viewerId: number,
+  initial: { goal: CreatorGoal | null } | null
+) {
+  return useQuery<CreatorGoal | null, ApiError>({
+    queryKey: goalKeys.own(viewerId),
+    queryFn: async () =>
+      unwrapApiActionResult(await getOwnGoalAction(viewerId)),
+    ...(initial === null ? {} : { initialData: initial.goal }),
+  })
+}
+
+/** Saves the goal; the answer becomes the cached goal, then it is re-read. */
+export function useSaveGoalMutation(viewerId: number) {
+  const queryClient = useQueryClient()
+  return useMutation<CreatorGoal, ApiError, GoalPayload>({
+    mutationKey: ['creator-page', viewerId, 'save-goal'],
+    mutationFn: async (payload) =>
+      unwrapApiActionResult(await saveOwnGoalAction(viewerId, payload)),
+    onSuccess: (goal) => {
+      queryClient.setQueryData(goalKeys.own(viewerId), goal)
+      void queryClient.invalidateQueries({ queryKey: goalKeys.own(viewerId) })
+    },
+  })
+}
+
+/** Deletes the goal; the page then offers to create one. */
+export function useDeleteGoalMutation(viewerId: number) {
+  const queryClient = useQueryClient()
+  return useMutation<null, ApiError, void>({
+    mutationKey: ['creator-page', viewerId, 'delete-goal'],
+    mutationFn: async () =>
+      unwrapApiActionResult(await deleteOwnGoalAction(viewerId)),
+    onSuccess: () => {
+      queryClient.setQueryData(goalKeys.own(viewerId), null)
+      void queryClient.invalidateQueries({ queryKey: goalKeys.own(viewerId) })
+    },
+  })
+}

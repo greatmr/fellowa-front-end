@@ -95,3 +95,28 @@ export type CreatorCollection = {
   description: string | null
   postCount: number
 }
+
+/**
+ * The page's goal (BE-USER-09, FQ-38): one per page, its amounts entered by
+ * the creator in integer Toman; display only (no payment computes them, and
+ * `raisedAmount` may exceed `targetAmount`).
+ */
+export type CreatorGoal = {
+  id: number
+  title: string
+  description: string | null
+  targetAmount: number
+  raisedAmount: number
+  /** `false` hides it from visitors; only its owner reads it then. */
+  isVisible: boolean
+  updatedAt: string
+}
+
+/** `PUT /user/goal` (`UpdateGoalDto`): the whole goal. */
+export type GoalPayload = {
+  title: string
+  description: string | null
+  targetAmount: number
+  raisedAmount: number
+  isVisible: boolean
+}

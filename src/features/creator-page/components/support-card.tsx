@@ -8,7 +8,7 @@ import { useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { toLatinDigits } from '@/lib/digits'
+import { digitsOnly } from '@/lib/digits'
 import { cn } from '@/lib/utils'
 
 /** The design's preset amounts, in Toman (presentation `tipAmounts` + 300,000). */
@@ -16,14 +16,6 @@ const PRESETS = [30_000, 50_000, 150_000, 300_000] as const
 
 /** Bounds what the field keeps so the figure stays an exact integer. */
 const MAX_DIGITS = 12
-
-/** What was typed, as Latin digits only, without leading zeros. */
-function digitsOf(value: string): string {
-  return toLatinDigits(value)
-    .replace(/\D/g, '')
-    .replace(/^0+/, '')
-    .slice(0, MAX_DIGITS)
-}
 
 /**
  * The one-time support card «حمایت آزاد» (FQ-39; presentation
@@ -75,7 +67,9 @@ export function SupportCard({ name }: { name: string }) {
             })}
             aria-describedby={`${ids}-amount-text`}
             className="numeric pe-16 text-start font-bold"
-            onChange={(event) => setDigits(digitsOf(event.target.value))}
+            onChange={(event) =>
+              setDigits(digitsOnly(event.target.value, MAX_DIGITS))
+            }
           />
           <span
             aria-hidden
