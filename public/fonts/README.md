@@ -7,7 +7,7 @@
 
 ## Installing Ravi on a machine or server
 
-Copy the twelve `.woff` files below into `public/fonts/ravi/` before `npm run build` (or `npm run dev`). Without them the app builds and runs on Vazirmatn. `fa` uses Ravi FaNum (Persian digits, ASCII digits included); `en` uses Ravi Fa-En (Latin digits).
+Copy the twelve `.woff` files below into `public/fonts/ravi/` before `npm run build` (or `npm run dev`). Without them the app builds and runs on Vazirmatn; the browser's 404s for the missing `/fonts/ravi/*.woff` files are expected then, not a bug. `fa` uses Ravi FaNum (Persian digits, ASCII digits included); `en` uses Ravi Fa-En (Latin digits).
 
 | File in `public/fonts/ravi/` | Source in the licensed archive            |
 | ---------------------------- | ----------------------------------------- |

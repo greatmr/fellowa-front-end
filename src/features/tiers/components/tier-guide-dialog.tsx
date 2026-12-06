@@ -221,7 +221,7 @@ export function TierGuideDialog({ open, roles, onFinish, onClose }: Props) {
                       aria-pressed={price === amount}
                       onClick={() => setPrice(amount)}
                       className={cn(
-                        'numeric h-auto py-3 text-label',
+                        'h-auto py-3 text-label',
                         price === amount &&
                           'border-primary bg-brand-50/40 ring-1 ring-primary ring-inset dark:bg-brand-500/10'
                       )}

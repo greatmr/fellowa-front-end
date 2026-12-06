@@ -34,6 +34,8 @@ const vazirmatn = localFont({
   ],
   variable: '--font-vazirmatn',
   display: 'swap',
+  // Only the fallback now: do not make every page download it ahead of Ravi.
+  preload: false,
 })
 
 export const metadata: Metadata = {
