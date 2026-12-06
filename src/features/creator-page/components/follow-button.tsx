@@ -1,5 +1,6 @@
 'use client'
 
+import { CheckIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useOptimistic, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -42,9 +43,24 @@ export function FollowButton({
     })
   }
 
+  // Presentation :882-896 @ af4966f: dark to follow, outline with a check
+  // once following.
   return (
-    <Button variant="outline" disabled={pending} onClick={toggle}>
-      {shown ? t('following') : t('follow')}
+    <Button
+      variant={shown ? 'outline' : 'dark'}
+      size="sm"
+      className="min-w-28 [&_svg]:size-3.5"
+      disabled={pending}
+      onClick={toggle}
+    >
+      {shown ? (
+        <>
+          <CheckIcon aria-hidden className="text-link" />
+          {t('following')}
+        </>
+      ) : (
+        t('follow')
+      )}
     </Button>
   )
 }

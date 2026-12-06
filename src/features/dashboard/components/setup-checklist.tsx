@@ -63,7 +63,8 @@ export function SetupChecklist({ facts }: { facts: SetupFacts }) {
   const publishReasonId = useId()
   const steps = deriveSetupSteps(facts)
   const doneCount = steps.filter((step) => step.done).length
-  const blockedKey = publishBlockedMessageKey(publishBlockedBy(facts))
+  const publishBlocked = publishBlockedBy(facts)
+  const blockedKey = publishBlockedMessageKey(publishBlocked)
 
   if (dismissed || doneCount === steps.length) return null
 
@@ -185,7 +186,7 @@ export function SetupChecklist({ facts }: { facts: SetupFacts }) {
                     rowClass,
                     'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent'
                   )}
-                  disabled={pending || blockedKey !== null}
+                  disabled={pending || publishBlocked !== null}
                   aria-describedby={blockedKey ? publishReasonId : undefined}
                   onClick={publish}
                 >

@@ -64,10 +64,11 @@ export function CreatorStickyHeader({
       inert={!shown}
       aria-hidden={!shown}
       className={cn(
-        'border-b bg-background/95 backdrop-blur-xl motion-safe:transition-[translate,opacity] motion-safe:duration-300',
+        // Presentation :593: white at 95%, a medium blur, the faintest shadow.
+        'border-b bg-card/95 backdrop-blur-md motion-safe:transition-[translate,opacity] motion-safe:duration-300 dark:bg-ink-900/95',
         placement === 'viewport' && 'fixed inset-x-0 top-0 z-40',
         shown
-          ? 'translate-y-0 opacity-100 shadow-md'
+          ? 'translate-y-0 opacity-100 shadow-xs'
           : 'pointer-events-none -translate-y-full opacity-0'
       )}
     >

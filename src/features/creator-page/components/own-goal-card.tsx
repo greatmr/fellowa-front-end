@@ -1,6 +1,6 @@
 'use client'
 
-import { PencilIcon, PlusIcon, TargetIcon } from 'lucide-react'
+import { PlusIcon, TargetIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -13,13 +13,16 @@ import type { CreatorGoal } from '@/features/creator-page/types/creator-page'
 
 import { GoalCard } from './goal-card'
 import { GoalDialog } from './goal-dialog'
+import { SupportCard } from './support-card'
 
 /**
  * The owner's goal on `/me` (FQ-38; presentation `CreatorGoalCard` owner
- * mode @ af4966f): `GET /user/goal`, so a hidden goal shows with a "hidden
- * from visitors" badge; "edit" opens the goal dialog. Without a goal, an
- * empty card offers to create one with the same dialog. Saving or deleting
- * updates the cached goal, so the card follows at once.
+ * mode @ af4966f): `GET /user/goal`. A goal visitors see shows as they see
+ * it, with the owner's «edit». No goal, or one hidden from visitors, shows
+ * the design's dashed «no active goal» card (:21-46), whose button opens the
+ * goal dialog on that goal when there is one (as the prototype opens its
+ * modal on the inactive goal). Saving or deleting updates the cached goal,
+ * so the card follows at once.
  */
 export function OwnGoalCard({
   viewerId,
@@ -43,7 +46,7 @@ export function OwnGoalCard({
 
   let card
   if (query.isPending) {
-    card = <Skeleton className="h-44 w-full rounded-card" />
+    card = <Skeleton className="h-44 w-full rounded-md" />
   } else if (query.isError) {
     card = (
       <Card className="p-5">
@@ -63,43 +66,31 @@ export function OwnGoalCard({
         />
       </Card>
     )
-  } else if (query.data === null) {
+  } else if (query.data === null || !query.data.isVisible) {
     card = (
-      <Card className="items-center gap-0 border-dashed p-5 text-center shadow-none">
-        <span className="flex size-10 items-center justify-center rounded-md bg-muted text-foreground">
+      <div className="rounded-md border border-dashed border-ink-900/18 bg-card p-5 text-center transition-colors hover:border-brand-500/50 dark:border-white/15">
+        <span className="mx-auto flex size-10 items-center justify-center rounded-md bg-ink-900/5 text-ink-700 dark:bg-white/6 dark:text-ink-200">
           <TargetIcon aria-hidden className="size-5" />
         </span>
-        <h2 className="mt-3 text-body font-bold text-foreground">
+        {/* 14.5px: the prototype's empty-goal title (:29). */}
+        <h2 className="mt-3 text-[0.90625rem] font-bold text-foreground">
           {t('emptyTitle')}
         </h2>
-        <p className="mt-1 max-w-xs text-caption leading-relaxed text-muted-foreground">
+        <p className="mx-auto mt-1 max-w-xs text-label leading-relaxed text-muted-foreground">
           {t('emptyBody')}
         </p>
-        <Button size="sm" className="mt-4" onClick={openDialog}>
+        <Button
+          size="sm"
+          className="mt-4 px-4 text-label has-[>svg]:px-4 [&_svg]:size-3.5"
+          onClick={openDialog}
+        >
           <PlusIcon aria-hidden />
           {t('create')}
         </Button>
-      </Card>
+      </div>
     )
   } else {
-    card = (
-      <GoalCard
-        goal={query.data}
-        hiddenBadge
-        action={
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-auto px-2 py-1 text-link"
-            aria-label={t('editLabel')}
-            onClick={openDialog}
-          >
-            <PencilIcon aria-hidden />
-            {t('edit')}
-          </Button>
-        }
-      />
-    )
+    card = <GoalCard goal={query.data} onEdit={openDialog} />
   }
 
   return (
@@ -119,19 +110,30 @@ export function OwnGoalCard({
 }
 
 /**
- * The owner's goal as visitors see it, for the visitor preview on `/me`
- * (FE-PAGE-06): the same cached goal as `OwnGoalCard`, so an edit made a
- * moment ago shows, and only when it is visible to visitors. If nothing is
- * cached yet (the server could not read it), the query still reads it once.
+ * The side column as visitors see it, for the visitor preview on `/me`
+ * (FE-PAGE-06): the owner's goal from the same cache as `OwnGoalCard` (so
+ * an edit made a moment ago shows), only when visitors see it, above the
+ * support card (FQ-39) that names it. If nothing is cached yet (the server
+ * could not read it), the query still reads it once.
  */
 export function OwnGoalAsVisitor({
   viewerId,
   initial,
+  supportName,
+  inShell,
 }: {
   viewerId: number
   initial: { goal: CreatorGoal | null } | null
+  supportName: string
+  inShell: boolean
 }) {
   // Switching the preview fetches nothing: it shows what is cached.
   const query = useOwnGoalQuery(viewerId, initial, false)
-  return query.data?.isVisible ? <GoalCard goal={query.data} /> : null
+  const goal = query.data?.isVisible ? query.data : null
+  return (
+    <>
+      {goal ? <GoalCard goal={goal} /> : null}
+      <SupportCard name={supportName} goal={goal} inShell={inShell} />
+    </>
+  )
 }

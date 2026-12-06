@@ -3,9 +3,8 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { RichBody } from '@/components/common/rich-body'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { CopyLinkButton } from '@/features/creator-page/components/copy-link-button'
 import { OpenTabButton } from '@/features/creator-page/components/creator-tabs'
 import {
   type CreatorPostLink,
@@ -21,29 +20,32 @@ export type PostAuthor = {
 }
 
 /**
- * One post of the public list (presentation `CreatorProfileView` free card
- * :870-921 and locked card :923-1029 @ d843c3b). It renders exactly the level
- * the server named and the keys that level carries: FULL its body, PARTIAL
- * the opening the server cut, TEASER the owner's preview; both gated levels
- * fade it and show the gate, whose only action opens the Tiers tab (no
- * single-post purchase, FQ-31). The title leads to the post page, where a
- * signed-in member reads it in full (FE-CONT-01); in the owner's preview of
- * an unpublished page it leads to the editor instead (`link`). Not ported: the tier name
- * and price on the gate (no post response names a tier), likes, comments and
- * share (not in the contract).
+ * One post of the page's list (presentation `CreatorProfileView` :1546-1794
+ * @ af4966f). It renders exactly the level the server named and the keys
+ * that level carries: FULL its body, PARTIAL the opening the server cut,
+ * TEASER the owner's preview; both gated levels fade it and show the gate,
+ * whose action opens the Tiers tab. The title leads to the post page (or the
+ * editor before publication, `link`). The footer has the design's «copy
+ * post link» and, when gated, «locked content». Not in any contract, so not
+ * shown: the tier's name and price on the gate (no post names a tier), the
+ * single-post purchase, likes, comments and bookmarks (FQ-40).
  */
 export function CreatorPostCard({
   post,
   creatorId,
   author,
   link = 'reader',
+  shareUrl = null,
 }: {
   post: CreatorPost
   creatorId: number
   author: PostAuthor
   link?: CreatorPostLink
+  /** The post's absolute reader address; `null` hides the share button. */
+  shareUrl?: string | null
 }) {
   const t = useTranslations('creatorPage.posts')
+  const tPage = useTranslations('creatorPage')
   const format = useFormatter()
   const href = creatorPostHref(creatorId, post.id, link)
   const gated = post.access !== 'FULL'
@@ -57,90 +59,107 @@ export function CreatorPostCard({
       : post.body
 
   return (
-    <Card
-      className={
-        gated
-          ? 'gap-0 overflow-hidden border-violet-500/20 p-0'
-          : 'gap-0 overflow-hidden p-0'
-      }
-    >
-      <div className="flex items-center gap-3 px-5 pt-5">
-        <Avatar className="size-10 ring-2 ring-border">
+    <Card className="gap-0 overflow-hidden p-5 shadow-none">
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar className="size-9 rounded-md border bg-ink-100 dark:bg-ink-800">
           {author.avatarUrl ? (
-            <AvatarImage src={author.avatarUrl} alt="" />
+            <AvatarImage
+              src={author.avatarUrl}
+              alt=""
+              className="object-cover"
+            />
           ) : null}
-          <AvatarFallback className="text-label font-bold">
+          <AvatarFallback className="rounded-none bg-cover-brand text-label font-bold text-white">
             {author.initial}
           </AvatarFallback>
         </Avatar>
-        <div className="grid min-w-0">
-          <b className="truncate text-label font-bold text-foreground">
+        <div className="min-w-0">
+          <b className="block truncate text-body-sm font-bold text-foreground">
             <bdi>{author.name}</bdi>
           </b>
-          <time
-            dateTime={post.createdAt}
-            className="text-label text-muted-foreground"
-          >
-            {format.dateTime(new Date(post.createdAt), { dateStyle: 'medium' })}
-          </time>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-label text-muted-foreground">
+            <time dateTime={post.createdAt}>
+              {format.dateTime(new Date(post.createdAt), {
+                dateStyle: 'medium',
+              })}
+            </time>
+            <span aria-hidden>·</span>
+            <span
+              className={
+                gated ? 'font-medium text-ink-700 dark:text-ink-200' : undefined
+              }
+            >
+              {gated ? t('membersBadge') : t('freeBadge')}
+            </span>
+          </div>
         </div>
-        {gated ? (
-          <Badge variant="violet" className="ms-auto">
-            <LockIcon aria-hidden />
-            {t('membersBadge')}
-          </Badge>
-        ) : (
-          <Badge variant="money" className="ms-auto">
-            {t('freeBadge')}
-          </Badge>
-        )}
       </div>
 
       <h2
         dir="auto"
-        className="mt-4 px-5 text-subtitle font-bold text-foreground"
+        className="mt-3.5 text-subtitle leading-snug font-bold text-foreground"
       >
         <Link
           href={href}
-          className="rounded-md hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {post.title}
         </Link>
       </h2>
 
       {shown ? (
-        <div className={gated ? 'mt-2 teaser-fade px-5' : 'mt-2 px-5 pb-5'}>
+        <div className={gated ? 'mt-2 teaser-fade' : 'mt-2'}>
           <RichBody
             body={shown}
-            // Headings in a card preview read at body size: the card's title
-            // is the heading that matters here.
-            className="line-clamp-6 text-body leading-7 text-muted-foreground [&_h2]:mt-2 [&_h2]:text-body [&_h3]:mt-2 [&_h3]:text-body"
+            // Headings in a card read at body size: the card's title is the
+            // heading that matters here.
+            className="text-body leading-[1.85] text-ink-700 dark:text-ink-200 [&_h2]:mt-2 [&_h2]:text-body [&_h3]:mt-2 [&_h3]:text-body"
           />
         </div>
-      ) : gated ? null : (
-        <div className="pb-5" />
-      )}
+      ) : null}
 
       {gated ? (
         <section
           aria-label={t('gateTitle')}
-          className="m-5 mt-2 grid gap-3.5 rounded-md border border-violet-200 bg-violet-50/60 p-5 dark:border-violet-500/20 dark:bg-violet-500/10"
+          className="mt-3 rounded-md border border-input bg-muted/70 p-4 dark:bg-white/3"
         >
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-violet-600 text-white">
-              <LockIcon aria-hidden className="size-3.5" />
+          <div className="flex items-center gap-2.5 text-body-sm font-bold text-foreground">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-inverse text-inverse-foreground">
+              <LockIcon aria-hidden className="size-4" />
             </span>
-            <p className="text-label font-bold text-violet-900 dark:text-violet-200">
-              {t('gateTitle')}
-            </p>
+            <p>{t('gateTitle')}</p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <OpenTabButton tab="tiers">{t('seeTiers')}</OpenTabButton>
-            <Button asChild variant="ghost">
-              <Link href={href}>{t('openPost')}</Link>
-            </Button>
+          <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+            <OpenTabButton tab="tiers" size="sm">
+              {tPage('join')}
+            </OpenTabButton>
           </div>
         </section>
+      ) : null}
+
+      {shareUrl || gated ? (
+        <div className="mt-4 flex items-center justify-between gap-2 border-t pt-3.5">
+          <div className="flex items-center gap-1.5">
+            {shareUrl ? (
+              <CopyLinkButton
+                url={shareUrl}
+                label={t('copyPostLink')}
+                iconOnly
+                size="icon-sm"
+                className="size-8 border-border bg-card text-muted-foreground shadow-none hover:text-foreground dark:bg-ink-800/60 [&_svg]:size-3.5"
+                messages={{
+                  copied: t('postLinkCopied'),
+                  failed: t('postLinkFailed'),
+                }}
+              />
+            ) : null}
+          </div>
+          {gated ? (
+            <span className="text-caption text-ink-400 dark:text-ink-500">
+              {t('lockedContent')}
+            </span>
+          ) : null}
+        </div>
       ) : null}
     </Card>
   )

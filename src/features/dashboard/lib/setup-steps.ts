@@ -44,12 +44,12 @@ export function publishBlockedBy(
 
 /**
  * The `panel.dashboard` message saying why publish is held back, shared by
- * the banner and the checklist's publish row.
+ * the banner and the checklist's publish row. Only the missing username has
+ * one: the missing-tier hint was removed by the owner (2026-12-06,
+ * FE-PAGE-08: the design shows none); the button is still held back.
  */
 export function publishBlockedMessageKey(
   blockedBy: ReturnType<typeof publishBlockedBy>
-): 'publishNeedsUsername' | 'publishNeedsTier' | null {
-  if (blockedBy === 'username') return 'publishNeedsUsername'
-  if (blockedBy === 'firstTier') return 'publishNeedsTier'
-  return null
+): 'publishNeedsUsername' | null {
+  return blockedBy === 'username' ? 'publishNeedsUsername' : null
 }

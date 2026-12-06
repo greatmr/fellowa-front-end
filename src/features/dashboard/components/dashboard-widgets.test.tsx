@@ -103,13 +103,14 @@ describe('PublishBanner (FE-STUDIO-02 row 1)', () => {
     ).toHaveAttribute('href', '/auth/url?returnTo=%2Fdashboard')
   })
 
-  it('holds publish back with its reason before there is a tier', () => {
+  it('holds publish back before there is a tier, without the removed hint', () => {
     renderBanner({ ...ready, hasTier: false })
 
     expect(screen.getByRole('button', { name: 'Publish page' })).toBeDisabled()
+    // The owner removed the hint (2026-12-06, FE-PAGE-08); CP-05 still holds.
     expect(
-      screen.getByText('Create a membership tier before you publish.')
-    ).toBeInTheDocument()
+      screen.queryByText(/membership tier before you publish/)
+    ).not.toBeInTheDocument()
   })
 
   it('shows the published status and the public page link once live', () => {

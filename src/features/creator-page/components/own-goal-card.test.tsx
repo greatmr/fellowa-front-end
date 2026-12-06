@@ -28,7 +28,7 @@ const goal: CreatorGoal = {
   description: null,
   targetAmount: 5_000_000,
   raisedAmount: 1_250_000,
-  isVisible: false,
+  isVisible: true,
   imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
 }
@@ -77,14 +77,19 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     goalActions.getOwnGoalAction.mockResolvedValue({ ok: true, data: saved })
     renderCard({ goal: null })
 
-    await user.click(screen.getByRole('button', { name: 'Create a goal' }))
+    await user.click(screen.getByRole('button', { name: 'Create a new goal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set a goal' })
     await user.type(
       within(dialog).getByLabelText('Goal title'),
       ' New microphone '
     )
-    await user.type(within(dialog).getByLabelText('Goal amount'), '5,000,000x')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.type(
+      within(dialog).getByLabelText('Goal amount (Toman)'),
+      '5,000,000x'
+    )
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(goalActions.saveOwnGoalAction).toHaveBeenCalledWith(42, {
       title: 'New microphone',
@@ -101,36 +106,61 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     const user = userEvent.setup()
     renderCard({ goal: null })
 
-    await user.click(screen.getByRole('button', { name: 'Create a goal' }))
+    await user.click(screen.getByRole('button', { name: 'Create a new goal' }))
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(await within(dialog).findByText('Enter a title.')).toBeVisible()
     expect(within(dialog).getByText('Enter the goal amount.')).toBeVisible()
     expect(goalActions.saveOwnGoalAction).not.toHaveBeenCalled()
   })
 
-  it('shows a hidden goal with its badge and edits it', async () => {
+  it('shows a hidden goal as the empty card, whose button opens the dialog on it', async () => {
     const user = userEvent.setup()
+    const hidden = { ...goal, isVisible: false }
     goalActions.saveOwnGoalAction.mockResolvedValue({
       ok: true,
       data: { ...goal, isVisible: true },
     })
-    renderCard({ goal })
+    renderCard({ goal: hidden })
 
-    expect(screen.getByText('Hidden from visitors')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Edit goal' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit goal' })
+    // As the prototype shows an inactive goal (CreatorGoalCard :21-46).
+    expect(screen.getByText('No active goal')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Create a new goal' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Set a goal' })
     expect(within(dialog).getByLabelText('Goal title')).toHaveValue(
       'New microphone'
     )
     await user.click(within(dialog).getByRole('switch'))
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(goalActions.saveOwnGoalAction).toHaveBeenCalledWith(
       42,
       expect.objectContaining({ isVisible: true, raisedAmount: 1_250_000 })
     )
+  })
+
+  it('shows a visible goal as visitors see it, with the edit control', async () => {
+    const user = userEvent.setup()
+    renderCard({ goal })
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '25'
+    )
+    expect(
+      screen.getByText('Your one-time support goes straight towards this goal.')
+    ).toBeVisible()
+    expect(screen.queryByText(/remaining/i)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Edit goal' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Set a goal' })
+    ).toBeVisible()
   })
 
   it.each([
@@ -154,7 +184,9 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit goal' }))
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(message)
     expect(screen.getByRole('dialog')).toBeVisible()
@@ -172,7 +204,9 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit goal' }))
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     const alert = await within(dialog).findByRole('alert')
     expect(alert).toHaveTextContent("That didn't save. Try again.")
@@ -181,7 +215,7 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     )
   })
 
-  it('types in the page direction, with the unit beside the amount and Persian digits accepted', async () => {
+  it('types in the page direction, with the amount and its unit below and Persian digits accepted', async () => {
     const user = userEvent.setup()
     goalActions.saveOwnGoalAction.mockResolvedValue({ ok: true, data: goal })
     renderCard({ goal })
@@ -190,19 +224,21 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     const dialog = await screen.findByRole('dialog')
     const title = within(dialog).getByRole('textbox', { name: 'Goal title' })
     const target = within(dialog).getByRole('textbox', {
-      name: 'Goal amount',
+      name: 'Goal amount (Toman)',
     })
+    // FE-I18N-02: no `dir`, though the prototype's amount fields are `ltr`.
     for (const field of [title, target]) {
       expect(field).not.toHaveAttribute('dir')
     }
-    expect(target.closest('[data-slot="input-group"]')).toHaveTextContent(
-      'Toman'
-    )
 
     await user.clear(target)
     await user.type(target, '۲۰۰۰۰۰۰')
     expect(target).toHaveValue('2,000,000')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    // The amount below the field, through the one money helper.
+    expect(within(dialog).getByText('2,000,000 Toman')).toBeVisible()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(goalActions.saveOwnGoalAction).toHaveBeenCalledWith(
       42,
@@ -230,7 +266,7 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     )
 
     expect(goalActions.deleteOwnGoalAction).toHaveBeenCalledWith(42)
-    expect(await screen.findByText('No goal yet')).toBeVisible()
+    expect(await screen.findByText('No active goal')).toBeVisible()
   })
 
   it('creates a goal with a preset image: saves the goal, then uploads the preset as a file', async () => {
@@ -247,22 +283,24 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     })
     renderCard({ goal: null })
 
-    await user.click(screen.getByRole('button', { name: 'Create a goal' }))
+    await user.click(screen.getByRole('button', { name: 'Create a new goal' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set a goal' })
     await user.type(
       within(dialog).getByLabelText('Goal title'),
       'New microphone'
     )
-    await user.type(within(dialog).getByLabelText('Goal amount'), '5000000')
+    await user.type(
+      within(dialog).getByLabelText('Goal amount (Toman)'),
+      '5000000'
+    )
     const preset = within(dialog).getByRole('button', {
       name: 'Studio microphone',
     })
     await user.click(preset)
     expect(preset).toHaveAttribute('aria-pressed', 'true')
-    expect(
-      within(dialog).getByRole('img', { name: 'Goal image preview' })
-    ).toHaveAttribute('src', '/goal-presets/mic.jpg')
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(goalActions.saveOwnGoalAction).toHaveBeenCalledTimes(1)
@@ -337,7 +375,9 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     expect(
       within(dialog).queryByRole('img', { name: 'Goal image preview' })
     ).toBeNull()
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     await vi.waitFor(() =>
       expect(goalActions.deleteOwnGoalImageAction).toHaveBeenCalledWith(42)
@@ -361,7 +401,9 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'Camera and lens' })
     )
-    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save and activate goal' })
+    )
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'The image is larger than 10 MB.'

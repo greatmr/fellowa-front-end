@@ -1,12 +1,11 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CameraIcon, ImageIcon, LoaderCircleIcon, UserIcon } from 'lucide-react'
+import { ImageIcon, LoaderCircleIcon, UserIcon, XIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import {
   type ChangeEvent,
-  type ReactNode,
   type Ref,
   useEffect,
   useId,
@@ -17,13 +16,11 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { FormAlert, type FormFailure } from '@/components/common/form-alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -73,7 +70,7 @@ import type {
 } from '@/features/creator-page/types/creator-page'
 import { useRouter } from '@/i18n/navigation'
 import { ApiError, apiErrorDetail } from '@/lib/api/errors'
-import { publicPageTitle } from '@/lib/page-name'
+import { cn } from '@/lib/utils'
 
 /** Where a trigger opens the dialog: `top` is the page name. */
 export type EditProfileSection = 'top' | 'cover' | 'avatar' | 'about'
@@ -87,6 +84,19 @@ type ImageDraft =
 type SaveStep = 'about' | 'category' | 'image'
 
 const KEEP: ImageDraft = { kind: 'keep' }
+
+/** The prototype's field label and text: 12.5px semibold, 13px (:107, :2241). */
+const FIELD_LABEL = 'text-label font-semibold text-foreground'
+const FIELD_TEXT = 'text-body-sm md:text-body-sm'
+
+/** The links in the prototype's order (:2295-2326), with Twitter/X added. */
+const LINK_FIELDS_SHOWN = [
+  'instagram',
+  'youtube',
+  'telegram',
+  'twitter',
+  'website',
+].flatMap((kind) => ABOUT_LINK_FIELDS.filter(([, k]) => k === kind))
 const AVATAR: ProfileImageType = 0
 const COVER: ProfileImageType = 1
 
@@ -114,7 +124,10 @@ function errorKey(error: ApiError, step: SaveStep) {
  * `POST`/`DELETE /user/image` for the cover and the avatar, in that order. A
  * step that succeeded is not re-sent after a later one fails, and the page is
  * re-rendered from the server whenever anything was saved. Opens scrolled to
- * and focused on `section`. Not ported: preset images, image URLs.
+ * and focused on `section`. Laid out as the prototype's modal (FE-PAGE-08):
+ * no description, no helper lines, the footer at the end of the scrolling
+ * form. Not ported: preset images (owner 2026-12-06: upload only), image
+ * URLs; the category is a picker, since the contract takes an id.
  */
 export function EditProfileDialog({
   viewerId,
@@ -282,8 +295,6 @@ export function EditProfileDialog({
     }
   }
 
-  const title = publicPageTitle(profile)
-  const initial = title?.initial ?? '?'
   const coverShown =
     cover.kind === 'replace'
       ? cover.preview
@@ -306,7 +317,10 @@ export function EditProfileDialog({
     >
       <DialogContent
         closeLabel={tCommon('close')}
-        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl"
+        showCloseButton={false}
+        // The prototype's modal has no description line.
+        aria-describedby={undefined}
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-md border-input bg-card p-0 shadow-panel sm:max-w-xl"
         onOpenAutoFocus={(event) => {
           const element = {
             top: topTarget,
@@ -322,12 +336,19 @@ export function EditProfileDialog({
           })
         }}
       >
-        <DialogHeader className="border-b ps-6 pe-12 pt-6 pb-4 text-start">
-          <DialogTitle className="flex items-center gap-2">
-            <UserIcon aria-hidden className="size-4 text-primary" />
+        <DialogHeader className="flex-row items-center justify-between gap-3 border-b px-5 py-4 text-start">
+          {/* 15.5px: the prototype's modal title (:2145). */}
+          <DialogTitle className="flex items-center gap-2 text-[0.96875rem] font-bold">
+            <UserIcon aria-hidden className="size-4.5 text-link" />
             {t('title')}
           </DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
+          <DialogClose
+            disabled={saving}
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none"
+          >
+            <XIcon aria-hidden className="size-4" />
+            <span className="sr-only">{tCommon('close')}</span>
+          </DialogClose>
         </DialogHeader>
 
         <Form {...form}>
@@ -335,222 +356,210 @@ export function EditProfileDialog({
             onSubmit={(event) => void form.handleSubmit(save)(event)}
             noValidate
             aria-busy={saving}
-            className="flex min-h-0 flex-1 flex-col"
+            // The form scrolls, its footer last, as designed (:2160-2163).
+            className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-5"
           >
-            {/* The body scrolls between the pinned header and footer. A div,
-                not the fieldset: a fieldset is no dependable scroll box. */}
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-5">
-              <fieldset disabled={saving} className="grid min-w-0 gap-6">
-                <ImageSection
-                  label={t('cover.label')}
-                  hint={t('imageHint')}
-                  problem={imageProblem[COVER]}
-                  pickLabel={coverShown ? t('change') : t('upload')}
-                  removeLabel={coverShown ? t('remove') : null}
-                  pickRef={coverTarget}
-                  onPick={(event) => pickImage(COVER, event)}
-                  onRemove={() => removeImage(COVER)}
-                  preview={
-                    coverShown ? (
-                      <Image
-                        src={coverShown}
-                        alt={t('cover.previewAlt')}
-                        width={480}
-                        height={120}
-                        unoptimized
-                        className="h-24 w-full rounded-md border object-cover"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden
-                        className="flex h-24 w-full items-center justify-center rounded-md border border-dashed bg-cover-mix text-primary-foreground"
-                      >
-                        <ImageIcon className="size-5" />
-                      </div>
-                    )
-                  }
-                />
+            <fieldset disabled={saving} className="grid min-w-0 gap-5">
+              <ImageSection
+                label={t('cover.label')}
+                uploadLabel={t('cover.upload')}
+                problem={imageProblem[COVER]}
+                pickRef={coverTarget}
+                onPick={(event) => pickImage(COVER, event)}
+                onRemove={() => removeImage(COVER)}
+                removeLabel={t('remove')}
+                image={coverShown}
+                imageAlt={t('cover.previewAlt')}
+                shape="cover"
+              />
 
-                <ImageSection
-                  label={t('avatar.label')}
-                  hint={t('imageHint')}
-                  problem={imageProblem[AVATAR]}
-                  pickLabel={avatarShown ? t('change') : t('upload')}
-                  removeLabel={avatarShown ? t('remove') : null}
-                  pickRef={avatarTarget}
-                  onPick={(event) => pickImage(AVATAR, event)}
-                  onRemove={() => removeImage(AVATAR)}
-                  preview={
-                    <Avatar className="size-16 shrink-0 rounded-md border">
-                      {avatarShown ? (
-                        <AvatarImage
-                          src={avatarShown}
-                          alt={t('avatar.previewAlt')}
-                        />
-                      ) : null}
-                      <AvatarFallback className="rounded-md text-subtitle font-bold">
-                        {initial}
-                      </AvatarFallback>
-                    </Avatar>
-                  }
-                  inline
-                />
+              <ImageSection
+                label={t('avatar.label')}
+                uploadLabel={t('avatar.upload')}
+                problem={imageProblem[AVATAR]}
+                pickRef={avatarTarget}
+                onPick={(event) => pickImage(AVATAR, event)}
+                onRemove={() => removeImage(AVATAR)}
+                removeLabel={t('remove')}
+                image={avatarShown}
+                imageAlt={t('avatar.previewAlt')}
+                shape="avatar"
+              />
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="pageName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('pageName.label')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            ref={(element) => {
-                              field.ref(element)
-                              topTarget.current = element
-                            }}
-                            autoComplete="off"
-                            placeholder={t('pageName.placeholder')}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          {t('pageName.hint', {
-                            min: PAGE_NAME_MIN,
-                            max: PAGE_NAME_MAX,
-                          })}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="categoryId"
-                    render={({ field }) => (
-                      <FormItem>
-                        {categories.length === 0 ? (
-                          // Nothing to pick: a heading, not a label for nothing.
-                          <>
-                            <p className="text-label font-medium text-foreground">
-                              {t('category.label')}
-                            </p>
-                            <p className="text-label text-muted-foreground">
-                              {t('category.unavailable')}
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <FormLabel>{t('category.label')}</FormLabel>
-                            <Select
-                              name={field.name}
-                              value={field.value}
-                              onValueChange={field.onChange}
-                              disabled={saving}
-                            >
-                              <FormControl>
-                                <SelectTrigger ref={field.ref}>
-                                  <SelectValue
-                                    placeholder={t('category.placeholder')}
-                                  />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {categories.map((item) => (
-                                  <SelectItem
-                                    key={item.id}
-                                    value={String(item.id)}
-                                  >
-                                    {item.title}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </>
-                        )}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 <FormField
                   control={form.control}
-                  name="bio"
+                  name="pageName"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('bio.label')}</FormLabel>
+                    <FormItem className="gap-1.5">
+                      <FormLabel className={FIELD_LABEL}>
+                        {t('pageName.label')}
+                      </FormLabel>
                       <FormControl>
-                        <Textarea {...field} rows={2} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="aboutText"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('aboutText.label')}</FormLabel>
-                      <FormControl>
-                        <Textarea
+                        <Input
                           {...field}
                           ref={(element) => {
                             field.ref(element)
-                            aboutTarget.current = element
+                            topTarget.current = element
                           }}
-                          rows={5}
+                          autoComplete="off"
+                          className={FIELD_TEXT}
                         />
                       </FormControl>
-                      <FormDescription>
-                        {t('aboutText.hint', { max: ABOUT_TEXT_MAX })}
-                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-
-                <div className="grid gap-3 border-t pt-5">
-                  <h3 className="text-body-sm font-bold text-foreground">
-                    {t('links.title')}
-                  </h3>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {ABOUT_LINK_FIELDS.map(([name, kind]) => (
-                      <FormField
-                        key={name}
-                        control={form.control}
-                        name={name}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{tLinks(kind)}</FormLabel>
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem className="gap-1.5">
+                      {categories.length === 0 ? (
+                        // Nothing to pick: a heading, not a label for nothing.
+                        <>
+                          <p className={FIELD_LABEL}>{t('category.label')}</p>
+                          <p className="text-label text-muted-foreground">
+                            {t('category.unavailable')}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <FormLabel className={FIELD_LABEL}>
+                            {t('category.label')}
+                          </FormLabel>
+                          {/* A picker, not the prototype's text field: the
+                              contract takes a category id (FE-PAGE-07). */}
+                          <Select
+                            name={field.name}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={saving}
+                          >
                             <FormControl>
-                              <Input
-                                {...field}
-                                type="url"
-                                dir="ltr"
-                                inputMode="url"
-                                autoComplete="off"
-                                placeholder={t(`links.placeholder.${kind}`)}
-                              />
+                              <SelectTrigger
+                                ref={field.ref}
+                                className="h-10 w-full text-body-sm"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
                             </FormControl>
-                            <FormMessage />
-                          </FormItem>
+                            <SelectContent>
+                              {categories.map((item) => (
+                                <SelectItem
+                                  key={item.id}
+                                  value={String(item.id)}
+                                >
+                                  {item.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="bio"
+                render={({ field }) => (
+                  <FormItem className="gap-1.5">
+                    <FormLabel className={FIELD_LABEL}>
+                      {t('bio.label')}
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        rows={2}
+                        className={cn(
+                          FIELD_TEXT,
+                          'field-sizing-fixed resize-none leading-relaxed'
                         )}
                       />
-                    ))}
-                  </div>
-                </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
+              <FormField
+                control={form.control}
+                name="aboutText"
+                render={({ field }) => (
+                  <FormItem className="gap-1.5">
+                    <FormLabel className={FIELD_LABEL}>
+                      {t('aboutText.label')}
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        ref={(element) => {
+                          field.ref(element)
+                          aboutTarget.current = element
+                        }}
+                        rows={4}
+                        className={cn(
+                          FIELD_TEXT,
+                          'field-sizing-fixed resize-none leading-relaxed'
+                        )}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid gap-3 border-t pt-4">
+                <h3 className="text-body-sm font-bold text-foreground">
+                  {t('links.title')}
+                </h3>
+                {/* Placeholders only, as designed; each field is named for
+                    assistive technology. */}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {LINK_FIELDS_SHOWN.map(([name, kind]) => (
+                    <FormField
+                      key={name}
+                      control={form.control}
+                      name={name}
+                      render={({ field }) => (
+                        <FormItem className="gap-1.5">
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="url"
+                              dir="ltr"
+                              inputMode="url"
+                              autoComplete="off"
+                              aria-label={tLinks(kind)}
+                              placeholder={t(`links.placeholder.${kind}`)}
+                              className={FIELD_TEXT}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t pt-4">
                 <FormField
                   control={form.control}
                   name="showPublicStats"
                   render={({ field }) => (
-                    <FormItem className="flex items-center justify-between gap-4 rounded-md border bg-muted/50 p-3">
-                      <div className="grid gap-1">
-                        <FormLabel>{t('stats.label')}</FormLabel>
-                        <FormDescription>{t('stats.hint')}</FormDescription>
+                    <FormItem className="flex items-center justify-between gap-4 rounded-md border bg-muted/70 px-3.5 py-3 dark:bg-white/3">
+                      <div className="grid min-w-0 gap-0.5 text-start">
+                        <FormLabel className="text-body-sm font-semibold text-foreground">
+                          {t('stats.label')}
+                        </FormLabel>
+                        <FormDescription className="text-caption leading-relaxed">
+                          {t('stats.hint')}
+                        </FormDescription>
                       </div>
                       <FormControl>
                         <Switch
@@ -561,25 +570,27 @@ export function EditProfileDialog({
                     </FormItem>
                   )}
                 />
-              </fieldset>
-            </div>
+              </div>
+            </fieldset>
 
-            <DialogFooter className="gap-2 border-t px-6 py-4">
-              {failure ? (
-                <FormAlert
-                  failure={failure}
-                  className="me-auto min-w-0 self-center"
-                />
-              ) : null}
+            {failure ? <FormAlert failure={failure} className="mt-4" /> : null}
+
+            <div className="mt-5 flex items-center justify-end gap-2.5 border-t pt-4">
               <Button
                 type="button"
+                size="sm"
                 variant="outline"
                 disabled={saving}
                 onClick={onClose}
               >
                 {t('cancel')}
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button
+                type="submit"
+                size="sm"
+                className="px-5"
+                disabled={saving}
+              >
                 {saving ? (
                   <LoaderCircleIcon
                     aria-hidden
@@ -588,7 +599,7 @@ export function EditProfileDialog({
                 ) : null}
                 {saving ? t('saving') : t('save')}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         </Form>
       </DialogContent>
@@ -596,93 +607,121 @@ export function EditProfileDialog({
   )
 }
 
-/** One image: its preview, upload (or change) and remove, staged until save. */
+/**
+ * One image, laid out as the prototype's picker (:2165-2236): the label with
+ * an «upload» link at its end, then a row of tiles (four across for the
+ * cover, 48px squares for the avatar). Today the row holds the current or
+ * staged image, framed as the selected tile, with a remove control on it;
+ * the creator's earlier uploads join the row with the image gallery
+ * (BE-USER-12, FE-PAGE-08 Part B). Without an image, an empty tile opens the
+ * picker. Staged until save.
+ */
 function ImageSection({
   label,
-  hint,
+  uploadLabel,
   problem,
-  pickLabel,
-  removeLabel,
   pickRef,
   onPick,
   onRemove,
-  preview,
-  inline = false,
+  removeLabel,
+  image,
+  imageAlt,
+  shape,
 }: {
   label: string
-  hint: string
+  uploadLabel: string
   problem: 'type' | 'size' | undefined
-  pickLabel: string
-  /** `null` when there is no image to remove. */
-  removeLabel: string | null
   pickRef: Ref<HTMLButtonElement>
   onPick: (event: ChangeEvent<HTMLInputElement>) => void
   onRemove: () => void
-  preview: ReactNode
-  /** The preview beside the buttons (the avatar) rather than above them. */
-  inline?: boolean
+  removeLabel: string
+  image: string | null
+  imageAlt: string
+  shape: 'cover' | 'avatar'
 }) {
   const t = useTranslations('creatorPage.editProfile')
   const input = useRef<HTMLInputElement | null>(null)
-  // The buttons say what they do; the heading says which image.
   const headingId = useId()
+  const tile =
+    shape === 'cover'
+      ? 'relative h-14 overflow-hidden rounded-md border-2'
+      : 'relative size-12 overflow-hidden rounded-md border-2'
 
   return (
     <section aria-labelledby={headingId} className="grid gap-2">
-      <h3 id={headingId} className="text-label font-semibold text-foreground">
-        {label}
-      </h3>
-      <div className={inline ? 'flex items-center gap-4' : 'grid gap-3'}>
-        {preview}
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            ref={input}
-            type="file"
-            accept={PROFILE_IMAGE_TYPES.join(',')}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={onPick}
-          />
-          <Button
-            ref={pickRef}
-            aria-describedby={headingId}
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => input.current?.click()}
-          >
-            <CameraIcon aria-hidden />
-            {pickLabel}
-          </Button>
-          {removeLabel ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={onRemove}
-              aria-describedby={headingId}
-            >
-              {removeLabel}
-            </Button>
-          ) : null}
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h3 id={headingId} className={FIELD_LABEL}>
+          {label}
+        </h3>
+        <input
+          ref={input}
+          type="file"
+          accept={PROFILE_IMAGE_TYPES.join(',')}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={onPick}
+        />
+        <button
+          ref={pickRef}
+          type="button"
+          aria-describedby={headingId}
+          onClick={() => input.current?.click()}
+          className="rounded-sm text-label font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {uploadLabel}
+        </button>
       </div>
-      <p
+      <div
         className={
-          problem
-            ? 'text-label text-destructive'
-            : 'text-label text-muted-foreground'
+          shape === 'cover'
+            ? 'grid grid-cols-4 gap-2'
+            : 'flex items-center gap-2.5'
         }
-        role={problem ? 'alert' : undefined}
       >
-        {problem === 'type'
-          ? t('errors.imageType')
-          : problem === 'size'
-            ? t('errors.imageTooLarge')
-            : hint}
-      </p>
+        {image ? (
+          <div className={cn(tile, 'border-primary')}>
+            <Image
+              src={image}
+              alt={imageAlt}
+              width={shape === 'cover' ? 240 : 96}
+              height={shape === 'cover' ? 112 : 96}
+              unoptimized
+              className="size-full object-cover"
+            />
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={removeLabel}
+              aria-describedby={headingId}
+              title={removeLabel}
+              className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-black/60 text-white transition-colors after:absolute after:-inset-0.5 hover:bg-destructive focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <XIcon aria-hidden className="size-3" />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            aria-label={uploadLabel}
+            aria-describedby={headingId}
+            onClick={() => input.current?.click()}
+            className={cn(
+              tile,
+              'flex items-center justify-center border-dashed border-input text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
+            )}
+          >
+            <ImageIcon aria-hidden className="size-4" />
+          </button>
+        )}
+      </div>
+      {problem ? (
+        <p role="alert" className="text-label text-destructive">
+          {problem === 'type'
+            ? t('errors.imageType')
+            : t('errors.imageTooLarge')}
+        </p>
+      ) : null}
     </section>
   )
 }

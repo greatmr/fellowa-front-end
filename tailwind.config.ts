@@ -162,6 +162,13 @@ export const borderRadius = {
   card: '1.25rem',
   /** Popovers and the toast (presentation `rounded-[12px]`, efc3a57). */
   popover: '0.75rem',
+  /*
+   * The prototype's 12px radius on media and showcase tiles (presentation
+   * `rounded-[12px]` and Tailwind `rounded-xl`, which is 12px there and 14px
+   * here): the creator's profile image, the tier cards and the goal dialog's
+   * fields and image tiles (`CreatorProfileView`, `GoalModal` @ af4966f).
+   */
+  tile: '0.75rem',
   /** The landing's glass feature blocks (presentation `.fw-block`). */
   section: '2.5rem',
 } as const
