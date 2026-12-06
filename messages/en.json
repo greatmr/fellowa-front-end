@@ -880,7 +880,10 @@
       "retry": "Try again",
       "freeBadge": "Free for everyone",
       "membersBadge": "Members only",
+      "tierBadge": "For the “<plan>{title}</plan>” plan",
       "gateTitle": "This post is for the creator's members",
+      "gateTitleTier": "This post is for members of the “<plan>{title}</plan>” plan",
+      "joinTier": "Join <plan>{title}</plan> · {price}/month",
       "searchLabel": "Search posts",
       "searchPlaceholder": "Search posts…",
       "emptyFiltered": "No post matches this filter or search",
@@ -1602,8 +1605,10 @@
     "attachment": "Attachment {index, number}",
     "gate": {
       "title": "This post is for the creator's members",
+      "titleTier": "This post is for members of the “<plan>{title}</plan>” plan",
       "body": "Join one of the creator's tiers to read the whole post.",
       "seeTiers": "See the tiers",
+      "joinTier": "Join <plan>{title}</plan> · {price}/month",
       "signIn": "Already a member? Sign in"
     }
   }

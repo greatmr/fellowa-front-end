@@ -109,16 +109,35 @@ export function rawFullObjectStorage() {
   }
 }
 
-export function rawPartial(text: string | null = OPEN_PART) {
+/**
+ * One `requiredTiers` entry of `GET /landing/posts/:id` (BE-CONT-17): `title`,
+ * not `name`; `price` integer Toman. `GET /content/:id` sends no such key, and
+ * neither do the fixtures below unless a test passes `requiredTiers`.
+ */
+export const GOLD_TIER = { id: 3, title: 'طلایی', price: 120_000 }
+export const SILVER_TIER = { id: 2, title: 'نقره‌ای', price: 250_000 }
+
+const withTiers = (requiredTiers: unknown[] | undefined) =>
+  requiredTiers === undefined ? {} : { requiredTiers }
+
+export function rawPartial(
+  text: string | null = OPEN_PART,
+  requiredTiers?: unknown[]
+) {
+  const base = { ...common, ...withTiers(requiredTiers) }
   return text === null
-    ? { ...common, access: 'PARTIAL' }
-    : { ...common, text, access: 'PARTIAL' }
+    ? { ...base, access: 'PARTIAL' }
+    : { ...base, text, access: 'PARTIAL' }
 }
 
-export function rawTeaser(textPreview: string | null = PREVIEW) {
+export function rawTeaser(
+  textPreview: string | null = PREVIEW,
+  requiredTiers?: unknown[]
+) {
+  const base = { ...common, ...withTiers(requiredTiers) }
   return textPreview === null
-    ? { ...common, access: 'TEASER' }
-    : { ...common, textPreview, access: 'TEASER' }
+    ? { ...base, access: 'TEASER' }
+    : { ...base, textPreview, access: 'TEASER' }
 }
 
 export const ok = (data: unknown) => ({ data, errors: null })

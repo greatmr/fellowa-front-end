@@ -880,7 +880,10 @@
       "retry": "دوباره امتحان کن",
       "freeBadge": "رایگان برای همه",
       "membersBadge": "ویژه اعضا",
+      "tierBadge": "ویژه پلن «<plan>{title}</plan>»",
       "gateTitle": "این محتوای اختصاصی مخصوص اعضای این صفحه است",
+      "gateTitleTier": "این پست مخصوص اعضای پلن «<plan>{title}</plan>» است",
+      "joinTier": "عضویت در پلن <plan>{title}</plan> · {price}/ماه",
       "searchLabel": "جستجو در پست‌ها",
       "searchPlaceholder": "جستجو در پست‌ها...",
       "emptyFiltered": "پستی با این فیلتر یا عبارت پیدا نشد",
@@ -1602,8 +1605,10 @@
     "attachment": "پیوست {index, number}",
     "gate": {
       "title": "این پست مخصوص اعضای سازنده است",
+      "titleTier": "این پست مخصوص اعضای پلن «<plan>{title}</plan>» است",
       "body": "برای خواندن کامل این پست، به یکی از پلن‌های سازنده بپیوندید.",
       "seeTiers": "مشاهدهٔ پلن‌ها",
+      "joinTier": "عضویت در پلن <plan>{title}</plan> · {price}/ماه",
       "signIn": "عضو هستید؟ وارد شوید"
     }
   }

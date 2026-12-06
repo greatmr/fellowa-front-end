@@ -12,8 +12,10 @@ import {
 } from './creator-page'
 import {
   FREE_BODY,
+  GOLD_TIER,
   OPEN_PART,
   PREVIEW,
+  SILVER_TIER,
   ok,
   rawFull,
   rawPartial,
@@ -186,6 +188,7 @@ describe('creator page responses (FE-PAGE-01)', () => {
             id: 9,
             title: 'Hello world',
             createdAt: '2026-10-30T10:00:00.000Z',
+            requiredTiers: [],
             access: 'FULL',
             body: { format: 'plain', text: FREE_BODY },
           },
@@ -193,6 +196,7 @@ describe('creator page responses (FE-PAGE-01)', () => {
             id: 10,
             title: 'Half open',
             createdAt: '2026-10-30T10:00:00.000Z',
+            requiredTiers: [],
             access: 'PARTIAL',
             body: { format: 'plain', text: OPEN_PART },
           },
@@ -200,11 +204,75 @@ describe('creator page responses (FE-PAGE-01)', () => {
             id: 11,
             title: 'Members video',
             createdAt: '2026-10-30T10:00:00.000Z',
+            requiredTiers: [],
             access: 'TEASER',
             textPreview: PREVIEW,
           },
         ],
       })
+    })
+
+    it('reads requiredTiers in the order the server sent them (BE-CONT-17)', () => {
+      const page = parseCreatorPostPage(
+        ok(
+          rawPostPage([
+            rawTeaser(11, PREVIEW, [GOLD_TIER, SILVER_TIER]),
+            rawPartial(10, OPEN_PART, [GOLD_TIER]),
+          ])
+        ),
+        4
+      )
+
+      expect(page.items.map((post) => post.requiredTiers)).toEqual([
+        [
+          { id: 3, title: 'طلایی', priceToman: 120_000 },
+          { id: 2, title: 'نقره‌ای', priceToman: 250_000 },
+        ],
+        [{ id: 3, title: 'طلایی', priceToman: 120_000 }],
+      ])
+    })
+
+    it('reads an absent or non-array requiredTiers as none (older server)', () => {
+      const withoutKey: Record<string, unknown> = rawTeaser()
+      delete withoutKey.requiredTiers
+      const page = parseCreatorPostPage(
+        ok(
+          rawPostPage([
+            withoutKey,
+            { ...rawPartial(), requiredTiers: null },
+            { ...rawFull(), requiredTiers: { id: 3 } },
+          ])
+        ),
+        4
+      )
+
+      expect(page.items.map((post) => post.requiredTiers)).toEqual([[], [], []])
+    })
+
+    it('drops a malformed plan and keeps the rest and the post', () => {
+      const page = parseCreatorPostPage(
+        ok(
+          rawPostPage([
+            rawTeaser(11, PREVIEW, [
+              { id: 0, title: 'bad id', price: 1000 },
+              { id: 4, title: '', price: 1000 },
+              { id: 5, title: 'no price' },
+              { id: 6, title: 'fraction', price: 1000.5 },
+              { id: 7, title: 'negative', price: -1 },
+              'not a plan',
+              GOLD_TIER,
+            ]),
+          ])
+        ),
+        4
+      )
+
+      expect(page.items).toMatchObject([
+        {
+          access: 'TEASER',
+          requiredTiers: [{ id: 3, title: 'طلایی', priceToman: 120_000 }],
+        },
+      ])
     })
 
     it('drops a body a gated level should not carry', () => {

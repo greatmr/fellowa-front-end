@@ -1,3 +1,4 @@
+import type { PostRequiredTier } from '@/features/tiers'
 import type { PostBody } from '@/lib/post-body'
 
 /**
@@ -23,6 +24,12 @@ type ReaderPostBase = {
   type: string
   title: string
   createdAt: string
+  /**
+   * BE-CONT-17: the live plans a `selected_tiers` post is for, cheapest
+   * first; `[]` otherwise and on `GET /content/:id`, which does not send it.
+   * Public data for the gate's wording; it never decides what is shown.
+   */
+  requiredTiers: PostRequiredTier[]
 }
 
 export type ReaderFile = { id: number; url: string | null }

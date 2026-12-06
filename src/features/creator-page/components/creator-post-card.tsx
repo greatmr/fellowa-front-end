@@ -1,6 +1,8 @@
 import { LockIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { type ReactNode, useId } from 'react'
 
+import { useFormatMoney } from '@/components/common/money'
 import { RichBody } from '@/components/common/rich-body'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card } from '@/components/ui/card'
@@ -26,8 +28,11 @@ export type PostAuthor = {
  * TEASER the owner's preview; both gated levels fade it and show the gate,
  * whose action opens the Tiers tab. The title leads to the post page (or the
  * editor before publication, `link`). The footer has the design's «copy
- * post link» and, when gated, «locked content». Not in any contract, so not
- * shown: the tier's name and price on the gate (no post names a tier), the
+ * post link» and, when gated, «locked content». The badge, the gate's title
+ * and its action name the cheapest plan of `requiredTiers` (BE-CONT-17, the
+ * design's single `tier`) and its price; with none, the tier-less wording,
+ * never the design's «ویژه» stand-in. The action opens the Tiers tab until
+ * checkout exists (FE-PAY-01). Not in any contract, so not shown: the
  * single-post purchase, likes, comments and bookmarks (FQ-40).
  */
 export function CreatorPostCard({
@@ -47,8 +52,13 @@ export function CreatorPostCard({
   const t = useTranslations('creatorPage.posts')
   const tPage = useTranslations('creatorPage')
   const format = useFormatter()
+  const formatMoney = useFormatMoney()
+  const gateTitleId = useId()
   const href = creatorPostHref(creatorId, post.id, link)
   const gated = post.access !== 'FULL'
+  // The server lists the plans cheapest first; the design names one.
+  const plan = post.requiredTiers[0] ?? null
+  const planName = (chunks: ReactNode) => <bdi>{chunks}</bdi>
   // TEASER: the owner's typed preview, plain text. FULL and PARTIAL: the
   // body as the server sent it (PARTIAL already cut at the paywall).
   const shown =
@@ -89,7 +99,11 @@ export function CreatorPostCard({
                 gated ? 'font-medium text-ink-700 dark:text-ink-200' : undefined
               }
             >
-              {gated ? t('membersBadge') : t('freeBadge')}
+              {plan
+                ? t.rich('tierBadge', { title: plan.title, plan: planName })
+                : gated
+                  ? t('membersBadge')
+                  : t('freeBadge')}
             </span>
           </div>
         </div>
@@ -120,18 +134,39 @@ export function CreatorPostCard({
 
       {gated ? (
         <section
-          aria-label={t('gateTitle')}
+          aria-labelledby={gateTitleId}
           className="mt-3 rounded-md border border-input bg-muted/70 p-4 dark:bg-white/3"
         >
           <div className="flex items-center gap-2.5 text-body-sm font-bold text-foreground">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-inverse text-inverse-foreground">
               <LockIcon aria-hidden className="size-4" />
             </span>
-            <p>{t('gateTitle')}</p>
+            <p id={gateTitleId}>
+              {plan
+                ? t.rich('gateTitleTier', { title: plan.title, plan: planName })
+                : t('gateTitle')}
+            </p>
           </div>
           <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
-            <OpenTabButton tab="tiers" size="sm">
-              {tPage('join')}
+            {/* One span, so the button's flex gap does not split the
+                sentence; it wraps rather than overflow the card when a long
+                plan name does not fit a phone's width. */}
+            <OpenTabButton
+              tab="tiers"
+              size="sm"
+              className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
+            >
+              {plan ? (
+                <span>
+                  {t.rich('joinTier', {
+                    title: plan.title,
+                    price: formatMoney(plan.priceToman),
+                    plan: planName,
+                  })}
+                </span>
+              ) : (
+                tPage('join')
+              )}
             </OpenTabButton>
           </div>
         </section>

@@ -8,7 +8,9 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 
+import { useFormatMoney } from '@/components/common/money'
 import { PostMediaPlayer } from '@/components/common/post-media-player'
 import { RichBody } from '@/components/common/rich-body'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,6 +23,7 @@ import type {
   FullReaderPost,
   ReaderViewer,
 } from '@/features/post-reader/types/reader-post'
+import type { PostRequiredTier } from '@/features/tiers'
 import { Link } from '@/i18n/navigation'
 import { publicPageTitle } from '@/lib/page-name'
 import type { PostBody } from '@/lib/post-body'
@@ -32,9 +35,9 @@ import type { PostBody } from '@/lib/post-body'
  * the keys that level carries: FULL the whole post, PARTIAL the opening the
  * server cut and the divider, TEASER the owner's preview and the gate. The
  * gate leads to the creator's Tiers tab, never to a purchase (FQ-31). Not
- * ported: likes, comments, share, the tier name on the gate (no response
- * names it) and single-post purchase. The byline is the creator page the post
- * belongs to (BE-CONT-13 `creatorId`, checked by the loader).
+ * ported: likes, comments, share and single-post purchase. The byline is the
+ * creator page the post belongs to (BE-CONT-13 `creatorId`, checked by the
+ * loader).
  */
 export function PostReaderView({
   creatorId,
@@ -98,7 +101,12 @@ export function PostReaderView({
                 className="h-px flex-1 border-t-2 border-dashed border-violet-300 dark:border-violet-500/40"
               />
             </div>
-            <PostGate creatorId={creatorId} postId={post.id} viewer={viewer} />
+            <PostGate
+              creatorId={creatorId}
+              postId={post.id}
+              viewer={viewer}
+              plan={post.requiredTiers[0] ?? null}
+            />
           </div>
         ) : (
           <div className="grid gap-2 px-5 pt-2 pb-5">
@@ -107,7 +115,12 @@ export function PostReaderView({
                 <BodyText text={post.textPreview} />
               </div>
             ) : null}
-            <PostGate creatorId={creatorId} postId={post.id} viewer={viewer} />
+            <PostGate
+              creatorId={creatorId}
+              postId={post.id}
+              viewer={viewer}
+              plan={post.requiredTiers[0] ?? null}
+            />
           </div>
         )}
       </Card>
@@ -317,18 +330,24 @@ function MediaNotice({ icon, text }: { icon: React.ReactNode; text: string }) {
  * creator's Tiers tab: there is no single-post purchase (FQ-31), and joining
  * opens from that tab once checkout exists (FE-PAY-01). A visitor who is
  * already a member is offered sign-in, back to this post: the anonymous read
- * never unlocks (FQ-33 option A).
+ * never unlocks (FQ-33 option A). The title and the action name `plan`, the
+ * cheapest of `requiredTiers` (BE-CONT-17), and its price, as the design's
+ * gate does; without one (`GET /content/:id` sends none) the tier-less text.
  */
 function PostGate({
   creatorId,
   postId,
   viewer,
+  plan,
 }: {
   creatorId: number
   postId: number
   viewer: ReaderViewer
+  plan: PostRequiredTier | null
 }) {
   const t = useTranslations('postReader.gate')
+  const formatMoney = useFormatMoney()
+  const planName = (chunks: ReactNode) => <bdi>{chunks}</bdi>
 
   return (
     <section
@@ -343,19 +362,32 @@ function PostGate({
           id="post-gate-title"
           className="text-body-sm font-bold text-violet-900 dark:text-violet-200"
         >
-          {t('title')}
+          {plan
+            ? t.rich('titleTier', { title: plan.title, plan: planName })
+            : t('title')}
         </h2>
       </div>
       <p className="text-body-sm text-muted-foreground">{t('body')}</p>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button asChild>
+        <Button asChild className="h-auto min-h-10 whitespace-normal">
           <Link
             href={{
               pathname: `/creators/${creatorId}`,
               query: { tab: 'tiers' },
             }}
           >
-            {t('seeTiers')}
+            {plan ? (
+              // One span, so the button's flex gap does not split the sentence.
+              <span>
+                {t.rich('joinTier', {
+                  title: plan.title,
+                  price: formatMoney(plan.priceToman),
+                  plan: planName,
+                })}
+              </span>
+            ) : (
+              t('seeTiers')
+            )}
           </Link>
         </Button>
         {viewer === 'anonymous' ? (

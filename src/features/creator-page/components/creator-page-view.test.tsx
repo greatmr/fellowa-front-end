@@ -68,8 +68,10 @@ import {
 } from '../schemas/creator-page'
 import {
   FREE_BODY,
+  GOLD_TIER,
   OPEN_PART,
   PREVIEW,
+  SILVER_TIER,
   ok,
   rawCollection,
   rawFull,
@@ -567,6 +569,69 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         'true'
       )
       expect(screen.getByRole('heading', { name: 'Supporter' })).toBeVisible()
+    })
+
+    describe('the gate names the plan (BE-CONT-17)', () => {
+      it('names the cheapest plan and its price; the action still opens the Tiers tab', async () => {
+        const user = userEvent.setup()
+        const { container } = renderPage(
+          'anonymous',
+          {
+            posts: postPage([
+              rawTeaser(11, null, [GOLD_TIER, SILVER_TIER]),
+              rawPartial(10, null, [GOLD_TIER]),
+            ]),
+          },
+          'fa'
+        )
+
+        const gates = screen.getAllByRole('region', {
+          name: 'این پست مخصوص اعضای پلن «طلایی» است',
+        })
+        expect(gates).toHaveLength(2)
+        for (const gate of gates) {
+          // Amount and unit through the one money helper.
+          expect(
+            within(gate).getByRole('button', {
+              name: 'عضویت در پلن طلایی · ۱۲۰٬۰۰۰ تومان/ماه',
+            })
+          ).toBeEnabled()
+        }
+        expect(screen.getAllByText('ویژه پلن «طلایی»')).toHaveLength(2)
+        // Only the cheapest is named; nothing of a body is rendered.
+        expect(container).not.toHaveTextContent('نقره‌ای')
+        expect(container).not.toHaveTextContent(PREVIEW)
+        expect(container).not.toHaveTextContent(OPEN_PART)
+
+        await user.click(within(gates[0]).getByRole('button'))
+        expect(
+          page().getByRole('tab', { name: /پلن‌های عضویت/ })
+        ).toHaveAttribute('aria-selected', 'true')
+      })
+
+      it('keeps the tier-less wording when requiredTiers is empty or absent', () => {
+        // An older server sends no `requiredTiers` key at all.
+        const olderServer: Record<string, unknown> = rawPartial()
+        delete olderServer.requiredTiers
+        const { container } = renderPage(
+          'anonymous',
+          { posts: postPage([rawTeaser(), olderServer]) },
+          'fa'
+        )
+
+        const gates = screen.getAllByRole('region', {
+          name: 'این محتوای اختصاصی مخصوص اعضای این صفحه است',
+        })
+        expect(gates).toHaveLength(2)
+        for (const gate of gates) {
+          expect(
+            within(gate).getByRole('button', { name: 'عضویت' })
+          ).toBeEnabled()
+        }
+        // Never the design's «ویژه» stand-in for a plan that may not exist.
+        expect(container).not.toHaveTextContent('پلن «ویژه»')
+        expect(container).not.toHaveTextContent('ویژه پلن')
+      })
     })
 
     it('filters on the level the server sent', async () => {

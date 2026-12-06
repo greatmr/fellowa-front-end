@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
-import type { Tier, TierCover, TierRole } from '@/features/tiers/types/tier'
+import type {
+  PostRequiredTier,
+  Tier,
+  TierCover,
+  TierRole,
+} from '@/features/tiers/types/tier'
 import { parseEnvelope } from '@/lib/api/envelope'
 import { httpUrlOrNull } from '@/lib/url'
 
@@ -100,6 +105,36 @@ export function parseTierPrice(value: number | string): number {
   const price = Number(text.split('.')[0])
   if (!Number.isSafeInteger(price) || price <= 0) throw invalid()
   return price
+}
+
+const rawRequiredTierSchema = z.object({
+  id,
+  title: z.string().min(1),
+  price: z.union([z.number(), z.string()]),
+})
+
+/**
+ * `requiredTiers` on a public post (BE-CONT-17): the live plans a
+ * `selected_tiers` post is for, cheapest first, as the server ordered them.
+ * Absent (an older server) or not an array reads as `[]`; an entry that does
+ * not parse is dropped, so one bad plan never fails the whole list. The plan's
+ * name and price are public (`creators/:id/tiers`); they never decide access.
+ */
+export const requiredTiersSchema = z
+  .unknown()
+  .transform((value): PostRequiredTier[] =>
+    Array.isArray(value) ? value.flatMap(toRequiredTier) : []
+  )
+
+function toRequiredTier(value: unknown): PostRequiredTier[] {
+  const raw = rawRequiredTierSchema.safeParse(value)
+  if (!raw.success) return []
+  try {
+    const priceToman = parseTierPrice(raw.data.price)
+    return [{ id: raw.data.id, title: raw.data.title, priceToman }]
+  } catch {
+    return []
+  }
 }
 
 export function parseTierList(value: unknown): Tier[] {

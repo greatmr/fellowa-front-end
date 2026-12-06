@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AUDIO_URL,
   BODY,
+  GOLD_TIER,
   OPEN_PART,
   PREVIEW,
   ok,
@@ -11,6 +12,7 @@ import {
   rawFullPublic,
   rawPartial,
   rawTeaser,
+  SILVER_TIER,
   VIDEO_URL,
 } from '../test/fixtures'
 import {
@@ -27,6 +29,7 @@ describe('parseReaderPost (FE-CONT-01)', () => {
       type: 'image',
       title: 'A title',
       createdAt: '2026-11-01T10:00:00.000Z',
+      requiredTiers: [],
       access: 'FULL',
       body: { format: 'plain', text: BODY },
       images: [{ id: 5, url: 'https://cdn.test/IMAGEKEY.png' }],
@@ -36,6 +39,33 @@ describe('parseReaderPost (FE-CONT-01)', () => {
       audios: [{ id: 7, ready: true, playbackUrl: null }],
       poll: null,
     })
+  })
+
+  it('reads requiredTiers as the landing route sends them (BE-CONT-17)', () => {
+    expect(
+      parseReaderPost(ok(rawTeaser(PREVIEW, [GOLD_TIER, SILVER_TIER])))
+    ).toMatchObject({
+      access: 'TEASER',
+      requiredTiers: [
+        { id: 3, title: 'طلایی', priceToman: 120_000 },
+        { id: 2, title: 'نقره‌ای', priceToman: 250_000 },
+      ],
+    })
+  })
+
+  it('reads none when the route sends no requiredTiers, and drops a malformed plan', () => {
+    // `GET /content/:id` has no such key.
+    expect(parseReaderPost(ok(rawPartial())).requiredTiers).toEqual([])
+    expect(
+      parseReaderPost(
+        ok(
+          rawPartial(OPEN_PART, [
+            { id: 5, title: 'x', price: 'abc' },
+            GOLD_TIER,
+          ])
+        )
+      ).requiredTiers
+    ).toEqual([{ id: 3, title: 'طلایی', priceToman: 120_000 }])
   })
 
   it('reads the poll a member gets on GET /content/:id', () => {
