@@ -1,3 +1,4 @@
+import type { PostRequiredTier } from '@/features/tiers'
 import type { PostBody } from '@/lib/post-body'
 
 /**
@@ -72,6 +73,12 @@ type CreatorPostBase = {
   id: number
   title: string
   createdAt: string
+  /**
+   * BE-CONT-17: the live plans a `selected_tiers` post is for, cheapest
+   * first; `[]` at every other level and when none is on sale. Public data
+   * for the gate's wording; it never decides what is shown.
+   */
+  requiredTiers: PostRequiredTier[]
 }
 
 export type FullCreatorPost = CreatorPostBase & {

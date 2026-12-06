@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import type { ReaderPost } from '@/features/post-reader/types/reader-post'
+import { requiredTiersSchema } from '@/features/tiers'
 import { parseEnvelope } from '@/lib/api/envelope'
 import { postBodyFromApi } from '@/lib/post-body'
 import { httpUrlOrNull } from '@/lib/url'
@@ -48,6 +49,11 @@ const base = {
    * format is never rendered as HTML.
    */
   bodyFormat: z.enum(['plain', 'html']).optional(),
+  /**
+   * BE-CONT-17: on `GET /landing/posts/:id` only; `GET /content/:id` and an
+   * older server send none, read as `[]`.
+   */
+  requiredTiers: requiredTiersSchema,
 }
 
 const file = z.object({ id, url: z.string().nullable() })
@@ -105,6 +111,7 @@ export function parseReaderPost(value: unknown): ReaderPost {
     type: raw.type,
     title: raw.title,
     createdAt: raw.createdAt,
+    requiredTiers: raw.requiredTiers,
   }
   switch (raw.access) {
     case 'FULL': {

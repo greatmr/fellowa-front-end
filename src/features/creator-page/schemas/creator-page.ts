@@ -8,7 +8,7 @@ import type {
   CreatorProfile,
   CreatorTier,
 } from '@/features/creator-page/types/creator-page'
-import { parseTierPrice } from '@/features/tiers'
+import { parseTierPrice, requiredTiersSchema } from '@/features/tiers'
 import { parseEnvelope } from '@/lib/api/envelope'
 import { postBodyFromApi } from '@/lib/post-body'
 import { httpUrlOrNull } from '@/lib/url'
@@ -80,6 +80,8 @@ const postBase = {
   createdAt: z.iso.datetime({ offset: true }),
   /** BE-CONT-14; absent from an older server, whose bodies are all plain. */
   bodyFormat: z.enum(['plain', 'html']).optional(),
+  /** BE-CONT-17, at every level; absent from an older server, read as `[]`. */
+  requiredTiers: requiredTiersSchema,
 }
 
 const rawPostSchema = z.discriminatedUnion('access', [
@@ -213,7 +215,12 @@ export function parseCreatorPostPage(
   const raw = parseEnvelope(rawPostPageSchema, value, invalid)
   if (raw.items.some((post) => post.creatorId !== creatorId)) throw invalid()
   const items = raw.items.map((post): CreatorPost => {
-    const common = { id: post.id, title: post.title, createdAt: post.createdAt }
+    const common = {
+      id: post.id,
+      title: post.title,
+      createdAt: post.createdAt,
+      requiredTiers: post.requiredTiers,
+    }
     const format = post.bodyFormat ?? 'plain'
     switch (post.access) {
       case 'FULL':

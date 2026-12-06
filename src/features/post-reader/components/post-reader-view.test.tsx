@@ -7,6 +7,7 @@ import { renderWithIntl } from '../../../../test/render'
 import { parseReaderPost } from '../schemas/reader-post'
 import {
   BODY,
+  GOLD_TIER,
   OPEN_PART,
   PREVIEW,
   ok,
@@ -15,6 +16,7 @@ import {
   rawFullPublic,
   rawPartial,
   rawTeaser,
+  SILVER_TIER,
   VIDEO_URL,
   AUDIO_URL,
 } from '../test/fixtures'
@@ -289,6 +291,36 @@ describe('PostReaderView (FE-CONT-01)', () => {
     expect(
       screen.getByRole('link', { name: 'عضو هستید؟ وارد شوید' })
     ).toBeVisible()
+  })
+
+  it('the gate names the cheapest plan and its price (BE-CONT-17)', () => {
+    const { container } = renderPost(
+      rawTeaser(null, [GOLD_TIER, SILVER_TIER]),
+      'anonymous',
+      'fa'
+    )
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'این پست مخصوص اعضای پلن «طلایی» است',
+      })
+    ).toBeVisible()
+    expect(
+      screen
+        .getByRole('link', { name: 'عضویت در پلن طلایی · ۱۲۰٬۰۰۰ تومان/ماه' })
+        .getAttribute('href')
+    ).toMatch(/\/creators\/4\?tab=tiers$/)
+    expect(container).not.toHaveTextContent('نقره‌ای')
+    expect(container).not.toHaveTextContent(PREVIEW)
+  })
+
+  it('keeps the tier-less gate when no plan is named', () => {
+    renderPost(rawPartial(OPEN_PART, []), 'signedIn', 'fa')
+
+    expect(
+      screen.getByRole('heading', { name: 'این پست مخصوص اعضای سازنده است' })
+    ).toBeVisible()
+    expect(screen.getByRole('link', { name: 'مشاهدهٔ پلن‌ها' })).toBeVisible()
   })
 
   it('renders the player and its fallback in Persian with every key present', () => {

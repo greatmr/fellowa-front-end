@@ -32,6 +32,13 @@ export type Tier = {
  */
 export type TierCover = { id: string; url: string | null }
 
+/**
+ * A plan a gated post is for (BE-CONT-17 `requiredTiers`): public data, shown
+ * on the gate. `priceToman` is the integer Toman `creators/:id/tiers` lists for
+ * the same plan; display only.
+ */
+export type PostRequiredTier = { id: number; title: string; priceToman: number }
+
 export type TierRole = {
   id: number
   title: string
