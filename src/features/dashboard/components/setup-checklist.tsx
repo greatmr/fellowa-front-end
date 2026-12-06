@@ -4,19 +4,24 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  MegaphoneIcon,
   MinusIcon,
+  PaletteIcon,
+  RocketIcon,
+  SettingsIcon,
+  SquarePenIcon,
+  TargetIcon,
+  type LucideIcon,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useId, useState, type ComponentProps } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { useDashboardGoal } from '@/features/dashboard/components/dashboard-goal-provider'
+import { PublicAddressRow } from '@/features/dashboard/components/public-address-row'
 import { usePublishPage } from '@/features/dashboard/components/publish-page-provider'
-import {
-  dismissChecklistForSession,
-  useChecklistDismissed,
-} from '@/features/dashboard/lib/checklist-dismissal'
 import {
   deriveSetupSteps,
   publishBlockedBy,
@@ -31,90 +36,128 @@ import { cn } from '@/lib/utils'
 
 type Href = ComponentProps<typeof Link>['href']
 
-/**
- * Steps whose screen exists link to it. "Publish" runs the shared publish
- * action (the banner's, one request). "Profile photo and cover" goes to
- * settings until a page editor exists (FQ-27 answer, 2026-11-21). "Payout" has
- * no editing screen yet (FE-PAYOUT-01 is blocked), so it shows state only —
- * never a row that leads nowhere.
- */
-const STEP_HREFS: Partial<Record<SetupStepId, Href>> = {
-  profile: '/settings',
-  firstTier: '/tiers',
-  firstPost: '/posts/new',
+const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
+  basics: SettingsIcon,
+  goal: TargetIcon,
+  firstPost: SquarePenIcon,
+  plans: PaletteIcon,
+  publish: RocketIcon,
+  promote: MegaphoneIcon,
 }
 
 /**
- * The five-step setup checklist (CP-04; FQ-28 option B: the steps, title and
- * session-only «بعداً» of presentation `StudioChecklistCard` @ d843c3b, in
- * `DashboardView`'s card with its collapse). Every step is derived from
- * backend rows on each visit; the card leaves once all five are done, as
- * designed. The publish row calls the banner's publish action, so both share
- * one request and one pending state. Must sit inside `PublishPageProvider`.
- * Not ported: confetti (FQ-10); the address row is `PublicAddressRow`.
+ * Steps whose screen exists link to it. "Basics" (name, photo, bio) goes to
+ * the owner's page, where the edit-profile dialog edits them (FE-PAGE-07);
+ * settings has none of them. "Goal" opens the goal dialog, "publish" runs
+ * the banner's publish action and "promote" copies the page link.
  */
-export function SetupChecklist({ facts }: { facts: SetupFacts }) {
+const STEP_HREFS: Partial<Record<SetupStepId, Href>> = {
+  basics: '/me',
+  firstPost: '/posts/new',
+  plans: '/tiers',
+}
+
+const ROW_CLASS =
+  'group flex w-full items-center justify-between gap-4 rounded-md px-2 py-4 text-start outline-none transition-colors hover:bg-ink-50/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent dark:hover:bg-white/4'
+
+/**
+ * The welcome card (CP-04; presentation `DashboardView` :392-516 @ af4966f,
+ * FE-STUDIO-05): title with the draft badge, the collapse control, the page's
+ * username link (FQ-37) with its copy button, the progress bar and the six
+ * steps, each with its icon, title, line and a done tick or an arrow. Every
+ * step is derived from backend rows on each visit, the goal step from the
+ * shared goal cache. Shown on every visit, as designed. The publish row calls
+ * the banner's publish action, so both share one request and one pending
+ * state. Must sit inside `PublishPageProvider` and `DashboardGoalProvider`.
+ */
+export function SetupChecklist({
+  facts,
+  link,
+}: {
+  facts: SetupFacts
+  /** The username link; `null` before the page has a username. */
+  link: { display: string; url: string | null } | null
+}) {
   const t = useTranslations('panel.dashboard')
   const format = useFormatter()
   const { publish, pending } = usePublishPage()
-  const dismissed = useChecklistDismissed()
+  const { visibleGoal, ready: goalReady, openGoalDialog } = useDashboardGoal()
   const [collapsed, setCollapsed] = useState(false)
   const listId = useId()
   const publishReasonId = useId()
-  const steps = deriveSetupSteps(facts)
+  const steps = deriveSetupSteps(facts, visibleGoal !== null)
   const doneCount = steps.filter((step) => step.done).length
   const publishBlocked = publishBlockedBy(facts)
   const blockedKey = publishBlockedMessageKey(publishBlocked)
+  const shareUrl = facts.isPublished ? (link?.url ?? null) : null
 
-  if (dismissed || doneCount === steps.length) return null
+  async function copyPageLink() {
+    if (!shareUrl) return
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      toast.success(t('steps.promote.copied'))
+    } catch {
+      toast.error(t('address.copyFailed'))
+    }
+  }
 
   return (
-    <Card className="gap-5 p-6" aria-labelledby="setup-checklist-title">
+    <Card
+      role="region"
+      className="gap-0 rounded-2xl p-6"
+      aria-labelledby="setup-checklist-title"
+    >
       <div className="flex items-start justify-between gap-4">
-        <div className="grid gap-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
+        <div>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <h3
               id="setup-checklist-title"
-              className="text-subtitle font-bold text-foreground"
+              className="text-title-sm font-bold text-foreground"
             >
               {t('title')}
-            </h2>
+            </h3>
             {facts.isPublished ? null : (
-              <Badge variant="amber">{t('draft')}</Badge>
+              <Badge variant="amber" className="gap-1 rounded-full">
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-amber-500"
+                />
+                {t('draft')}
+              </Badge>
             )}
           </div>
-          <p className="text-body-sm text-muted-foreground">{t('subtitle')}</p>
+          <p className="text-body leading-relaxed text-muted-foreground">
+            {t('subtitle')}
+          </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={dismissChecklistForSession}
-          >
-            {t('later')}
-          </Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            aria-expanded={!collapsed}
-            aria-controls={listId}
-            aria-label={collapsed ? t('expand') : t('collapse')}
-            onClick={() => setCollapsed((value) => !value)}
-          >
-            {collapsed ? (
-              <ChevronDownIcon aria-hidden />
-            ) : (
-              <MinusIcon aria-hidden />
-            )}
-          </Button>
-        </div>
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-controls={listId}
+          aria-label={collapsed ? t('expand') : t('collapse')}
+          title={collapsed ? t('expand') : t('collapse')}
+          onClick={() => setCollapsed((value) => !value)}
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4"
+        >
+          {collapsed ? (
+            <ChevronDownIcon aria-hidden />
+          ) : (
+            <MinusIcon aria-hidden />
+          )}
+        </button>
       </div>
 
-      <div className="grid gap-2">
-        <div className="flex items-center justify-between text-label font-semibold text-muted-foreground">
+      {link === null ? null : (
+        <PublicAddressRow
+          display={link.display}
+          url={link.url}
+          isPublished={facts.isPublished}
+          className="mt-4"
+        />
+      )}
+
+      <div className="mt-4 mb-2">
+        <div className="mb-2 flex items-center justify-between text-body-sm font-semibold text-muted-foreground">
           <span>{t('progress', { done: doneCount, total: steps.length })}</span>
           <span>
             {format.number(doneCount / steps.length, { style: 'percent' })}
@@ -126,77 +169,74 @@ export function SetupChecklist({ facts }: { facts: SetupFacts }) {
           aria-valuemin={0}
           aria-valuemax={steps.length}
           aria-valuenow={doneCount}
-          className="h-2 overflow-hidden rounded-full bg-muted"
+          className="h-2 w-full overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800"
         >
           <div
-            className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-smooth"
+            className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-500"
             style={{ width: `${(doneCount / steps.length) * 100}%` }}
           />
         </div>
       </div>
 
-      <ol id={listId} hidden={collapsed} className="grid divide-y border-t">
+      <ol
+        id={listId}
+        hidden={collapsed}
+        className="mt-6 grid divide-y border-t"
+      >
         {steps.map((step) => {
+          const Icon = STEP_ICONS[step.id]
           const href = STEP_HREFS[step.id]
-          const label = (
-            <span className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden
-                className={cn(
-                  'flex size-6 shrink-0 items-center justify-center rounded-full border',
-                  step.done
-                    ? 'border-success bg-success text-success-foreground'
-                    : 'bg-background'
-                )}
-              >
-                {step.done ? <CheckIcon className="size-3.5" /> : null}
-              </span>
-              <span
-                className={cn(
-                  'text-body font-semibold',
-                  step.done
-                    ? 'text-muted-foreground line-through'
-                    : 'text-foreground'
-                )}
-              >
-                {t(`steps.${step.id}.label`)}
-                <span className="sr-only">
-                  {' '}
-                  — {step.done ? t('stepDone') : t('stepTodo')}
-                </span>
-              </span>
-            </span>
-          )
-
-          const rowClass =
-            'group flex w-full items-center justify-between gap-3 rounded-md px-2 py-3 text-start outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50'
-          const chevron = (
-            <ChevronRightIcon
-              aria-hidden
-              className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+          const body = (
+            <StepBody
+              icon={Icon}
+              done={step.done}
+              label={t(`steps.${step.id}.label`)}
+              description={t(`steps.${step.id}.description`)}
+              status={step.done ? t('stepDone') : t('stepTodo')}
             />
           )
 
-          if (step.id === 'publish' && !step.done) {
+          if (href) {
             return (
-              <li key={step.id}>
+              <li key={step.id} className="-mx-2">
+                <Link href={href} className={ROW_CLASS}>
+                  {body}
+                </Link>
+              </li>
+            )
+          }
+
+          if (step.id === 'goal') {
+            return (
+              <li key={step.id} className="-mx-2">
                 <button
                   type="button"
-                  className={cn(
-                    rowClass,
-                    'disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent'
-                  )}
+                  className={ROW_CLASS}
+                  disabled={!goalReady}
+                  onClick={() => openGoalDialog()}
+                >
+                  {body}
+                </button>
+              </li>
+            )
+          }
+
+          if (step.id === 'publish' && !step.done) {
+            return (
+              <li key={step.id} className="-mx-2">
+                <button
+                  type="button"
+                  className={ROW_CLASS}
                   disabled={pending || publishBlocked !== null}
                   aria-describedby={blockedKey ? publishReasonId : undefined}
                   onClick={publish}
                 >
-                  {label}
-                  {chevron}
+                  {body}
                 </button>
                 {blockedKey ? (
                   <p
                     id={publishReasonId}
-                    className="ps-11 pb-3 text-label text-muted-foreground"
+                    className="ps-12.5 pb-3 text-label text-muted-foreground"
                   >
                     {t(blockedKey)}
                   </p>
@@ -205,20 +245,84 @@ export function SetupChecklist({ facts }: { facts: SetupFacts }) {
             )
           }
 
+          if (step.id === 'promote' && shareUrl) {
+            return (
+              <li key={step.id} className="-mx-2">
+                <button
+                  type="button"
+                  className={ROW_CLASS}
+                  onClick={() => void copyPageLink()}
+                >
+                  {body}
+                </button>
+              </li>
+            )
+          }
+
+          // A published page, or nothing to share yet: no action to take.
           return (
-            <li key={step.id}>
-              {href ? (
-                <Link href={href} className={rowClass}>
-                  {label}
-                  {chevron}
-                </Link>
-              ) : (
-                <div className="px-2 py-3">{label}</div>
-              )}
+            <li key={step.id} className="-mx-2">
+              <div className="flex items-center justify-between gap-4 px-2 py-4">
+                {body}
+              </div>
             </li>
           )
         })}
       </ol>
     </Card>
+  )
+}
+
+/** One step: icon, title and line, then the done tick or the arrow. */
+function StepBody({
+  icon: Icon,
+  done,
+  label,
+  description,
+  status,
+}: {
+  icon: LucideIcon
+  done: boolean
+  label: string
+  description: string
+  /** For assistive technology: done or still to do. */
+  status: string
+}): ReactNode {
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 items-start gap-3.5">
+        <span
+          aria-hidden
+          className="mt-0.5 flex size-7 shrink-0 items-center justify-center text-ink-700 dark:text-ink-300"
+        >
+          <Icon className="size-5" strokeWidth={1.8} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              'block text-body font-semibold transition-colors',
+              done ? 'text-ink-600 dark:text-ink-300' : 'text-foreground'
+            )}
+          >
+            {label}
+            <span className="sr-only"> — {status}</span>
+          </span>
+          <span className="mt-2 block text-label leading-relaxed text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      </span>
+      <span aria-hidden className="ms-3 shrink-0">
+        {done ? (
+          <span className="flex size-8 items-center justify-center rounded-full bg-money-50 text-money-600 transition-transform group-hover:scale-105 dark:bg-money-500/15 dark:text-money-400">
+            <CheckIcon className="size-4" strokeWidth={2.5} />
+          </span>
+        ) : (
+          <span className="flex size-8 items-center justify-center rounded-full border border-ink-900/15 text-ink-500 transition-all group-hover:scale-105 group-hover:border-ink-900/30 group-hover:text-ink-900 dark:border-white/15 dark:text-ink-400 dark:group-hover:border-white/30 dark:group-hover:text-white">
+            <ChevronRightIcon className="size-4 rtl:rotate-180" />
+          </span>
+        )}
+      </span>
+    </>
   )
 }

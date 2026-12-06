@@ -6,13 +6,15 @@ import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
 /**
- * The owner's identity band (presentation `DashboardView` :309-388 @
- * d843c3b): a full-width band with the page's name centred and the tabs
- * centred under it. The page is named by its public name, then the owner's
- * own display name (this view is the owner's alone), then `@alias`. Tabs:
- * home (this page) and memberships, a link to `/tiers` (FQ-27); the
- * collections, shop and recommendations tabs are not ported (FQ-27). No
- * avatar: the design has none (FQ-29 default).
+ * The owner's identity band (presentation `DashboardView` :277-363 @
+ * af4966f): a full-width band with the page's name centred as the page's
+ * heading and the tabs centred under it. The page is named by its public
+ * name, then the owner's own display name (this view is the owner's alone),
+ * then `@alias`. Tabs: home (this page) and memberships, a link to `/tiers`
+ * (FQ-27); the collections tab only announces a later version in the
+ * prototype and shop and recommendations are switched off there, so none of
+ * the three is ported (FQ-27). No avatar and no `@alias` line: the design
+ * has neither (FQ-29 default).
  */
 export function CreatorIdentityRow({
   identity,
@@ -24,7 +26,6 @@ export function CreatorIdentityRow({
     identity.pageName ??
     identity.displayName ??
     (identity.alias ? `@${identity.alias}` : null)
-  const showAlias = identity.alias !== null && name !== `@${identity.alias}`
 
   return (
     <section
@@ -32,22 +33,15 @@ export function CreatorIdentityRow({
       className="border-b bg-card pt-8 text-center"
     >
       <PageContainer width="medium">
-        {/* A paragraph, not a heading: the page's h1 sits in the column
-            below, and the band comes first in the document. */}
-        <p
+        <h1
           id="creator-identity-name"
-          className="text-headline font-bold tracking-tight break-words text-foreground sm:text-display"
+          className="text-title font-bold tracking-tight break-words text-foreground sm:text-display"
         >
           <bdi>{name ?? t('unnamed')}</bdi>
-        </p>
-        {showAlias ? (
-          <p className="mt-1 text-body-sm text-muted-foreground">
-            <bdi dir="ltr">@{identity.alias}</bdi>
-          </p>
-        ) : null}
+        </h1>
         <nav
           aria-label={t('tabsLabel')}
-          className="mt-5 flex items-center justify-start gap-6 overflow-x-auto text-body sm:justify-center sm:gap-8"
+          className="mt-5 flex items-center justify-center gap-6 overflow-x-auto text-body sm:gap-8"
         >
           <Link
             href="/dashboard"
@@ -67,7 +61,7 @@ export function CreatorIdentityRow({
 
 function tabClass(active: boolean) {
   return cn(
-    'border-b-2 pb-1.5 whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    'border-b-2 pb-1.5 whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-95',
     active
       ? 'border-primary font-semibold text-primary'
       : 'border-transparent text-muted-foreground hover:text-foreground'

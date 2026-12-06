@@ -1,6 +1,5 @@
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { setRequestLocale } from 'next-intl/server'
 
-import { PageHeader } from '@/components/layout/page-header'
 import { getSession } from '@/features/auth/server/session'
 import { CreatorDashboard } from '@/features/dashboard/components/creator-dashboard'
 import { loadDashboard } from '@/features/dashboard/server/load-dashboard'
@@ -21,18 +20,8 @@ export default async function Page({
   if (!session.user.isVerified) {
     return redirect({ href: '/auth/verify-email', locale: locale as Locale })
   }
-  const [t, dashboard] = await Promise.all([
-    getTranslations('panel'),
-    loadDashboard(session),
-  ])
+  const dashboard = await loadDashboard(session)
 
   // The dashboard sets its own widths: full-width bands over a medium column.
-  return (
-    <CreatorDashboard
-      {...dashboard}
-      heading={
-        <PageHeader title={t('pages.dashboard.title')} className="mb-0" />
-      }
-    />
-  )
+  return <CreatorDashboard {...dashboard} />
 }

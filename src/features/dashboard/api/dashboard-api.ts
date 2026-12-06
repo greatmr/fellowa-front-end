@@ -2,7 +2,6 @@ import 'server-only'
 
 import {
   parseDashboardPosts,
-  parseHasPayoutDetails,
   parseHasRows,
   parseProfile,
 } from '@/features/dashboard/schemas/dashboard'
@@ -12,10 +11,9 @@ import type {
   SetupFacts,
 } from '@/features/dashboard/types/dashboard'
 import { apiGet, apiPut, withBearer } from '@/lib/api/client'
-import { ApiError } from '@/lib/api/errors'
 
 /**
- * The creator's setup facts (all but posts) and identity from three reads. The backend has no
+ * The creator's setup facts (all but posts) and identity from two reads. The backend has no
  * dashboard endpoint (CP-04's `GET /me/dashboard` is not built), so each step
  * comes from the route that owns its data.
  */
@@ -24,18 +22,16 @@ export async function getDashboardProfile(
   viewerId: number
 ): Promise<{ facts: Omit<SetupFacts, 'hasPost'>; identity: CreatorIdentity }> {
   const auth = withBearer(token)
-  const [profile, tiers, payout] = await Promise.all([
+  const [profile, tiers] = await Promise.all([
     apiGet<unknown>(`/user/${viewerId}/profile`, auth).then(parseProfile),
     apiGet<unknown>('/tire', auth).then(parseHasRows),
-    getHasPayoutDetails(token),
   ])
   return {
     facts: {
       username: profile.username,
       isPublished: profile.isPublished,
-      hasProfileImages: profile.hasProfileImages,
+      hasBasics: profile.hasBasics,
       hasTier: tiers,
-      hasPayoutDetails: payout,
     },
     identity: profile.identity,
   }
@@ -49,20 +45,6 @@ export async function getRecentPosts(token: string): Promise<DashboardPost[]> {
   return parseDashboardPosts(
     await apiGet<unknown>('/content', withBearer(token))
   )
-}
-
-/** No payment record yet is a step left to do, not an error. */
-async function getHasPayoutDetails(token: string): Promise<boolean> {
-  try {
-    return parseHasPayoutDetails(
-      await apiGet<unknown>('/user/payment', withBearer(token))
-    )
-  } catch (error) {
-    if (error instanceof ApiError && error.code === 'USER_PAYMENT_NOT_FOUND') {
-      return false
-    }
-    throw error
-  }
 }
 
 /** `PUT /user/publish`: idempotent; 400 `USER_ALIAS_REQUIRED` without a username. */

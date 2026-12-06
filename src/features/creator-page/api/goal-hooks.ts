@@ -28,7 +28,9 @@ export function useOwnGoalQuery(
   viewerId: number,
   initial: { goal: CreatorGoal | null } | null,
   /** `false` for a view that only mirrors the cached goal (no refetch on mount). */
-  refetchOnMount = true
+  refetchOnMount = true,
+  /** `false` when there is no page yet: the route answers 400 without one. */
+  enabled = true
 ) {
   return useQuery<CreatorGoal | null, ApiError>({
     queryKey: goalKeys.own(viewerId),
@@ -36,6 +38,7 @@ export function useOwnGoalQuery(
       unwrapApiActionResult(await getOwnGoalAction(viewerId)),
     ...(initial === null ? {} : { initialData: initial.goal }),
     refetchOnMount,
+    enabled,
   })
 }
 

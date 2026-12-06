@@ -719,30 +719,40 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "dashboard": {
-      "title": "Your page is ready!",
+      "title": "Welcome to Fellowa",
       "subtitle": "A few more steps to your first member. Publish whenever you're ready.",
       "draft": "Draft",
       "collapse": "Collapse checklist",
       "expand": "Expand checklist",
-      "progress": "{done} of {total} steps done",
+      "progress": "{done, number} of {total, number} done",
       "stepDone": "done",
       "stepTodo": "to do",
       "steps": {
-        "profile": {
-          "label": "Add a profile photo and cover"
+        "basics": {
+          "label": "Set up the basics",
+          "description": "Add a name, a profile photo and a short description of what you create."
         },
-        "firstTier": {
-          "label": "Create your first membership tier"
+        "goal": {
+          "label": "Set a studio funding goal (Goal)",
+          "description": "Like streamers do, set a goal for new equipment (such as a gaming monitor) so supporters can help it along with donations."
         },
         "firstPost": {
-          "label": "Publish your first post"
+          "label": "Publish your first post",
+          "description": "Share work, writing or a welcome message with your audience."
         },
-        "payout": {
-          "label": "Add your payout details"
+        "plans": {
+          "label": "Choose your layout and plans",
+          "description": "Customise your content layout, membership levels and monthly pricing."
         },
         "publish": {
           "label": "Publish your page",
+          "description": "Take your page live for everyone; you can edit it again at any time.",
           "action": "Publish page"
+        },
+        "promote": {
+          "label": "Promote and grow your page",
+          "description": "Share previews of your posts and your page link on social networks.",
+          "copied": "Your page link was copied!"
         }
       },
       "publishNeedsUsername": "Choose a username before you publish.",
@@ -752,8 +762,8 @@
       "chooseUsername": "Choose a username",
       "banner": {
         "label": "Page publish status",
-        "published": "Your page is public and ready for members.",
-        "unpublished": "Your page isn't published yet."
+        "published": "Your page is public and ready for members",
+        "unpublished": "Your page isn't published yet"
       },
       "identity": {
         "unnamed": "Unnamed page",
@@ -797,14 +807,48 @@
         "shareCopied": "Post link copied.",
         "shareFailed": "Couldn't copy the post link."
       },
-      "later": "Later",
       "editPage": "Edit page",
       "address": {
         "label": "Public page address",
         "copy": "Copy address",
         "copied": "Address copied.",
-        "copyFailed": "The address couldn't be copied. Copy it by hand.",
-        "notPublic": "Your page isn't public yet. You can copy its address once it's published."
+        "copyFailed": "The address couldn't be copied. Copy it by hand."
+      },
+      "goal": {
+        "title": "Studio funding and donation goal",
+        "subtitle": "Set a goal for buying or upgrading studio equipment so supporters can share in it with donations and one-time support.",
+        "active": "Live on your public page • {percent} done",
+        "inactive": "Not set • ready to launch",
+        "edit": "Edit studio goal",
+        "create": "Set a new goal",
+        "percentDone": "{percent} done",
+        "raised": "Raised:",
+        "target": "Total goal: <amount></amount>",
+        "viewOnPage": "View on public page",
+        "progressLabel": "Goal progress",
+        "unavailable": "The goal could not be loaded.",
+        "empty": {
+          "badge": "For studios and equipment upgrades",
+          "title": "You have not set a studio funding goal yet",
+          "body": "Like top streamers and creators, set a goal for upgrading your equipment (such as a gaming monitor, a sound card or a microphone) so supporters can help your studio grow with one-time support.",
+          "ideasLabel": "Ideas to get started quickly:",
+          "create": "Set your first funding goal",
+          "illustrationDonation": "+50,000 donation"
+        },
+        "ideas": {
+          "mic": {
+            "title": "Buy a studio podcast microphone",
+            "description": "To record our podcasts with a warm, clear sound, we need a professional studio microphone."
+          },
+          "monitor": {
+            "title": "Buy a professional gaming and design monitor",
+            "description": "For live game streams and design work at 144 Hz with accurate colours, we need a professional monitor."
+          },
+          "camera": {
+            "title": "A 4K streaming camera and lens",
+            "description": "To improve picture quality in our videos and live streams, we need this camera."
+          }
+        }
       }
     },
     "notificationsLink": "View notifications",

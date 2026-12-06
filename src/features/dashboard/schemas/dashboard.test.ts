@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import {
   InvalidDashboardResponseError,
   parseDashboardPosts,
-  parseHasPayoutDetails,
   parseHasRows,
   parseProfile,
 } from '@/features/dashboard/schemas/dashboard'
@@ -36,6 +35,7 @@ describe('parseProfile', () => {
         alias: ' sara ',
         pageName: ' Sara Atelier ',
         isPublish: true,
+        about: { bio: 'Illustrator', aboutText: null },
         images: {
           profile: 'https://cdn.fellowa.test/profile/1.jpg',
           header: 'https://cdn.fellowa.test/header/1.jpg',
@@ -46,7 +46,7 @@ describe('parseProfile', () => {
     expect(parsed).toEqual({
       username: 'sara',
       isPublished: true,
-      hasProfileImages: true,
+      hasBasics: true,
       identity: {
         pageName: 'Sara Atelier',
         displayName: 'Sara',
@@ -63,34 +63,36 @@ describe('parseProfile', () => {
     expect(parseProfile(profile({ alias: '  ' })).username).toBeNull()
   })
 
-  it('needs both a profile photo and a cover for step 1', () => {
-    const only = (images: unknown) =>
-      parseProfile(profile({ images })).hasProfileImages
-    expect(only({ profile: 'https://cdn.test/a.jpg', header: null })).toBe(
-      false
-    )
-    expect(only({ profile: null, header: 'https://cdn.test/b.jpg' })).toBe(
-      false
-    )
+  it('needs the page name, a profile photo and a bio for the basics step', () => {
+    const complete = {
+      pageName: 'Sara Atelier',
+      about: { bio: 'Illustrator' },
+      images: { profile: 'https://cdn.test/a.jpg', header: null },
+    }
+    const basics = (overrides: Record<string, unknown>) =>
+      parseProfile(profile({ ...complete, ...overrides })).hasBasics
+    expect(basics({})).toBe(true)
+    expect(basics({ pageName: ' ' })).toBe(false)
+    expect(basics({ about: null })).toBe(false)
+    expect(basics({ about: { bio: '  ' } })).toBe(false)
     expect(
-      only({
-        profile: 'https://cdn.test/a.jpg',
-        header: 'https://cdn.test/b.jpg',
-      })
-    ).toBe(true)
+      basics({ images: { profile: null, header: 'https://cdn.test/b.jpg' } })
+    ).toBe(false)
   })
 
   it('counts a stored key without a usable URL as set, but shows no avatar', () => {
     // Storage unconfigured: `buildUrl` returns the bare key (FE-TIER-04 §5).
     const parsed = parseProfile(
       profile({
+        pageName: 'Sara Atelier',
+        about: { bio: 'Illustrator' },
         images: {
           profile: 'patreon/profile/1.jpg',
           header: 'patreon/header/1.jpg',
         },
       })
     )
-    expect(parsed.hasProfileImages).toBe(true)
+    expect(parsed.hasBasics).toBe(true)
     expect(parsed.identity.avatarUrl).toBeNull()
   })
 
@@ -101,7 +103,7 @@ describe('parseProfile', () => {
   })
 })
 
-describe('parseHasRows / parseHasPayoutDetails', () => {
+describe('parseHasRows', () => {
   it('is true only for a non-empty list', () => {
     expect(parseHasRows(envelope([]))).toBe(false)
     expect(parseHasRows(envelope([{ id: 7, title: 'Gold' }]))).toBe(true)
@@ -111,12 +113,6 @@ describe('parseHasRows / parseHasPayoutDetails', () => {
     expect(() => parseHasRows(envelope({ id: 7 }))).toThrow(
       InvalidDashboardResponseError
     )
-  })
-
-  it('needs a non-blank IBAN', () => {
-    expect(parseHasPayoutDetails(envelope({ ibanNumber: 'IR1234' }))).toBe(true)
-    expect(parseHasPayoutDetails(envelope({ ibanNumber: ' ' }))).toBe(false)
-    expect(parseHasPayoutDetails(envelope({ ibanNumber: null }))).toBe(false)
   })
 })
 

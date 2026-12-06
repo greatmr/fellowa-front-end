@@ -159,14 +159,8 @@ function ownPost(id: number, overrides: Record<string, unknown> = {}) {
 }
 
 describe('getDashboardProfile', () => {
-  function stub({
-    tiers = [] as unknown[],
-    payment = failure(404, 'USER_PAYMENT_NOT_FOUND') as Response,
-  } = {}) {
-    server.use(
-      http.get(`${apiOrigin}/tire`, () => ok(tiers)),
-      http.get(`${apiOrigin}/user/payment`, () => payment)
-    )
+  function stub({ tiers = [] as unknown[] } = {}) {
+    server.use(http.get(`${apiOrigin}/tire`, () => ok(tiers)))
   }
 
   it('reads a brand-new creator as everything still to do except the username', async () => {
@@ -176,9 +170,8 @@ describe('getDashboardProfile', () => {
       facts: {
         username: 'sara',
         isPublished: false,
-        hasProfileImages: false,
+        hasBasics: false,
         hasTier: false,
-        hasPayoutDetails: false,
       },
       identity: {
         pageName: null,
@@ -190,23 +183,34 @@ describe('getDashboardProfile', () => {
   })
 
   it('reads each step from the route that owns it', async () => {
-    stub({
-      tiers: [{ id: 1, title: 'Gold' }],
-      payment: ok({ ibanNumber: 'IR120000000000000000000000' }),
-    })
+    stub({ tiers: [{ id: 1, title: 'Gold' }] })
+    server.use(
+      http.get(`${apiOrigin}/user/:id/profile`, ({ params }) =>
+        ok({
+          id: Number(params.id),
+          alias: 'sara',
+          displayName: 'Sara',
+          isPublish: false,
+          pageName: 'Sara Atelier',
+          about: { bio: 'Illustrator', aboutText: null },
+          images: { profile: 'https://cdn.fellowa.test/a.jpg', header: null },
+        })
+      )
+    )
 
     expect((await getDashboardProfile(token(), 42)).facts).toMatchObject({
       hasTier: true,
-      hasPayoutDetails: true,
+      hasBasics: true,
     })
   })
 
-  it('does not hide a real failure behind the missing-payment case', async () => {
-    stub({ payment: failure(500, 'INTERNAL_ERROR') })
+  it('does not read the payout details any more (the design has no payout step)', async () => {
+    stub()
+    const payment = vi.fn(() => ok({ ibanNumber: null }))
+    server.use(http.get(`${apiOrigin}/user/payment`, payment))
 
-    await expect(getDashboardProfile(token(), 42)).rejects.toMatchObject({
-      status: 500,
-    })
+    await getDashboardProfile(token(), 42)
+    expect(payment).not.toHaveBeenCalled()
   })
 })
 

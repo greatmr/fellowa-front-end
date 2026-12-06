@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -17,42 +18,67 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('@/features/creator-page/server/goal-actions', () => ({
+  getOwnGoalAction: vi.fn(),
+  saveOwnGoalAction: vi.fn(),
+  deleteOwnGoalAction: vi.fn(),
+  uploadOwnGoalImageAction: vi.fn(),
+  deleteOwnGoalImageAction: vi.fn(),
+}))
 
 const { CreatorDashboard } = await import('./creator-dashboard')
 
-describe('CreatorDashboard (FE-STUDIO-03)', () => {
-  it('wires the username link (FQ-37), the edit link and one shared publish action', async () => {
+const withQuery = (ui: React.ReactElement) => (
+  <QueryClientProvider
+    client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+  >
+    {ui}
+  </QueryClientProvider>
+)
+
+describe('CreatorDashboard (FE-STUDIO-03/05)', () => {
+  it('wires the username link (FQ-37), the edit link, the headings and one shared publish action', async () => {
     mocks.publish.mockReturnValue(new Promise(() => {}))
     const user = userEvent.setup()
     renderWithIntl(
-      <CreatorDashboard
-        viewerId={42}
-        facts={{
-          username: 'sara',
-          hasProfileImages: false,
-          hasTier: true,
-          hasPost: false,
-          hasPayoutDetails: false,
-          isPublished: false,
-        }}
-        identity={{
-          pageName: 'Sara Atelier',
-          displayName: null,
-          alias: 'sara',
-          avatarUrl: null,
-        }}
-        recentPosts={{ ok: true, posts: [] }}
-        heading={<h1>Dashboard</h1>}
-      />,
+      withQuery(
+        <CreatorDashboard
+          viewerId={42}
+          facts={{
+            username: 'sara',
+            hasBasics: false,
+            hasTier: true,
+            hasPost: false,
+            isPublished: false,
+          }}
+          identity={{
+            pageName: 'Sara Atelier',
+            displayName: null,
+            alias: 'sara',
+            avatarUrl: null,
+          }}
+          recentPosts={{ ok: true, posts: [] }}
+          ownGoal={{ goal: null }}
+        />
+      ),
       { locale: 'en', strict: true }
     )
 
     expect(screen.getByText('fellowa.test/sara')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Edit page' })).toHaveAttribute(
       'href',
-      '/settings'
+      '/me'
     )
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    // The band's page name is the page's one h1; «Home» heads the column.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sara Atelier' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Home' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Studio funding and donation goal' })
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Publish page' }))
     expect(
@@ -63,25 +89,26 @@ describe('CreatorDashboard (FE-STUDIO-03)', () => {
 
   it('shows no address row before the page has a username', () => {
     renderWithIntl(
-      <CreatorDashboard
-        viewerId={42}
-        facts={{
-          username: null,
-          hasProfileImages: false,
-          hasTier: false,
-          hasPost: false,
-          hasPayoutDetails: false,
-          isPublished: false,
-        }}
-        identity={{
-          pageName: null,
-          displayName: 'Sara',
-          alias: null,
-          avatarUrl: null,
-        }}
-        recentPosts={{ ok: true, posts: [] }}
-        heading={<h1>Dashboard</h1>}
-      />,
+      withQuery(
+        <CreatorDashboard
+          viewerId={42}
+          facts={{
+            username: null,
+            hasBasics: false,
+            hasTier: false,
+            hasPost: false,
+            isPublished: false,
+          }}
+          identity={{
+            pageName: null,
+            displayName: 'Sara',
+            alias: null,
+            avatarUrl: null,
+          }}
+          recentPosts={{ ok: true, posts: [] }}
+          ownGoal={{ goal: null }}
+        />
+      ),
       { locale: 'en', strict: true }
     )
 
