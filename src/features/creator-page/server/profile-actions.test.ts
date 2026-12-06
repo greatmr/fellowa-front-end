@@ -23,6 +23,8 @@ vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', apiOrigin)
 vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://fellowa.test')
 const {
   deleteOwnImageAction,
+  listOwnImagesAction,
+  setOwnCurrentImageAction,
   updateOwnAboutAction,
   updateOwnCategoryAction,
   uploadOwnImageAction,
@@ -64,6 +66,18 @@ const message = (text: string) =>
 
 const png = () =>
   new File([new Uint8Array([1, 2, 3])], 'avatar.png', { type: 'image/png' })
+/** `CreatorImageView` as `toCreatorImage` builds it (BE-USER-12). */
+const galleryImage = (
+  id: number,
+  kind: 'avatar' | 'cover',
+  isCurrent = false
+) => ({
+  id,
+  kind,
+  url: `https://cdn.fellowa.test/${kind}/${id}.png`,
+  isCurrent,
+  createdAt: '2026-12-06T10:00:00.000Z',
+})
 const formWith = (file: File) => {
   const form = new FormData()
   form.append('image', file)
@@ -97,25 +111,49 @@ beforeEach(() => {
       record(r, await r.json())
       return message('Category updated')
     }),
-    // `{ id, type, url }`, the id being the type (BE-PLAT-13).
-    http.post(`${apiOrigin}/user/image`, async ({ request: r }) => {
-      const form = await r.formData()
-      const image = form.get('image')
-      record(r, image instanceof File ? image.name : null)
-      const type = Number(new URL(r.url).searchParams.get('type'))
+    // BE-USER-12 galleries, newest first.
+    http.get(`${apiOrigin}/user/images`, ({ request: r }) => {
+      record(r, null)
+      const kind = new URL(r.url).searchParams.get('kind')
       return HttpResponse.json({
-        data: { id: type, type, url: 'https://cdn.fellowa.test/i.png' },
+        data:
+          kind === 'cover'
+            ? [galleryImage(9, 'cover', true), galleryImage(8, 'cover')]
+            : [],
         errors: null,
       })
     }),
-    http.delete(`${apiOrigin}/user/image/:type`, ({ request: r }) => {
+    http.post(`${apiOrigin}/user/images`, async ({ request: r }) => {
+      const form = await r.formData()
+      const image = form.get('image')
+      record(r, image instanceof File ? image.name : null)
+      const kind = new URL(r.url).searchParams.get('kind')
+      return HttpResponse.json(
+        {
+          data: galleryImage(10, kind === 'cover' ? 'cover' : 'avatar', true),
+          errors: null,
+        },
+        { status: 201 }
+      )
+    }),
+    http.put(
+      `${apiOrigin}/user/images/:id/current`,
+      ({ request: r, params }) => {
+        record(r, null)
+        return HttpResponse.json({
+          data: galleryImage(Number(params.id), 'cover', true),
+          errors: null,
+        })
+      }
+    ),
+    http.delete(`${apiOrigin}/user/images/:id`, ({ request: r }) => {
       record(r, null)
       return message('Image deleted')
     })
   )
 })
 
-describe('edit-profile server boundary (BE-USER-10, FE-PAGE-07)', () => {
+describe('edit-profile server boundary (BE-USER-10/12, FE-PAGE-07/08)', () => {
   it('sends only the given about fields with the session token', async () => {
     expect(
       await updateOwnAboutAction(42, {
@@ -186,20 +224,65 @@ describe('edit-profile server boundary (BE-USER-10, FE-PAGE-07)', () => {
     ])
   })
 
+  it('lists a gallery by kind, newest first', async () => {
+    expect(await listOwnImagesAction(42, 'cover')).toEqual({
+      ok: true,
+      data: [galleryImage(9, 'cover', true), galleryImage(8, 'cover')],
+    })
+    expect(calls).toEqual([
+      {
+        method: 'GET',
+        path: '/api/user/images',
+        query: '?kind=cover',
+        body: null,
+        auth: `Bearer ${token()}`,
+      },
+    ])
+  })
+
+  it('leaves out an image without an http(s) URL, and refuses another kind', async () => {
+    server.use(
+      http.get(`${apiOrigin}/user/images`, () =>
+        HttpResponse.json({
+          data: [
+            galleryImage(3, 'avatar', true),
+            { ...galleryImage(2, 'avatar'), url: 'user_file/image/2.png' },
+          ],
+          errors: null,
+        })
+      )
+    )
+    expect(await listOwnImagesAction(42, 'avatar')).toEqual({
+      ok: true,
+      data: [galleryImage(3, 'avatar', true)],
+    })
+    expect(await listOwnImagesAction(42, 'cover')).toEqual({
+      ok: false,
+      code: 'INVALID_IMAGE_RESPONSE',
+    })
+  })
+
+  it('refuses an unknown kind without calling the API', async () => {
+    expect(
+      await listOwnImagesAction(42, 'header' as unknown as 'cover')
+    ).toEqual(expect.objectContaining({ code: 'INVALID_REQUEST' }))
+    expect(calls).toEqual([])
+  })
+
   it.each([
-    [0, '?type=0'],
-    [1, '?type=1'],
+    ['avatar', '?kind=avatar'],
+    ['cover', '?kind=cover'],
   ] as const)(
-    'uploads image type %i as multipart field `image`',
-    async (type, query) => {
-      expect(await uploadOwnImageAction(42, type, formWith(png()))).toEqual({
+    'uploads to the %s gallery as multipart field `image`',
+    async (kind, query) => {
+      expect(await uploadOwnImageAction(42, kind, formWith(png()))).toEqual({
         ok: true,
-        data: null,
+        data: galleryImage(10, kind, true),
       })
       expect(calls).toEqual([
         {
           method: 'POST',
-          path: '/api/user/image',
+          path: '/api/user/images',
           query,
           body: 'avatar.png',
           auth: `Bearer ${token()}`,
@@ -214,7 +297,7 @@ describe('edit-profile server boundary (BE-USER-10, FE-PAGE-07)', () => {
       type: 'image/png',
     })
     for (const file of [text, big]) {
-      expect(await uploadOwnImageAction(42, 1, formWith(file))).toEqual(
+      expect(await uploadOwnImageAction(42, 'cover', formWith(file))).toEqual(
         expect.objectContaining({ code: 'INVALID_REQUEST' })
       )
     }
@@ -222,28 +305,56 @@ describe('edit-profile server boundary (BE-USER-10, FE-PAGE-07)', () => {
   })
 
   it.each([
+    [409, 'USER_IMAGE_LIMIT_REACHED'],
     [413, 'UPLOAD_TOO_LARGE'],
     [415, 'UPLOAD_TYPE_NOT_ALLOWED'],
   ])('passes %i %s through', async (status, code) => {
     server.use(
-      http.post(`${apiOrigin}/user/image`, () => failure(status, code))
+      http.post(`${apiOrigin}/user/images`, () => failure(status, code))
     )
 
-    expect(await uploadOwnImageAction(42, 0, formWith(png()))).toEqual(
+    expect(await uploadOwnImageAction(42, 'avatar', formWith(png()))).toEqual(
       expect.objectContaining({ ok: false, status, code })
     )
   })
 
-  it('removes an image, and treats one already gone as removed', async () => {
-    expect(await deleteOwnImageAction(42, 1)).toEqual({ ok: true, data: null })
-    expect(calls.map((c) => c.path)).toEqual(['/api/user/image/1'])
+  it('makes an image current, and passes USER_IMAGE_NOT_FOUND through', async () => {
+    expect(await setOwnCurrentImageAction(42, 8)).toEqual({
+      ok: true,
+      data: galleryImage(8, 'cover', true),
+    })
+    expect(calls.map((c) => [c.method, c.path])).toEqual([
+      ['PUT', '/api/user/images/8/current'],
+    ])
 
     server.use(
-      http.delete(`${apiOrigin}/user/image/:type`, () =>
+      http.put(`${apiOrigin}/user/images/:id/current`, () =>
         failure(404, 'USER_IMAGE_NOT_FOUND')
       )
     )
-    expect(await deleteOwnImageAction(42, 0)).toEqual({ ok: true, data: null })
+    expect(await setOwnCurrentImageAction(42, 8)).toEqual(
+      expect.objectContaining({ status: 404, code: 'USER_IMAGE_NOT_FOUND' })
+    )
+    expect(await setOwnCurrentImageAction(42, 0)).toEqual(
+      expect.objectContaining({ code: 'INVALID_REQUEST' })
+    )
+  })
+
+  it('deletes an image, and treats one already gone as deleted', async () => {
+    expect(await deleteOwnImageAction(42, 8)).toEqual({ ok: true, data: null })
+    expect(calls.map((c) => [c.method, c.path])).toEqual([
+      ['DELETE', '/api/user/images/8'],
+    ])
+
+    server.use(
+      http.delete(`${apiOrigin}/user/images/:id`, () =>
+        failure(404, 'USER_IMAGE_NOT_FOUND')
+      )
+    )
+    expect(await deleteOwnImageAction(42, 8)).toEqual({ ok: true, data: null })
+    expect(await deleteOwnImageAction(42, 1.5)).toEqual(
+      expect.objectContaining({ code: 'INVALID_REQUEST' })
+    )
   })
 
   it('refuses a cross-site request and another account', async () => {
@@ -254,7 +365,7 @@ describe('edit-profile server boundary (BE-USER-10, FE-PAGE-07)', () => {
       code: 'INVALID_REQUEST',
     })
     request.origin = 'https://fellowa.test'
-    expect(await deleteOwnImageAction(7, 0)).toEqual(
+    expect(await deleteOwnImageAction(7, 8)).toEqual(
       expect.objectContaining({ ok: false })
     )
     expect(calls).toEqual([])

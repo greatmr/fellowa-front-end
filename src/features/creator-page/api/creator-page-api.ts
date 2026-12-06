@@ -9,13 +9,17 @@ import {
   parseOwnCreatorPage,
 } from '@/features/creator-page/schemas/creator-page'
 import {
+  parseCreatorImage,
+  parseCreatorImages,
+} from '@/features/creator-page/schemas/creator-image'
+import {
   parseGoal,
   parseGoalOrNull,
 } from '@/features/creator-page/schemas/goal'
 import type {
   AboutPayload,
+  CreatorImageKind,
   GoalPayload,
-  ProfileImageType,
 } from '@/features/creator-page/types/creator-page'
 import {
   apiDelete,
@@ -255,26 +259,6 @@ export async function putOwnCategory(
 export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000
 
 /**
- * `POST /user/image?type=0|1` (avatar | cover): multipart, field `image`.
- * The old image is removed only once the new one is saved; 413
- * `UPLOAD_TOO_LARGE`, 415 `UPLOAD_TYPE_NOT_ALLOWED`. The answer
- * (`{ id, type, url }`) is not read: the page is re-read after saving.
- */
-export async function uploadOwnImage(
-  token: string,
-  type: ProfileImageType,
-  image: File
-): Promise<void> {
-  const body = new FormData()
-  body.append('image', image, image.name)
-  await apiPost<unknown, FormData>('/user/image', body, {
-    ...withBearer(token),
-    params: { type },
-    timeout: PROFILE_IMAGE_UPLOAD_TIMEOUT_MS,
-  })
-}
-
-/**
  * `POST /user/goal/image` (BE-USER-11): one file in field `image`, under the
  * avatar's image policy; answers the goal with its new `imageUrl`. 404
  * `USER_GOAL_NOT_FOUND` until a goal is saved.
@@ -297,16 +281,62 @@ export async function deleteOwnGoalImage(token: string) {
   )
 }
 
+// ---- The owner's avatar and cover galleries (BE-USER-12) ------------------
+// Every route takes the page from the token; an id of another page's image
+// answers 404 `USER_IMAGE_NOT_FOUND`. The current image stays in the page
+// payloads (`avatarUrl`/`coverUrl`), so the page is re-read after a change.
+
+/** `GET /user/images?kind=`: the gallery, newest first; `[]` without a page. */
+export async function getOwnImages(token: string, kind: CreatorImageKind) {
+  return parseCreatorImages(
+    await apiGet<unknown>('/user/images', {
+      ...withBearer(token),
+      params: { kind },
+    }),
+    kind
+  )
+}
+
 /**
- * `DELETE /user/image/:type` (the id is the type). Already gone (404
+ * `POST /user/images?kind=`: multipart, one file in field `image`; the new
+ * image becomes current. 409 `USER_IMAGE_LIMIT_REACHED` when the gallery
+ * holds 5, 413 `UPLOAD_TOO_LARGE`, 415 `UPLOAD_TYPE_NOT_ALLOWED`.
+ */
+export async function uploadOwnImage(
+  token: string,
+  kind: CreatorImageKind,
+  image: File
+) {
+  const body = new FormData()
+  body.append('image', image, image.name)
+  return parseCreatorImage(
+    await apiPost<unknown, FormData>('/user/images', body, {
+      ...withBearer(token),
+      params: { kind },
+      timeout: PROFILE_IMAGE_UPLOAD_TIMEOUT_MS,
+    })
+  )
+}
+
+/** `PUT /user/images/:id/current`: answers that image, now current. */
+export async function setOwnCurrentImage(token: string, id: number) {
+  return parseCreatorImage(
+    await apiPut<unknown, undefined>(
+      `/user/images/${id}/current`,
+      undefined,
+      withBearer(token)
+    )
+  )
+}
+
+/**
+ * `DELETE /user/images/:id`: removes the image and its file; deleting the
+ * current one leaves the page without one of that kind. Already gone (404
  * `USER_IMAGE_NOT_FOUND`) is the state that was asked for.
  */
-export async function deleteOwnImage(
-  token: string,
-  type: ProfileImageType
-): Promise<void> {
+export async function deleteOwnImage(token: string, id: number): Promise<void> {
   try {
-    await apiDelete<unknown>(`/user/image/${type}`, withBearer(token))
+    await apiDelete<unknown>(`/user/images/${id}`, withBearer(token))
   } catch (error) {
     if (!(error instanceof ApiError && error.code === 'USER_IMAGE_NOT_FOUND')) {
       throw error

@@ -141,4 +141,20 @@ describe('Dialog', () => {
       'overflow-y-auto'
     )
   })
+
+  it('dims the page with the prototype backdrop: ink at 50%, blurred', async () => {
+    const user = userEvent.setup()
+    render(
+      <Dialog>
+        <Confirmation />
+      </Dialog>
+    )
+    await user.click(screen.getByRole('button', { name: 'Review changes' }))
+
+    await screen.findByRole('dialog')
+    expect(document.querySelector('[data-slot="dialog-overlay"]')).toHaveClass(
+      'bg-ink-900/50',
+      'backdrop-blur-xs'
+    )
+  })
 })

@@ -200,6 +200,3 @@ export const aboutPayloadSchema = z
 
 /** `UpdateCategoryDto.categoryId`: an integer 1–32767. */
 export const categoryIdSchema = z.number().int().min(1).max(32767)
-
-/** `ImageType`: `0` avatar, `1` cover. */
-export const profileImageTypeSchema = z.union([z.literal(0), z.literal(1)])
