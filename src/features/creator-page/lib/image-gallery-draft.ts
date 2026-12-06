@@ -33,12 +33,28 @@ export function keptImages(draft: GalleryDraft, images: CreatorImage[]) {
   return images.filter((image) => !draft.deleted.includes(image.id))
 }
 
+/**
+ * The pick, unless it names an image the gallery no longer holds (deleted
+ * elsewhere, then re-read): that pick is void, and the staged file, if any,
+ * is selected instead.
+ */
+function livePick(draft: GalleryDraft, images: CreatorImage[]) {
+  if (
+    typeof draft.pick === 'number' &&
+    !images.some((image) => image.id === draft.pick)
+  ) {
+    return draft.upload ? 'upload' : null
+  }
+  return draft.pick
+}
+
 /** The selected tile: the pick, else the server's current image if kept. */
 export function selectedTile(
   draft: GalleryDraft,
   images: CreatorImage[]
 ): number | 'upload' | null {
-  if (draft.pick !== null) return draft.pick
+  const pick = livePick(draft, images)
+  if (pick !== null) return pick
   return keptImages(draft, images).find((image) => image.isCurrent)?.id ?? null
 }
 
@@ -96,10 +112,10 @@ export function galleryPlan(
   images: CreatorImage[]
 ): { deletes: number[]; upload: File | null; current: number | null } | null {
   const currentId = images.find((image) => image.isCurrent)?.id ?? null
+  const pick = livePick(draft, images)
   const current =
-    typeof draft.pick === 'number' &&
-    (draft.upload !== null || draft.pick !== currentId)
-      ? draft.pick
+    typeof pick === 'number' && (draft.upload !== null || pick !== currentId)
+      ? pick
       : null
   const deletes = draft.deleted.filter((id) =>
     images.some((image) => image.id === id)

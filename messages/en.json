@@ -1024,7 +1024,8 @@
         "previewAlt": "Profile picture preview",
         "upload": "Upload photo"
       },
-      "remove": "Remove image",
+      "tile": "{alt} {index}",
+      "removeTile": "Remove image {index}",
       "pageName": {
         "label": "Page name"
       },
@@ -1071,7 +1072,7 @@
         "imageFailed": "The image was not saved. Try again.",
         "imageLimit": "This gallery already holds 5 images. Delete one before adding another.",
         "imageNotFound": "This image no longer exists. Choose another.",
-        "galleryFailed": "Your images could not be loaded. Try again.",
+        "galleryFailed": "Your images could not be loaded.",
         "failed": "Your changes were not saved. Try again."
       },
       "partlySaved": "Some of your changes were saved; check the rest."

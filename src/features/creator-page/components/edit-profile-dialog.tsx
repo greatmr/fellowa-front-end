@@ -97,6 +97,19 @@ const LINK_FIELDS_SHOWN = [
 /** Saved in the prototype's order: the cover, then the avatar. */
 const IMAGE_KINDS = ['cover', 'avatar'] as const satisfies CreatorImageKind[]
 
+/**
+ * Whether a failed upload may have been stored anyway: no answer (timeout,
+ * dropped connection), a server error, or an answer that could not be read.
+ */
+function uploadOutcomeUnknown(error: ApiError) {
+  return (
+    error.isNetworkError ||
+    error.status === undefined ||
+    error.status >= 500 ||
+    error.code === 'INVALID_IMAGE_RESPONSE'
+  )
+}
+
 /** The message key for a failed save, by the step that failed. */
 function errorKey(error: ApiError, step: SaveStep) {
   if (error.code === 'USER_ALIAS_REQUIRED') return 'noPage'
@@ -260,7 +273,18 @@ export function EditProfileDialog({
       }))
     }
     if (plan.upload) {
-      await uploadImage.mutateAsync({ kind, file: plan.upload })
+      try {
+        await uploadImage.mutateAsync({ kind, file: plan.upload })
+      } catch (error) {
+        // No answer, or one that could not be read: the file may be stored
+        // already. Drop it and re-read the gallery, so a retry cannot add a
+        // second copy; the creator sees whether it arrived.
+        if (!(error instanceof ApiError) || uploadOutcomeUnknown(error)) {
+          updateDraft(kind, (draft) => stageRemoval(draft, 'upload'))
+          void galleries[kind].refetch()
+        }
+        throw error
+      }
       onSaved()
       // Now the current image: nothing left to pick for it.
       updateDraft(kind, (draft) => ({

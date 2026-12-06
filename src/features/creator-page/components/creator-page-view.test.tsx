@@ -1653,7 +1653,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     const user = userEvent.setup()
     renderPage('owner', own)
     await user.click(page().getByRole('button', { name: 'Edit cover' }))
-    await coverSection().findAllByRole('button', { name: 'Cover preview' })
+    await coverSection().findAllByRole('button', { name: /^Cover preview \d$/ })
     return user
   }
 
@@ -1661,7 +1661,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     await openCover()
 
     const tiles = coverSection().getAllByRole('button', {
-      name: 'Cover preview',
+      name: /^Cover preview \d$/,
     })
     expect(tiles.map((tile) => tile.querySelector('img')?.src)).toEqual([
       'https://cdn.fellowa.test/cover/9.png',
@@ -1675,7 +1675,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     ])
     expect(
       await avatarSection().findByRole('button', {
-        name: 'Profile picture preview',
+        name: /^Profile picture preview \d$/,
         pressed: true,
       })
     ).toBeVisible()
@@ -1691,7 +1691,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     const user = await openCover()
 
     const tiles = coverSection().getAllByRole('button', {
-      name: 'Cover preview',
+      name: /^Cover preview \d$/,
     })
     await user.click(tiles[2]!)
     expect(tiles[2]).toHaveAttribute('aria-pressed', 'true')
@@ -1716,16 +1716,16 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     const user = await openCover()
 
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Remove image' })[1]!
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[1]!
     )
     // The current one went: nothing is selected, and nothing is sent yet.
     const tiles = coverSection().getAllByRole('button', {
-      name: 'Cover preview',
+      name: /^Cover preview \d$/,
     })
     expect(tiles).toHaveLength(2)
     expect(
       coverSection().queryByRole('button', {
-        name: 'Cover preview',
+        name: /^Cover preview \d$/,
         pressed: true,
       })
     ).toBeNull()
@@ -1755,7 +1755,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
       new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
     )
     const tiles = coverSection().getAllByRole('button', {
-      name: 'Cover preview',
+      name: /^Cover preview \d$/,
     })
     expect(tiles).toHaveLength(4)
     expect(tiles[0]).toHaveAttribute('aria-pressed', 'true')
@@ -1776,6 +1776,45 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     )
   })
 
+  it('names each tile and its remove control by place', async () => {
+    await openCover()
+
+    expect(
+      coverSection().getByRole('button', { name: 'Cover preview 2' })
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      coverSection().getByRole('button', { name: 'Remove image 3' })
+    ).toBeVisible()
+  })
+
+  it('drops a file whose upload got no answer and re-reads the gallery', async () => {
+    profileActions.uploadOwnImageAction.mockResolvedValue({
+      ok: false,
+      isNetworkError: true,
+    })
+    const user = await openCover()
+    const reads = profileActions.listOwnImagesAction.mock.calls.length
+
+    await user.upload(
+      document.querySelector<HTMLInputElement>(
+        '[role="dialog"] input[type="file"]'
+      )!,
+      new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'The image was not saved. Try again.'
+    )
+    // A retry cannot send the same file twice.
+    expect(
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })
+    ).toHaveLength(3)
+    expect(
+      profileActions.listOwnImagesAction.mock.calls.length
+    ).toBeGreaterThan(reads)
+  })
+
   it('offers no upload at 5 images until one is removed', async () => {
     profileActions.listOwnImagesAction.mockImplementation(
       async (_viewerId: number, kind: 'avatar' | 'cover') => ({
@@ -1793,7 +1832,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     })
     expect(upload).toHaveAttribute('aria-disabled', 'true')
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Remove image' })[4]!
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[4]!
     )
     expect(upload).toHaveAttribute('aria-disabled', 'false')
   })
@@ -1802,16 +1841,16 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     const user = await openCover()
 
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Cover preview' })[0]!
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })[0]!
     )
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Remove image' })[2]!
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[2]!
     )
     await user.click(dialog().getByRole('button', { name: 'Cancel' }))
     await user.click(page().getByRole('button', { name: 'Edit cover' }))
 
     const tiles = await coverSection().findAllByRole('button', {
-      name: 'Cover preview',
+      name: /^Cover preview \d$/,
     })
     expect(tiles).toHaveLength(3)
     expect(tiles[1]).toHaveAttribute('aria-pressed', 'true')
@@ -1832,10 +1871,10 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     const user = await openCover()
 
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Cover preview' })[2]!
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })[2]!
     )
     await user.click(
-      coverSection().getAllByRole('button', { name: 'Remove image' })[0]!
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[0]!
     )
     await user.click(dialog().getByRole('button', { name: 'Save changes' }))
 
@@ -1857,7 +1896,7 @@ describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part
     await user.click(page().getByRole('button', { name: 'Edit cover' }))
 
     expect(await coverSection().findByRole('alert')).toHaveTextContent(
-      'Your images could not be loaded. Try again.'
+      'Your images could not be loaded.'
     )
   })
 })

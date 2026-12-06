@@ -117,4 +117,17 @@ describe('image gallery draft (FE-PAGE-08 Part B)', () => {
       null
     )
   })
+
+  it('voids a pick of an image deleted elsewhere', () => {
+    const draft = stagePick(EMPTY_GALLERY_DRAFT, 9)
+
+    expect(selectedTile(draft, gallery)).toBe(2)
+    expect(galleryPlan(draft, gallery)).toBeNull()
+    expect(
+      selectedTile(
+        stagePick(stageUpload(EMPTY_GALLERY_DRAFT, upload), 9),
+        gallery
+      )
+    ).toBe('upload')
+  })
 })

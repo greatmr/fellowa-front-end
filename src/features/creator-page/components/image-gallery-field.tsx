@@ -104,11 +104,14 @@ export function ImageGalleryField({
         }
         aria-busy={loading}
       >
-        {tiles.map((tile) => (
+        {tiles.map((tile, index) => (
           <div key={tile.key} className="relative">
             <button
               type="button"
               aria-pressed={selected === tile.key}
+              // Each tile is named by its place in the row, so the tiles
+              // (and their remove controls) can be told apart.
+              aria-label={t('tile', { alt: imageAlt, index: index + 1 })}
               aria-describedby={headingId}
               onClick={() => onSelect(tile.key)}
               className={cn(
@@ -121,7 +124,7 @@ export function ImageGalleryField({
             >
               <Image
                 src={tile.url}
-                alt={imageAlt}
+                alt=""
                 width={shape === 'cover' ? 240 : 96}
                 height={shape === 'cover' ? 112 : 96}
                 unoptimized
@@ -131,9 +134,9 @@ export function ImageGalleryField({
             <button
               type="button"
               onClick={() => onRemove(tile.key)}
-              aria-label={t('remove')}
+              aria-label={t('removeTile', { index: index + 1 })}
               aria-describedby={headingId}
-              title={t('remove')}
+              title={t('removeTile', { index: index + 1 })}
               className="absolute end-1 top-1 flex size-5 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white transition-colors after:absolute after:-inset-0.5 hover:bg-destructive focus-visible:outline-2 focus-visible:outline-ring"
             >
               <XIcon aria-hidden className="size-3" />
