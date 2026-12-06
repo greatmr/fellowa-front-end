@@ -117,3 +117,21 @@ export function OwnGoalCard({
     </>
   )
 }
+
+/**
+ * The owner's goal as visitors see it, for the visitor preview on `/me`
+ * (FE-PAGE-06): the same cached goal as `OwnGoalCard`, so an edit made a
+ * moment ago shows, and only when it is visible to visitors. If nothing is
+ * cached yet (the server could not read it), the query still reads it once.
+ */
+export function OwnGoalAsVisitor({
+  viewerId,
+  initial,
+}: {
+  viewerId: number
+  initial: { goal: CreatorGoal | null } | null
+}) {
+  // Switching the preview fetches nothing: it shows what is cached.
+  const query = useOwnGoalQuery(viewerId, initial, false)
+  return query.data?.isVisible ? <GoalCard goal={query.data} /> : null
+}

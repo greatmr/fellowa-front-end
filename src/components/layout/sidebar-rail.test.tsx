@@ -1,12 +1,24 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it } from 'vitest'
+import type * as Navigation from 'next/navigation'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import en from '../../../messages/en.json'
 import fa from '../../../messages/fa.json'
 import { SidebarRail, SidebarRailToggle } from './sidebar-rail'
 import { NavGroup } from './nav-group'
+
+// The segment below the creator layout; the router tree is not mounted here.
+const router = vi.hoisted(() => ({ segment: null as string | null }))
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof Navigation>()),
+  useSelectedLayoutSegment: () => router.segment,
+}))
+
+beforeEach(() => {
+  router.segment = null
+})
 
 describe('SidebarRail', () => {
   it.each([
@@ -90,5 +102,59 @@ describe('SidebarRail', () => {
     expect(
       screen.queryByRole('button', { name: en.panel.collapseSidebar })
     ).not.toBeInTheDocument()
+  })
+
+  describe('route-aware collapse (FE-PAGE-06)', () => {
+    const rail = (collapsedOn?: readonly string[]) => (
+      <NextIntlClientProvider locale="en" messages={en}>
+        <SidebarRail collapsedOn={collapsedOn}>
+          <SidebarRailToggle />
+        </SidebarRail>
+      </NextIntlClientProvider>
+    )
+    const toggle = () =>
+      screen.getByRole('button', {
+        name: new RegExp(
+          `${en.panel.collapseSidebar}|${en.panel.expandSidebar}`
+        ),
+      })
+
+    it('opens collapsed on a listed segment and expanded elsewhere', () => {
+      router.segment = 'me'
+      const { unmount } = render(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+      unmount()
+
+      router.segment = '(signed-in)'
+      render(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('collapses on entering the segment, expands on leaving, and toggles between', async () => {
+      const user = userEvent.setup()
+      router.segment = '(signed-in)'
+      const { rerender } = render(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+
+      router.segment = 'me'
+      rerender(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+      await user.click(toggle())
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+
+      router.segment = '(signed-in)'
+      rerender(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('keeps the choice across other routes', async () => {
+      const user = userEvent.setup()
+      router.segment = '(signed-in)'
+      const { rerender } = render(rail(['me']))
+      await user.click(toggle())
+      router.segment = 'other'
+      rerender(rail(['me']))
+      expect(toggle()).toHaveAttribute('aria-expanded', 'false')
+    })
   })
 })

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { EditPostIcon, OpenPageIcon } from '@/components/icons/app-icons'
+import { EditPostIcon } from '@/components/icons/app-icons'
 import { Logo } from '@/components/layout/logo'
 import { SidebarRailToggle } from '@/components/layout/sidebar-rail'
 import { NavGroup } from '@/components/layout/nav-group'
@@ -30,7 +30,7 @@ export function AppSidebar({
   ownPageHref,
 }: {
   account?: ReactNode
-  /** The creator's public page (`/creators/:id`); its item is left out without it. */
+  /** The creator's own page (`/me`); its item is left out without it. */
   ownPageHref?: string
 }) {
   const t = useTranslations('panel')
@@ -62,11 +62,6 @@ export function AppSidebar({
                         href={href}
                         exact={item.exact}
                         icon={<NavIcon item={item} />}
-                        trailing={
-                          item.external ? (
-                            <OpenPageIcon className="size-3.5 text-ink-400 transition-colors group-hover:text-ink-700 dark:group-hover:text-white" />
-                          ) : undefined
-                        }
                       >
                         {t(`nav.${item.label}`)}
                       </NavLink>

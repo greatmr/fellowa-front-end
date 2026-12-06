@@ -16,8 +16,8 @@ const noopSubscribe = () => () => {}
  * browser's, so the active state is applied after hydration (Next 16 docs:
  * usePathname → "Avoid hydration mismatch with rewrites").
  *
- * `icon` and `trailing` are rendered elements (a component cannot cross the
- * server→client boundary); they react to the active state through
+ * `icon` is a rendered element (a component cannot cross the
+ * server→client boundary); it reacts to the active state through
  * `group-aria-[current=page]:`. The current item carries a bar on its start
  * edge (presentation Sidebar @ d843c3b), sitting on the rail's padding.
  */
@@ -25,13 +25,11 @@ export function NavLink({
   href,
   exact = false,
   icon,
-  trailing,
   children,
 }: {
   href: string
   exact?: boolean
   icon: ReactNode
-  trailing?: ReactNode
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -60,11 +58,6 @@ export function NavLink({
       <span className="max-w-48 flex-1 truncate transition-[max-width,opacity] duration-300 group-data-[collapsed=true]/sidebar:max-w-0 group-data-[collapsed=true]/sidebar:flex-none group-data-[collapsed=true]/sidebar:opacity-0 motion-reduce:transition-none">
         {children}
       </span>
-      {trailing ? (
-        <span className="shrink-0 group-data-[collapsed=true]/sidebar:hidden">
-          {trailing}
-        </span>
-      ) : null}
       {active ? (
         <span
           className="absolute -start-3 top-1/2 h-5 w-1 -translate-y-1/2 animate-in rounded-e-full bg-brand-600 duration-200 zoom-in-75 fade-in dark:bg-brand-400"

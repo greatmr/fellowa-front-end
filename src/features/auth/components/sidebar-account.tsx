@@ -4,9 +4,9 @@ import { AccountMenu } from '@/features/auth/components/account-menu'
 import { getSession } from '@/features/auth/server/session'
 
 /**
- * The signed-in account for the creator sidebar. The creator layout's
- * SessionGate has already required a session; without one this renders
- * nothing. Name: the account's own name, else `@alias`, else the email; the
+ * The signed-in account for the creator sidebar. The panel routes'
+ * SessionGate, or `/me`'s own check, requires a session; without one this
+ * renders nothing. Name: the account's own name, else `@alias`, else the email; the
  * subtitle is the first of `@alias` and email that differs from it (design).
  */
 export async function SidebarAccount({

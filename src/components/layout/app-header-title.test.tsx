@@ -40,6 +40,15 @@ describe('AppHeaderTitle', () => {
     expect(document.body.textContent).not.toMatch(/استودیو/)
   })
 
+  it('names the own page "Preview / My public page" on /me (FE-PAGE-06)', () => {
+    navigation.pathname = '/me'
+    renderWithIntl(<AppHeaderTitle />, { locale: 'en' })
+    expect(
+      screen.getByText(en.panel.pages.ownPage.category)
+    ).toBeInTheDocument()
+    expect(screen.getByText(en.panel.pages.ownPage.title)).toBeInTheDocument()
+  })
+
   it('falls back to the panel label on an unknown route', () => {
     navigation.pathname = '/dashboard/unknown'
     renderWithIntl(<AppHeaderTitle />, { locale: 'en' })

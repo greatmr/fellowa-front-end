@@ -24,13 +24,16 @@ export const goalKeys = {
  */
 export function useOwnGoalQuery(
   viewerId: number,
-  initial: { goal: CreatorGoal | null } | null
+  initial: { goal: CreatorGoal | null } | null,
+  /** `false` for a view that only mirrors the cached goal (no refetch on mount). */
+  refetchOnMount = true
 ) {
   return useQuery<CreatorGoal | null, ApiError>({
     queryKey: goalKeys.own(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await getOwnGoalAction(viewerId)),
     ...(initial === null ? {} : { initialData: initial.goal }),
+    refetchOnMount,
   })
 }
 

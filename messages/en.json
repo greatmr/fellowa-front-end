@@ -704,6 +704,10 @@
       "notifications": {
         "title": "Notifications",
         "category": "Connect"
+      },
+      "ownPage": {
+        "title": "My public page",
+        "category": "Preview"
       }
     },
     "placeholder": {
@@ -887,7 +891,11 @@
       "membersBadge": "Members only",
       "gateTitle": "This post is for the creator's members",
       "seeTiers": "See the tiers",
-      "openPost": "Open the post"
+      "openPost": "Open the post",
+      "searchLabel": "Search posts",
+      "searchPlaceholder": "Search posts…",
+      "clearSearch": "Clear search",
+      "emptySearch": "No loaded post matches this filter or search."
     },
     "tiersHeading": "Monthly membership tiers",
     "tiersIntro": "Joining any tier gives you its benefits and directly supports {name} in making more.",
@@ -976,6 +984,17 @@
     "ownPage": {
       "title": "My page",
       "noPageBody": "Your page starts with its address. Once you choose one, the preview of your page appears here."
+    },
+    "bioMore": "Read more",
+    "bioLess": "Show less",
+    "contactLinks": "Contact links",
+    "ownerNoLinks": "You haven't added your social links yet. Add them from Edit page.",
+    "ownerEmptyAbout": "Your page has no introduction yet",
+    "ownerEmptyAboutBody": "Tell visitors who you are and what you make here, and add your social links. You can do both from Edit page.",
+    "preview": {
+      "asVisitor": "Visitor view",
+      "backToOwner": "Back to owner view",
+      "visitorNotice": "You're seeing your page as visitors and supporters see it."
     }
   },
   "settings": {

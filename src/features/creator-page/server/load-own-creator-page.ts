@@ -10,6 +10,7 @@ import {
 } from '@/features/creator-page/api/creator-page-api'
 import { InvalidCreatorPageResponseError } from '@/features/creator-page/schemas/creator-page'
 import {
+  pageAddress,
   pageLink,
   type CreatorPageData,
 } from '@/features/creator-page/server/load-creator-page'
@@ -71,6 +72,7 @@ export async function loadOwnCreatorPage(): Promise<OwnCreatorPageResult> {
           categories.find((c) => c.id === own.profile.categoryId)?.title ??
           null,
         pageUrl: pageLink(own.profile.alias),
+        pageAddress: pageAddress(own.profile.alias),
         viewer: 'owner',
         ownPage: { isPublished: own.isPublished },
       },

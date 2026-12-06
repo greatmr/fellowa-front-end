@@ -96,6 +96,7 @@ const postPage = (
 ): CreatorPostPage => parseCreatorPostPage(ok(rawPostPage(items, page)), 4)
 
 const PAGE_URL = 'https://fellowa.test/dana'
+const PAGE_ADDRESS = 'fellowa.test/dana'
 
 type Overrides = {
   profile?: Partial<CreatorProfile>
@@ -104,6 +105,7 @@ type Overrides = {
   collections?: CreatorCollection[] | null
   categoryTitle?: string | null
   pageUrl?: string | null
+  pageAddress?: string | null
   goal?: CreatorGoal | null
   ownGoal?: { goal: CreatorGoal | null } | null
   initialTab?: 'posts' | 'collections' | 'tiers' | 'about'
@@ -128,6 +130,11 @@ function view(viewer: CreatorPageViewer, overrides: Overrides = {}) {
       ownGoal={overrides.ownGoal}
       viewer={viewer}
       pageUrl={overrides.pageUrl === undefined ? PAGE_URL : overrides.pageUrl}
+      pageAddress={
+        overrides.pageAddress === undefined
+          ? PAGE_ADDRESS
+          : overrides.pageAddress
+      }
       initialTab={overrides.initialTab}
       ownPage={overrides.ownPage}
     />
@@ -1085,6 +1092,155 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       await screen.findByRole('link', { name: 'Members video' })
       expect(actions.listOwnPagePostsAction).toHaveBeenCalled()
       expect(actions.listCreatorPostsAction).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('own page tools (FE-PAGE-06)', () => {
+    const published = { ownPage: { isPublished: true } }
+
+    it('shows the username link under the name, and the links line opens About', async () => {
+      const user = userEvent.setup()
+      renderPage('anonymous')
+
+      expect(page().getByText('fellowa.test/dana')).toBeVisible()
+      await user.click(page().getByRole('button', { name: 'Contact links' }))
+      expect(page().getByRole('tab', { name: /About/ })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    })
+
+    it('leaves the links line out without links, and the address without a username', () => {
+      renderPage('anonymous', { profile: { links: [] }, pageAddress: null })
+
+      expect(page().queryByRole('button', { name: 'Contact links' })).toBeNull()
+      expect(page().queryByText('fellowa.test/dana')).toBeNull()
+    })
+
+    it('cuts a long bio with read more and show less', async () => {
+      const user = userEvent.setup()
+      const bio = `${'a'.repeat(130)}TAIL`
+      renderPage('anonymous', { profile: { bio } })
+
+      expect(page().queryByText(/TAIL/)).toBeNull()
+      await user.click(page().getByRole('button', { name: 'Read more' }))
+      expect(page().getByText(/TAIL/)).toBeVisible()
+      await user.click(page().getByRole('button', { name: 'Show less' }))
+      expect(page().queryByText(/TAIL/)).toBeNull()
+    })
+
+    it('shows a short bio whole, without read more', () => {
+      renderPage('anonymous')
+
+      expect(page().getByText('Painter of small things')).toBeVisible()
+      expect(page().queryByRole('button', { name: 'Read more' })).toBeNull()
+    })
+
+    it('searches the loaded posts with the filter, and resets both', async () => {
+      const user = userEvent.setup()
+      renderPage('anonymous', {
+        posts: postPage([rawFull(), rawPartial(), rawTeaser()]),
+      })
+
+      const search = screen.getByRole('searchbox', { name: 'Search posts' })
+      await user.type(search, 'members')
+      expect(screen.getByText('Showing 1 of 3 loaded posts')).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Members video' })).toBeVisible()
+      expect(screen.queryByRole('link', { name: 'Hello world' })).toBeNull()
+
+      // Matches the text the card shows, not only the title.
+      await user.clear(search)
+      await user.type(search, 'freebody')
+      expect(screen.getByRole('link', { name: 'Hello world' })).toBeVisible()
+
+      await user.click(screen.getByRole('button', { name: 'Members only' }))
+      expect(
+        screen.getByText('No loaded post matches this filter or search.')
+      ).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'Show all posts' }))
+      expect(search).toHaveValue('')
+      expect(screen.getByText('Showing 3 of 3 loaded posts')).toBeVisible()
+    })
+
+    it('offers the owner «new post» in the published bar', () => {
+      renderPage('owner', published)
+
+      expect(
+        page().getByRole('link', { name: 'New post' }).getAttribute('href')
+      ).toMatch(/\/posts\/new$/)
+    })
+
+    it('switches the owner to the visitor view and back, display only', async () => {
+      const user = userEvent.setup()
+      renderPage('owner', { ...published, initialTab: 'tiers' })
+
+      expect(screen.queryByText('Join this tier')).toBeNull()
+      await user.click(page().getByRole('button', { name: 'Visitor view' }))
+
+      expect(
+        page().getByText(/as visitors and supporters see it/)
+      ).toBeVisible()
+      // The visitor's controls, but no self-follow and no working join.
+      expect(page().getByRole('button', { name: 'Follow' })).toBeDisabled()
+      expect(
+        page().getByRole('button', { name: 'Support / Join' })
+      ).toBeVisible()
+      for (const join of page().getAllByRole('button', {
+        name: 'Join this tier',
+      })) {
+        expect(join).toBeDisabled()
+      }
+      expect(page().getByRole('button', { name: /Pay/ })).toBeDisabled()
+      expect(page().queryByRole('button', { name: /Create a goal/ })).toBeNull()
+
+      await user.click(
+        page().getByRole('button', { name: 'Back to owner view' })
+      )
+      expect(page().getByText(/live preview of your public page/)).toBeVisible()
+      expect(page().queryByRole('button', { name: 'Follow' })).toBeNull()
+    })
+
+    it('prompts the owner to write an introduction when About is empty', () => {
+      renderPage('owner', {
+        ...published,
+        initialTab: 'about',
+        profile: { bio: null, links: [] },
+      })
+
+      expect(
+        page().getByText('Your page has no introduction yet')
+      ).toBeVisible()
+      expect(
+        within(page().getByRole('tabpanel'))
+          .getByRole('link', { name: 'Edit page' })
+          .getAttribute('href')
+      ).toMatch(/\/settings$/)
+      expect(page().queryByText('Nothing here yet.')).toBeNull()
+    })
+
+    it('tells the owner where to add links when only the bio is set', () => {
+      renderPage('owner', {
+        ...published,
+        initialTab: 'about',
+        profile: { links: [] },
+      })
+
+      expect(
+        page().getByText(/haven't added your social links yet/)
+      ).toBeVisible()
+    })
+
+    it('renders the owner tools in Persian with every key present', async () => {
+      const user = userEvent.setup()
+      renderPage('owner', published, 'fa')
+
+      await user.click(page().getByRole('button', { name: 'نمای بازدیدکننده' }))
+      expect(
+        page().getByRole('button', { name: 'بازگشت به نمای مالک' })
+      ).toBeVisible()
+      expect(
+        screen.getByRole('searchbox', { name: 'جستجو در پست‌ها' })
+      ).toBeVisible()
     })
   })
 })

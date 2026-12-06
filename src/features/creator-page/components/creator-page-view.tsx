@@ -6,6 +6,7 @@ import {
   GemIcon,
   HeartIcon,
   InfoIcon,
+  PencilLineIcon,
   SparklesIcon,
 } from 'lucide-react'
 import Image from 'next/image'
@@ -14,6 +15,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
+import { EditPostIcon } from '@/components/icons/app-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,9 +31,18 @@ import {
   MiniTabs,
   OpenTabButton,
 } from '@/features/creator-page/components/creator-tabs'
+import { ExpandableBio } from '@/features/creator-page/components/expandable-bio'
 import { FollowButton } from '@/features/creator-page/components/follow-button'
 import { GoalCard } from '@/features/creator-page/components/goal-card'
-import { OwnGoalCard } from '@/features/creator-page/components/own-goal-card'
+import {
+  ByPerspective,
+  OwnerPreviewProvider,
+  OwnerPreviewToggle,
+} from '@/features/creator-page/components/owner-preview'
+import {
+  OwnGoalAsVisitor,
+  OwnGoalCard,
+} from '@/features/creator-page/components/own-goal-card'
 import { SupportCard } from '@/features/creator-page/components/support-card'
 import type {
   CreatorPageData,
@@ -67,10 +78,13 @@ const HERO_ID = 'creator-page-hero'
  * FE-PAGE-05) above the one-time support card (FQ-39, FE-PAGE-04): visitors
  * see a visible goal read-only and the support card; the owner on `/me`
  * sees their own goal, hidden or not, editable, and never the support card.
+ * On `/me` the owner can switch to the visitor's rendering (FE-PAGE-06,
+ * `ByPerspective`: a display switch over what is already on the page), and
+ * `inShell` keeps the sticky header inside the studio shell's content column.
  * Not ported: crypto
  * (FQ-3), member counts (none is public), "most popular" and
  * trial (FQ-12/11), single-post purchase, the avatar shuffle, likes and
- * comments, and the bio's "read more" (the whole bio is shown).
+ * comments, and the edit-profile modal (FE-PAGE-07).
  */
 export function CreatorPageView({
   profile,
@@ -82,9 +96,15 @@ export function CreatorPageView({
   ownGoal,
   viewer,
   pageUrl,
+  pageAddress,
   ownPage,
   initialTab = 'posts',
-}: CreatorPageData & { initialTab?: CreatorPageTab }) {
+  inShell = false,
+}: CreatorPageData & {
+  initialTab?: CreatorPageTab
+  /** Rendered inside the studio shell (`/me`), not the public frame. */
+  inShell?: boolean
+}) {
   const t = useTranslations('creatorPage')
   const format = useFormatter()
   const title = publicPageTitle(profile)
@@ -105,10 +125,15 @@ export function CreatorPageView({
   const unpublished = ownPage?.isPublished === false
   const postLink = unpublished ? 'editor' : 'reader'
   // FQ-39: visitors only — never on `/me`, never for the page's owner.
-  const showSupport = viewer !== 'owner'
+  const isOwner = viewer === 'owner'
+  const showSupport = !isOwner
   // The owner's editable goal lives on `/me` only.
-  const showOwnGoal = viewer === 'owner' && ownPage !== undefined
+  const showOwnGoal = isOwner && ownPage !== undefined
   const sideColumn = showSupport || showOwnGoal
+  // What a visitor's version of an owner-only spot shows while the owner
+  // previews the page (FE-PAGE-06): visitors' controls, display only.
+  const ownerOr = (owner: React.ReactNode, visitor: React.ReactNode) =>
+    isOwner ? <ByPerspective owner={owner} visitor={visitor} /> : visitor
 
   const tabLabels: Record<CreatorPageTab, string> = {
     posts:
@@ -135,10 +160,11 @@ export function CreatorPageView({
     about: t('tabs.about'),
   }
 
-  return (
+  const page = (
     <CreatorTabsProvider initialTab={startTab}>
       <CreatorStickyHeader
         watchId={HERO_ID}
+        placement={inShell ? 'content' : 'viewport'}
         identity={
           <div className="flex min-w-0 items-center gap-3">
             <CreatorAvatar
@@ -183,18 +209,27 @@ export function CreatorPageView({
                 size="icon-sm"
               />
             )}
-            <CreatorActions
-              creatorId={profile.id}
-              viewer={viewer}
-              following={following}
-              compact
-            />
+            {ownerOr(
+              <CreatorActions
+                creatorId={profile.id}
+                viewer={viewer}
+                following={following}
+                compact
+              />,
+              <CreatorActions
+                creatorId={profile.id}
+                viewer={viewer}
+                following={following}
+                compact
+                preview={isOwner}
+              />
+            )}
           </>
         }
       />
 
       <article>
-        {viewer !== 'owner' ? null : unpublished ? (
+        {!isOwner ? null : unpublished ? (
           <UnpublishedOwnerBar
             creatorId={profile.id}
             hasNoTier={tiers !== null && tiers.length === 0}
@@ -226,20 +261,25 @@ export function CreatorPageView({
                 className="mx-auto size-28 bg-card shadow-md ring-4 ring-background sm:mx-0 sm:size-32"
                 fallbackClassName="text-headline font-bold"
               />
-              {/* The owner's copy and edit are in the preview bar above. */}
-              {viewer === 'owner' ? null : (
+              {/* The owner's copy and edit are in the preview bar above;
+                  previewing, the visitor's buttons show, display only. */}
+              {ownerOr(
+                null,
                 <div className="flex flex-wrap items-center justify-center gap-2 pb-1 sm:justify-end">
-                  <CopyLinkButton
-                    url={pageUrl}
-                    label={t('share')}
-                    variant="ghost"
-                    size="sm"
-                    className="border"
-                  />
+                  {unpublished ? null : (
+                    <CopyLinkButton
+                      url={pageUrl}
+                      label={t('share')}
+                      variant="ghost"
+                      size="sm"
+                      className="border"
+                    />
+                  )}
                   <CreatorActions
                     creatorId={profile.id}
                     viewer={viewer}
                     following={following}
+                    preview={isOwner}
                   />
                 </div>
               )}
@@ -260,11 +300,30 @@ export function CreatorPageView({
                 </p>
               ) : null}
               {profile.bio ? (
-                <p
-                  dir="auto"
-                  className="mx-auto mt-3 max-w-2xl text-body leading-relaxed whitespace-pre-line text-foreground sm:mx-0"
-                >
-                  {profile.bio}
+                <ExpandableBio
+                  bio={profile.bio}
+                  className="mx-auto mt-3 max-w-2xl text-body leading-relaxed text-foreground sm:mx-0"
+                />
+              ) : null}
+              {pageAddress || profile.links.length > 0 ? (
+                <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-label text-muted-foreground sm:justify-start">
+                  {pageAddress ? (
+                    <bdi dir="ltr" className="font-medium">
+                      {pageAddress}
+                    </bdi>
+                  ) : null}
+                  {pageAddress && profile.links.length > 0 ? (
+                    <span aria-hidden>·</span>
+                  ) : null}
+                  {profile.links.length > 0 ? (
+                    <OpenTabButton
+                      tab="about"
+                      variant="link"
+                      className="h-auto p-0 text-label font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      {t('contactLinks')}
+                    </OpenTabButton>
+                  ) : null}
                 </p>
               ) : null}
             </div>
@@ -378,7 +437,8 @@ export function CreatorPageView({
                 <EmptyState icon={<GemIcon />} title={t('emptyTiers')} />
               ) : (
                 <>
-                  {viewer === 'owner' ? null : (
+                  {ownerOr(
+                    null,
                     <p
                       id="creator-join-soon"
                       className="text-label text-muted-foreground"
@@ -395,7 +455,10 @@ export function CreatorPageView({
                   >
                     {tiers.map((tier) => (
                       <li key={tier.id} className="flex">
-                        <TierCard tier={tier} viewer={viewer} />
+                        <TierCard
+                          tier={tier}
+                          join={ownerOr(null, <JoinTierButton />)}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -442,10 +505,33 @@ export function CreatorPageView({
                         ))}
                       </ul>
                     </div>
-                  ) : null}
+                  ) : (
+                    // No links yet: the owner is told where to add them.
+                    ownerOr(
+                      <p className="mt-6 border-t pt-6 text-label text-muted-foreground">
+                        {t('ownerNoLinks')}
+                      </p>,
+                      null
+                    )
+                  )}
                 </Card>
               ) : (
-                <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
+                ownerOr(
+                  <EmptyState
+                    icon={<InfoIcon />}
+                    title={t('ownerEmptyAbout')}
+                    description={t('ownerEmptyAboutBody')}
+                    action={
+                      <Button asChild size="sm">
+                        <Link href="/settings">
+                          <PencilLineIcon aria-hidden />
+                          {t('editPage')}
+                        </Link>
+                      </Button>
+                    }
+                  />,
+                  <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
+                )
               )}
             </TabsContent>
           </CreatorTabs>
@@ -455,17 +541,33 @@ export function CreatorPageView({
               className="order-first grid gap-5 lg:order-none"
             >
               {showOwnGoal ? (
-                <OwnGoalCard viewerId={profile.id} initial={ownGoal ?? null} />
-              ) : goal ? (
-                <GoalCard goal={goal} />
-              ) : null}
-              {showSupport ? <SupportCard name={name} /> : null}
+                ownerOr(
+                  <OwnGoalCard
+                    viewerId={profile.id}
+                    initial={ownGoal ?? null}
+                  />,
+                  <>
+                    <OwnGoalAsVisitor
+                      viewerId={profile.id}
+                      initial={ownGoal ?? null}
+                    />
+                    <SupportCard name={name} />
+                  </>
+                )
+              ) : (
+                <>
+                  {goal ? <GoalCard goal={goal} /> : null}
+                  {showSupport ? <SupportCard name={name} /> : null}
+                </>
+              )}
             </aside>
           ) : null}
         </div>
       </article>
     </CreatorTabsProvider>
   )
+
+  return isOwner ? <OwnerPreviewProvider>{page}</OwnerPreviewProvider> : page
 }
 
 function CreatorAvatar({
@@ -522,13 +624,21 @@ function UnderlineTab({
   )
 }
 
+/** The bar's notice, which says when the owner is previewing as a visitor. */
+function OwnerNotice({ owner }: { owner: string }) {
+  const t = useTranslations('creatorPage.preview')
+  return <ByPerspective owner={owner} visitor={t('visitorNotice')} />
+}
+
 /**
- * The owner's preview bar (presentation :537-573): this is how supporters
- * see the page, with copy link and edit page (→ `/settings`, where the page
- * name is edited). Display only; no avatar shuffle.
+ * The owner's preview bar (presentation :537-573; FE-PAGE-06 @ af4966f
+ * :693-773): this is how supporters see the page, with the visitor-view
+ * switch, copy link, edit page (→ `/settings`, where the page is edited
+ * until FE-PAGE-07) and «create post» (→ the composer). No avatar shuffle.
  */
 function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
   const t = useTranslations('creatorPage')
+  const tPanel = useTranslations('panel')
 
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-200/70 bg-brand-50 px-5 py-3 dark:border-brand-500/20 dark:bg-brand-500/10">
@@ -538,10 +648,11 @@ function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
           className="size-2.5 shrink-0 rounded-full bg-brand-500 motion-safe:animate-pulse"
         />
         <p className="text-label font-medium text-brand-900 dark:text-brand-200">
-          {t('ownerNotice')}
+          <OwnerNotice owner={t('ownerNotice')} />
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <OwnerPreviewToggle />
         <CopyLinkButton
           url={pageUrl}
           label={t('copyPageLink')}
@@ -549,8 +660,14 @@ function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
           size="sm"
           className="bg-card shadow-xs"
         />
-        <Button asChild size="sm">
+        <Button asChild size="sm" variant="outline" className="bg-card">
           <Link href="/settings">{t('editPage')}</Link>
+        </Button>
+        <Button asChild size="sm">
+          <Link href="/posts/new">
+            <EditPostIcon aria-hidden className="size-3.5" />
+            {tPanel('newPost')}
+          </Link>
         </Button>
       </div>
     </div>
@@ -585,10 +702,11 @@ function UnpublishedOwnerBar({
           className="size-2.5 shrink-0 rounded-full bg-warning"
         />
         <p className="text-label font-medium text-foreground">
-          {t('unpublishedNotice')}
+          <OwnerNotice owner={t('unpublishedNotice')} />
         </p>
       </div>
       <div className="flex flex-wrap items-start gap-2">
+        <OwnerPreviewToggle />
         <Button asChild size="sm" variant="outline" className="bg-card">
           <Link href="/settings">{t('editPage')}</Link>
         </Button>
@@ -615,22 +733,25 @@ function signInHref(creatorId: number) {
  * and comes back. Signed in → a working Follow (FE-PAGE-02). Support / Join
  * opens the Tiers tab for every visitor, where joining waits for checkout
  * (FE-PAY-01). `compact` is the sticky header's version: Follow only from
- * `sm` up.
+ * `sm` up. `preview`: the owner previewing as a visitor (FE-PAGE-06) sees
+ * Follow disabled, since the backend refuses following oneself.
  */
 function CreatorActions({
   creatorId,
   viewer,
   following,
   compact = false,
+  preview = false,
 }: {
   creatorId: number
   viewer: CreatorPageViewer
   following: boolean
   compact?: boolean
+  preview?: boolean
 }) {
   const t = useTranslations('creatorPage')
 
-  if (viewer === 'owner') {
+  if (viewer === 'owner' && !preview) {
     return (
       <Button asChild size="sm">
         <Link href="/settings">{t('editPage')}</Link>
@@ -640,7 +761,11 @@ function CreatorActions({
   return (
     <>
       <div className={compact ? 'hidden sm:block' : undefined}>
-        {viewer === 'anonymous' ? (
+        {preview ? (
+          <Button variant="outline" size="sm" disabled>
+            {t('follow')}
+          </Button>
+        ) : viewer === 'anonymous' ? (
           <Button asChild variant="outline" size="sm">
             <Link href={signInHref(creatorId)}>{t('follow')}</Link>
           </Button>
@@ -657,16 +782,33 @@ function CreatorActions({
 }
 
 /**
- * One tier (presentation :1050-1106) without badge, trial or supporters.
  * Join stays disabled for every visitor until checkout exists (FE-PAY-01,
  * FQ-32 item 6).
  */
+function JoinTierButton() {
+  const t = useTranslations('creatorPage')
+  return (
+    <Button
+      variant="outline"
+      className="mt-4 w-full"
+      disabled
+      aria-describedby="creator-join-soon"
+    >
+      {t('joinTier')}
+    </Button>
+  )
+}
+
+/**
+ * One tier (presentation :1050-1106) without badge, trial or supporters.
+ * `join` is the visitor's join button; nothing for the owner.
+ */
 function TierCard({
   tier,
-  viewer,
+  join,
 }: {
   tier: CreatorTier
-  viewer: CreatorPageViewer
+  join: React.ReactNode
 }) {
   const t = useTranslations('creatorPage')
 
@@ -723,16 +865,7 @@ function TierCard({
         ) : (
           <div className="flex-1" />
         )}
-        {viewer === 'owner' ? null : (
-          <Button
-            variant="outline"
-            className="mt-4 w-full"
-            disabled
-            aria-describedby="creator-join-soon"
-          >
-            {t('joinTier')}
-          </Button>
-        )}
+        {join}
       </div>
     </Card>
   )

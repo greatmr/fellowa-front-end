@@ -8,6 +8,7 @@ import { SkipLink } from '@/components/layout/skip-link'
 import { SidebarRail } from '@/components/layout/sidebar-rail'
 import { AppHeaderTitle } from '@/components/layout/app-header-title'
 import { AppMobileNav } from '@/components/layout/app-mobile-nav'
+import { collapsedRailSegments } from '@/components/layout/app-nav'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { Link } from '@/i18n/navigation'
 
@@ -25,7 +26,7 @@ export function AppLayout({
 }: {
   children: ReactNode
   account?: ReactNode
-  /** The creator's public page (`/creators/:id`), for "View my page". */
+  /** The creator's own page (`/me`), for "View my page". */
   ownPageHref?: string
 }) {
   const t = useTranslations('panel')
@@ -33,7 +34,7 @@ export function AppLayout({
   return (
     <div className="flex min-h-full flex-1">
       <SkipLink />
-      <SidebarRail>
+      <SidebarRail collapsedOn={collapsedRailSegments}>
         <AppSidebar account={account} ownPageHref={ownPageHref} />
       </SidebarRail>
       <div className="flex min-w-0 flex-1 flex-col">
