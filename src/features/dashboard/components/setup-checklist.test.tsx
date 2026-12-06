@@ -72,7 +72,7 @@ function renderChecklist(
   return renderWithIntl(
     <QueryClientProvider client={client}>
       <PublishPageProvider viewerId={42}>
-        <DashboardGoalProvider viewerId={42} initial={{ goal }}>
+        <DashboardGoalProvider viewerId={42} hasPage initial={{ goal }}>
           <SetupChecklist facts={facts} link={withLink ? link : null} />
         </DashboardGoalProvider>
       </PublishPageProvider>

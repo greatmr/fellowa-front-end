@@ -16,5 +16,3 @@ export const GOAL_IDEAS = [
   emoji: string
   image: GoalImagePreset
 }[]
-
-export type GoalIdeaId = (typeof GOAL_IDEAS)[number]['id']

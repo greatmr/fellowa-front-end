@@ -3,7 +3,7 @@
 import { ArrowUpRightIcon, SparklesIcon, TargetIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
@@ -35,7 +35,8 @@ export function GoalManagementCard() {
   const t = useTranslations('panel.dashboard.goal')
   const tCommon = useTranslations('common')
   const format = useFormatter()
-  const { query, visibleGoal, openGoalDialog } = useDashboardGoal()
+  const { query, visibleGoal, ready, openGoalDialog } = useDashboardGoal()
+  const titleId = useId()
   const percent = visibleGoal ? goalProgressPercent(visibleGoal) : 0
   const percentText = format.number(percent / 100, { style: 'percent' })
 
@@ -67,8 +68,9 @@ export function GoalManagementCard() {
 
   return (
     <Card
+      role="region"
       className="gap-0 rounded-2xl p-6"
-      aria-labelledby="dashboard-goal-title"
+      aria-labelledby={titleId}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <div className="flex items-center gap-3">
@@ -81,7 +83,7 @@ export function GoalManagementCard() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3
-                id="dashboard-goal-title"
+                id={titleId}
                 className="text-body-lg font-semibold text-foreground"
               >
                 {t('title')}
@@ -111,7 +113,7 @@ export function GoalManagementCard() {
           size="sm"
           variant="dark"
           className={DARK_ACTION}
-          disabled={!query.isSuccess}
+          disabled={!ready}
           onClick={() => openGoalDialog()}
         >
           <SparklesIcon aria-hidden className="size-3.5" />
@@ -145,7 +147,7 @@ function ActiveGoal({
             {/* The bucket host is not in `images.remotePatterns`; served as is. */}
             <Image
               src={imageUrl}
-              alt={goal.title}
+              alt=""
               fill
               unoptimized
               referrerPolicy="no-referrer"
@@ -231,7 +233,8 @@ function ActiveGoal({
 /** No goal shown to visitors: illustration, copy, ideas and the action. */
 function EmptyGoal() {
   const t = useTranslations('panel.dashboard.goal')
-  const { openGoalDialog } = useDashboardGoal()
+  const { ready, openGoalDialog } = useDashboardGoal()
+  const ideasId = useId()
 
   return (
     <div className="relative mt-5 overflow-hidden rounded-2xl border border-ink-900/10 from-brand-50/50 via-card to-violet-50/30 p-6 shadow-xs sm:p-7 ltr:bg-linear-to-bl rtl:bg-linear-to-br dark:border-white/10 dark:from-brand-900/20 dark:to-violet-900/20">
@@ -265,14 +268,14 @@ function EmptyGoal() {
 
           <div className="mt-4 pt-1">
             <span
-              id="dashboard-goal-ideas"
+              id={ideasId}
               className="mb-2 block text-caption font-medium text-muted-foreground"
             >
               {t('empty.ideasLabel')}
             </span>
             <div
               role="group"
-              aria-labelledby="dashboard-goal-ideas"
+              aria-labelledby={ideasId}
               className="flex flex-wrap items-center justify-center gap-2 lg:justify-start"
             >
               {GOAL_IDEAS.map((idea) => {
@@ -281,6 +284,7 @@ function EmptyGoal() {
                   <button
                     key={idea.id}
                     type="button"
+                    disabled={!ready}
                     onClick={() =>
                       openGoalDialog({
                         title,
@@ -288,7 +292,7 @@ function EmptyGoal() {
                         image: idea.image,
                       })
                     }
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink-900/10 bg-card px-3 py-1 text-label text-ink-700 shadow-2xs transition-all outline-none hover:scale-102 hover:border-brand-500 hover:bg-brand-50/50 hover:text-brand-600 focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:hover:scale-100 dark:border-white/10 dark:bg-ink-800 dark:text-ink-200 dark:hover:border-brand-400 dark:hover:text-brand-300"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink-900/10 bg-card px-3 py-1 text-label text-ink-700 shadow-2xs transition-all outline-none hover:scale-102 hover:border-brand-500 hover:bg-brand-50/50 hover:text-brand-600 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 motion-reduce:hover:scale-100 dark:border-white/10 dark:bg-ink-800 dark:text-ink-200 dark:hover:border-brand-400 dark:hover:text-brand-300"
                   >
                     <span aria-hidden>{idea.emoji}</span>
                     <span>{title}</span>
@@ -302,6 +306,7 @@ function EmptyGoal() {
             <Button
               variant="dark"
               className={`${DARK_ACTION} px-5`}
+              disabled={!ready}
               onClick={() => openGoalDialog()}
             >
               <SparklesIcon aria-hidden className="size-4" />

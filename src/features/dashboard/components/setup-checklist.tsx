@@ -81,7 +81,7 @@ export function SetupChecklist({
   const t = useTranslations('panel.dashboard')
   const format = useFormatter()
   const { publish, pending } = usePublishPage()
-  const { visibleGoal, openGoalDialog } = useDashboardGoal()
+  const { visibleGoal, ready: goalReady, openGoalDialog } = useDashboardGoal()
   const [collapsed, setCollapsed] = useState(false)
   const listId = useId()
   const publishReasonId = useId()
@@ -103,6 +103,7 @@ export function SetupChecklist({
 
   return (
     <Card
+      role="region"
       className="gap-0 rounded-2xl p-6"
       aria-labelledby="setup-checklist-title"
     >
@@ -211,6 +212,7 @@ export function SetupChecklist({
                 <button
                   type="button"
                   className={ROW_CLASS}
+                  disabled={!goalReady}
                   onClick={() => openGoalDialog()}
                 >
                   {body}

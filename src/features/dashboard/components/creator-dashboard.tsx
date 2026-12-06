@@ -48,7 +48,11 @@ export function CreatorDashboard({
 
   return (
     <PublishPageProvider viewerId={viewerId}>
-      <DashboardGoalProvider viewerId={viewerId} initial={ownGoal}>
+      <DashboardGoalProvider
+        viewerId={viewerId}
+        hasPage={facts.username !== null}
+        initial={ownGoal}
+      >
         {/* The prototype's main has 8px above a view; the shell's has more. */}
         <div className="-mt-4 lg:-mt-6">
           <PublishBanner facts={facts} />

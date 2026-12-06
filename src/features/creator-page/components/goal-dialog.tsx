@@ -128,8 +128,8 @@ function imageErrorKey(error: unknown) {
  *
  * `idea` is the dashboard's goal idea (presentation `DashboardView` :694-737,
  * `GoalModal` `initialPreset` :82-89 @ af4966f): the form starts as a new
- * goal with the idea's title, description and preset image staged, and
- * saving writes the whole goal even when nothing was typed.
+ * goal with the idea's title, description and preset image staged; open it
+ * with `goal` `null`, so saving writes the whole goal.
  */
 export function GoalDialog({
   viewerId,
@@ -236,9 +236,8 @@ export function GoalDialog({
     let goalSaved = false
     try {
       // The image needs a saved goal; an edit that only changes the image
-      // leaves the goal as it is. An idea replaces the goal's text, so it
-      // is always written.
-      if (goal === null || idea !== null || isDirty || image.kind === 'keep') {
+      // leaves the goal as it is.
+      if (goal === null || isDirty || image.kind === 'keep') {
         await save.mutateAsync(goalPayloadFromForm(values))
         goalSaved = true
       }

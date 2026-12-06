@@ -41,7 +41,7 @@ function renderCard(
   })
   return renderWithIntl(
     <QueryClientProvider client={client}>
-      <DashboardGoalProvider viewerId={42} initial={initial}>
+      <DashboardGoalProvider viewerId={42} hasPage initial={initial}>
         <GoalManagementCard />
       </DashboardGoalProvider>
     </QueryClientProvider>,
@@ -136,6 +136,32 @@ describe('GoalManagementCard (FE-STUDIO-05; DashboardView :518-767)', () => {
       await screen.findByText('The goal could not be loaded.')
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+  })
+
+  it('holds every goal action back before the page has a username, without reading the goal', () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    renderWithIntl(
+      <QueryClientProvider client={client}>
+        <DashboardGoalProvider viewerId={42} hasPage={false} initial={null}>
+          <GoalManagementCard />
+        </DashboardGoalProvider>
+      </QueryClientProvider>,
+      { locale: 'en', strict: true }
+    )
+
+    // `GET /user/goal` answers 400 without a page: not read, no error card.
+    expect(goalActions.getOwnGoalAction).not.toHaveBeenCalled()
+    expect(
+      screen.queryByText('The goal could not be loaded.')
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Set a new goal' })
+    ).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: 'Set your first funding goal' })
+    ).toBeDisabled()
   })
 
   it('renders in Persian', () => {

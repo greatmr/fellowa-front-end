@@ -43,10 +43,13 @@ export async function loadDashboard(
       (posts): RecentPostsResult => ({ ok: true, posts }),
       (): RecentPostsResult => ({ ok: false })
     ),
-    getOwnGoal(session.token).then(
-      (goal) => ({ goal }),
-      () => null
-    ),
+    // Without a username there is no page, and the route answers 400.
+    session.user.alias === null
+      ? Promise.resolve({ goal: null })
+      : getOwnGoal(session.token).then(
+          (goal) => ({ goal }),
+          () => null
+        ),
   ])
   return {
     viewerId: session.user.id,

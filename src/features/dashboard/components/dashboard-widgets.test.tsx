@@ -66,7 +66,7 @@ function renderBannerAndChecklist() {
   return renderWithIntl(
     <QueryClientProvider client={client}>
       <PublishPageProvider viewerId={42}>
-        <DashboardGoalProvider viewerId={42} initial={{ goal: null }}>
+        <DashboardGoalProvider viewerId={42} hasPage initial={{ goal: null }}>
           <PublishBanner facts={ready} />
           <SetupChecklist facts={ready} link={null} />
         </DashboardGoalProvider>
