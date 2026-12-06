@@ -25,16 +25,14 @@ import type { PanelPage } from '@/components/layout/page-placeholder'
  */
 export type AppNavItem = {
   /**
-   * The route; `null` for the creator's own public page (`/creators/:id`),
-   * whose address the shell passes in from the session.
+   * The route; `null` for the creator's own page (`/me`), shown only when
+   * the session has a page (the shell passes `ownPageHref` in).
    */
   href: string | null
   label: string
   icon: ComponentType<{ className?: string }>
   /** Active only on an exact match (the dashboard). */
   exact?: boolean
-  /** Shows a trailing "opens your public page" arrow (presentation `afterIcon`). */
-  external?: boolean
 }
 
 export type AppNavSection = {
@@ -52,12 +50,9 @@ export const appNav: AppNavSection[] = [
         icon: DashboardIcon,
         exact: true,
       },
-      {
-        href: null,
-        label: 'page',
-        icon: ProfileMeIcon,
-        external: true,
-      },
+      // `/me` is a studio page since FE-PAGE-06: a plain item, active
+      // there, without the prototype's "opens elsewhere" arrow.
+      { href: null, label: 'page', icon: ProfileMeIcon },
     ],
   },
   {
@@ -92,6 +87,7 @@ export const appNav: AppNavSection[] = [
  */
 const panelPages: Array<{ href: string; page: PanelPage; exact?: boolean }> = [
   { href: '/dashboard', page: 'dashboard', exact: true },
+  { href: '/me', page: 'ownPage', exact: true },
   { href: '/posts/new', page: 'composer' },
   { href: '/posts', page: 'posts' },
   { href: '/tiers', page: 'tiers' },
@@ -104,6 +100,13 @@ const panelPages: Array<{ href: string; page: PanelPage; exact?: boolean }> = [
   { href: '/chats', page: 'chats' },
   { href: '/notifications', page: 'notifications' },
 ]
+
+/**
+ * Route segments under the creator layout where the desktop rail opens
+ * collapsed (`SidebarRail`'s `collapsedOn`): the own page, as the
+ * prototype's profile preview (`App.tsx:189-199` @ af4966f).
+ */
+export const collapsedRailSegments = ['me'] as const
 
 export function isPathActive(href: string, pathname: string, exact = false) {
   if (exact) return pathname === href

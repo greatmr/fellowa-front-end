@@ -4,7 +4,6 @@ import { hasLocale } from 'next-intl'
 import { Suspense } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
-import { SessionGate } from '@/features/auth/components/session-gate'
 import { SidebarAccount } from '@/features/auth/components/sidebar-account'
 import { getSession } from '@/features/auth/server/session'
 import { ownPageHref as ownPageHrefOf } from '@/features/dashboard'
@@ -13,7 +12,13 @@ import { routing } from '@/i18n/routing'
 /**
  * Creator frame (FE-SHELL-01; presentation Sidebar/Header @d843c3b).
  * Desktop: a 264px rail on the start side. Below `lg`: a top bar whose menu
- * opens the same sidebar in a drawer. `template.tsx` animates each page in. Session validation streams at request time.
+ * opens the same sidebar in a drawer. The templates of `(signed-in)` and `me`
+ * animate each page in.
+ * The session gate is one level down, in `(signed-in)/layout.tsx`: `/me`
+ * sits beside it with its own sign-in check, which keeps `returnTo=/me`
+ * (FE-PAGE-06). Layouts and pages render in parallel, so a gate here would
+ * race the page's redirect and could drop it. Session validation streams at
+ * request time.
  */
 export default async function CreatorLayout({
   children,
@@ -41,9 +46,7 @@ export default async function CreatorLayout({
         </main>
       }
     >
-      <SessionGate locale={locale}>
-        <CreatorFrame>{children}</CreatorFrame>
-      </SessionGate>
+      <CreatorFrame>{children}</CreatorFrame>
     </Suspense>
   )
 }

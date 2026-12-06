@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from 'lucide-react'
+import { useSelectedLayoutSegment } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
@@ -16,9 +17,38 @@ export function useSidebarRailCollapsed() {
 
 const railBodyId = 'desktop-panel-navigation'
 
-/** Only the desktop rail's disclosure is client-owned; its body stays server-rendered. */
-export function SidebarRail({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false)
+/**
+ * Only the desktop rail's disclosure is client-owned; its body stays
+ * server-rendered. `collapsedOn` names the route segments, one level below
+ * the layout that renders the rail, that open with the rail collapsed
+ * (presentation `App.tsx:189-199` @ af4966f: the own page): entering one
+ * collapses it, leaving it expands it, and the toggle works in between.
+ * The segment comes from the router tree, the same on the server and in the
+ * browser, so the first paint is already right (no hydration flip).
+ */
+export function SidebarRail({
+  children,
+  collapsedOn = [],
+}: {
+  children: ReactNode
+  collapsedOn?: readonly string[]
+}) {
+  const segment = useSelectedLayoutSegment()
+  const routeCollapsed = segment !== null && collapsedOn.includes(segment)
+  const [state, setState] = useState({
+    routeCollapsed,
+    collapsed: routeCollapsed,
+  })
+  // Crossing into or out of such a route resets the rail; the adjustment
+  // happens during render (React's "storing information from previous
+  // renders"), so no expanded frame is painted first.
+  let { collapsed } = state
+  if (state.routeCollapsed !== routeCollapsed) {
+    collapsed = routeCollapsed
+    setState({ routeCollapsed, collapsed })
+  }
+  const toggle = () =>
+    setState((current) => ({ ...current, collapsed: !current.collapsed }))
 
   return (
     <aside
@@ -28,9 +58,7 @@ export function SidebarRail({ children }: { children: ReactNode }) {
         collapsed ? 'w-sidebar-collapsed' : 'w-sidebar'
       )}
     >
-      <SidebarRailContext.Provider
-        value={{ collapsed, toggle: () => setCollapsed((value) => !value) }}
-      >
+      <SidebarRailContext.Provider value={{ collapsed, toggle }}>
         <div id={railBodyId} className="h-full">
           {children}
         </div>

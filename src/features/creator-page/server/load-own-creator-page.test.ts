@@ -101,6 +101,7 @@ describe('loadOwnCreatorPage (BE-LAND-10)', () => {
         ownGoal: { goal: null },
         categoryTitle: 'Music',
         pageUrl: 'https://fellowa.test/dana',
+        pageAddress: 'fellowa.test/dana',
         viewer: 'owner',
         ownPage: { isPublished: false },
       },

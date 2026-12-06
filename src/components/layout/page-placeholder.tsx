@@ -17,17 +17,18 @@ export type PanelPage =
   | 'feed'
   | 'chats'
   | 'notifications'
+  | 'ownPage'
 
 /**
  * Stand-in body for a creator route whose screen is a later FE-… task. It
  * renders the real page title so the frame can be reviewed, and says plainly
  * that the screen is not built — never fake data.
  */
-/** The dashboard is a real screen with no category, so it has no placeholder. */
+/** The dashboard and `/me` are real screens, so they have no placeholder. */
 export function PagePlaceholder({
   page,
 }: {
-  page: Exclude<PanelPage, 'dashboard'>
+  page: Exclude<PanelPage, 'dashboard' | 'ownPage'>
 }) {
   const t = useTranslations('panel')
 

@@ -61,6 +61,11 @@ export type CreatorPageData = {
    */
   pageUrl: string | null
   /**
+   * The same link for reading under the name (`fellowa.ir/<alias>`,
+   * FE-PAGE-06), host from `NEXT_PUBLIC_APP_URL`; `null` without a username.
+   */
+  pageAddress: string | null
+  /**
    * Set only on the owner's own page at `/me` (BE-LAND-10): the lists
    * read `/landing/me/page/…`, and an unpublished page shows the publish bar
    * instead of the share controls. Absent on `/creators/:id`.
@@ -71,6 +76,16 @@ export type CreatorPageData = {
 /** The username link to share (FQ-37), absolute; `null` without one. */
 export function pageLink(alias: string | null): string | null {
   return alias ? usernameLink(env.NEXT_PUBLIC_APP_URL, alias).url : null
+}
+
+/**
+ * The username link to read (`fellowa.ir/<alias>`); `null` without a
+ * username or a configured origin, so a bare `/alias` is never shown.
+ */
+export function pageAddress(alias: string | null): string | null {
+  if (!alias) return null
+  const link = usernameLink(env.NEXT_PUBLIC_APP_URL, alias)
+  return link.url === null ? null : link.display
 }
 
 const isNotFound = (error: unknown) =>
@@ -117,6 +132,7 @@ export async function loadCreatorPage(
       categoryTitle:
         categories.find((c) => c.id === profile.categoryId)?.title ?? null,
       pageUrl: pageLink(profile.alias),
+      pageAddress: pageAddress(profile.alias),
       viewer:
         profile.viewerFollows === null || !session
           ? 'anonymous'

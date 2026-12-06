@@ -30,7 +30,10 @@ src/
   app/[locale]/        layout (owns <html lang dir>), page, error, loading, not-found;
                        route groups (public) · (auth) · (creator) — the signed-in frame
                        (/dashboard, /posts, /tiers, /audience, /payouts, /settings …;
-                       no "studio" in URLs or copy, FE-SHELL-05)
+                       no "studio" in URLs or copy, FE-SHELL-05). Inside it,
+                       (creator)/(signed-in)/layout.tsx is the SessionGate for the panel
+                       routes; (creator)/me sits beside it and gates itself so its
+                       sign-in redirect keeps returnTo=/me (FE-PAGE-06)
   app/globals.css      Tailwind entry: @config, semantic tokens per theme (via --theme()), utilities
   components/ui/       shadcn primitives (+ brand deltas): avatar badge button card dialog
                        dropdown-menu form input label separator sheet skeleton sonner tabs textarea
