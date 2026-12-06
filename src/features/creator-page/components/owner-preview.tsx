@@ -43,7 +43,7 @@ export function ByPerspective({
   return state && !state.previewing ? owner : visitor
 }
 
-/** The owner bar's toggle between the owner's view and the visitor's. */
+/** The owner bar's toggle between the owner's view and the visitor's (:719-735, h-8). */
 export function OwnerPreviewToggle() {
   const t = useTranslations('creatorPage.preview')
   const state = use(PreviewContext)
@@ -54,7 +54,7 @@ export function OwnerPreviewToggle() {
       type="button"
       size="sm"
       variant="outline"
-      className="bg-card"
+      className="h-8 border-input bg-card px-3 text-ink-700 shadow-none has-[>svg]:px-3 dark:bg-ink-900 dark:text-ink-200"
       onClick={state.toggle}
     >
       {state.previewing ? (

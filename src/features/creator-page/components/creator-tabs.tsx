@@ -17,6 +17,7 @@ import {
   type CreatorPageTab,
   creatorPageTabs,
 } from '@/features/creator-page/lib/tabs'
+import { cn } from '@/lib/utils'
 
 type TabState = {
   tab: CreatorPageTab
@@ -118,11 +119,41 @@ export function MiniTabs({
           type="button"
           aria-pressed={tab === key}
           onClick={() => selectTab(key, true)}
-          className="rounded-md px-3 py-1 text-label font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs motion-reduce:transition-none"
+          className="rounded-sm px-3 py-1 text-label font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-2xs motion-reduce:transition-none"
         >
           {labels[key]}
         </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The body under the tab strip (presentation `CreatorProfileView`
+ * :1053-1055, 1432 @ af4966f): the Tiers tab spans the full width, centred,
+ * with no side column; every other tab sits beside the side column (goal and
+ * support) from `lg`, which stacks first below it. `side` is `null` when the
+ * page has no side column.
+ */
+export function CreatorTabColumns({
+  main,
+  side,
+}: {
+  main: ReactNode
+  side: ReactNode
+}) {
+  const { tab } = useCreatorTab()
+  const fullWidth = tab === 'tiers' || side === null
+  return (
+    <div
+      className={cn(
+        fullWidth
+          ? 'mt-9'
+          : 'mt-7 grid grid-cols-1 gap-8 lg:grid-cols-creator-page'
+      )}
+    >
+      <div className="min-w-0">{main}</div>
+      {fullWidth ? null : side}
     </div>
   )
 }

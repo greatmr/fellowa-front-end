@@ -1,25 +1,27 @@
 import {
   CameraIcon,
   CheckIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
   FolderOpen,
-  GemIcon,
   GlobeIcon,
   HeartIcon,
   InfoIcon,
-  PencilLineIcon,
-  SparklesIcon,
+  PenLineIcon,
+  PlusIcon,
+  RocketIcon,
+  SendIcon,
+  VideoIcon,
 } from 'lucide-react'
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
-import { EditPostIcon } from '@/components/icons/app-icons'
+import {
+  EditPostIcon,
+  PlansIcon,
+  PostsIcon,
+} from '@/components/icons/app-icons'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -28,6 +30,7 @@ import { CreatorCollections } from '@/features/creator-page/components/creator-c
 import { CreatorPostList } from '@/features/creator-page/components/creator-post-list'
 import { CreatorStickyHeader } from '@/features/creator-page/components/creator-sticky-header'
 import {
+  CreatorTabColumns,
   CreatorTabs,
   CreatorTabsProvider,
   MiniTabs,
@@ -49,7 +52,14 @@ import {
   OwnGoalAsVisitor,
   OwnGoalCard,
 } from '@/features/creator-page/components/own-goal-card'
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TwitterIcon,
+  YoutubeIcon,
+} from '@/features/creator-page/components/social-icons'
 import { SupportCard } from '@/features/creator-page/components/support-card'
+import { TierShowcase } from '@/features/creator-page/components/tier-showcase'
 import type {
   CreatorPageData,
   CreatorPageViewer,
@@ -59,44 +69,76 @@ import {
   type CreatorPageTab,
   creatorPageTabs,
 } from '@/features/creator-page/lib/tabs'
-import type { CreatorTier } from '@/features/creator-page/types/creator-page'
-import { PublishButton, PublishPageProvider } from '@/features/dashboard'
+import type {
+  CreatorLink,
+  CreatorTier,
+} from '@/features/creator-page/types/creator-page'
+import {
+  PublishButton,
+  PublishPageProvider,
+  publicPageAddress,
+} from '@/features/dashboard'
 import { Link } from '@/i18n/navigation'
+import { env } from '@/lib/env'
 import { publicPageTitle } from '@/lib/page-name'
 import { cn } from '@/lib/utils'
 
 const HERO_ID = 'creator-page-hero'
 
+/** The About tab's channel order (presentation :1835-1889 @ af4966f). */
+const LINK_ORDER: readonly CreatorLink['kind'][] = [
+  'instagram',
+  'youtube',
+  'telegram',
+  'twitter',
+  'website',
+  'facebook',
+  'video',
+]
+
+const LINK_ICONS: Record<
+  CreatorLink['kind'],
+  (props: { className?: string }) => React.ReactNode
+> = {
+  instagram: InstagramIcon,
+  youtube: YoutubeIcon,
+  telegram: (props) => <SendIcon aria-hidden {...props} />,
+  twitter: TwitterIcon,
+  website: (props) => <GlobeIcon aria-hidden {...props} />,
+  facebook: FacebookIcon,
+  video: (props) => <VideoIcon aria-hidden {...props} />,
+}
+
+/** The small buttons' 14px icons (the prototype's `h-3.5 w-3.5`). */
+const SMALL_ICONS = '[&_svg]:size-3.5'
+
+/** The cover's translucent buttons (presentation :798, :810 @ af4966f). */
+const ON_COVER =
+  'absolute end-3.5 z-10 h-auto gap-1.5 rounded-md border border-white/20 bg-black/50 px-3 py-1.5 text-label font-semibold text-white backdrop-blur-xs hover:bg-black/70 hover:text-white has-[>svg]:px-3'
+
 /**
- * Public creator page (FE-PAGE-01/02/03; presentation `CreatorProfileView`
- * @ d843c3b, FQ-32 defaults): sticky scroll header, owner preview bar, cover
- * and identity, follower and post chips, tabs Posts · Tiers · About, in one
- * column at the public page width. Posts come from the public list (Q-51):
- * FULL, PARTIAL or TEASER as the server decided, the same for every viewer
- * (FQ-33 A). Collections (FQ-35, BE-CONT-15) are a tab of their own when
- * the creator has any: beyond the design, in the page's own patterns. The
- * owner view is display only; the backend refuses
- * self-interaction. `ownPage` is the owner's own page at `/me`
- * (BE-LAND-10): the lists read the owner's routes, and until the page is
- * published the bar offers publishing instead of the link to share, and posts
- * open in the editor (their public pages are 404 until then). A side column
- * at `lg` (stacked first below it, as designed) holds the goal (FQ-38,
- * FE-PAGE-05) above the one-time support card (FQ-39, FE-PAGE-04): visitors
- * see a visible goal read-only and the support card; the owner on `/me`
- * sees their own goal, hidden or not, editable, and never the support card.
- * On `/me` the owner can switch to the visitor's rendering (FE-PAGE-06,
- * `ByPerspective`: a display switch over what is already on the page), and
- * `inShell` keeps the sticky header inside the studio shell's content column.
- * On `/me` every edit control (owner bar, sticky header, beside the avatar,
- * cover, avatar camera, About) opens the one edit-profile dialog on its own
- * section (FE-PAGE-07). With the owner's show-public-stats switch off,
- * visitors (and the owner's visitor view) see no follower or post counts in
- * the header and the stat row; the owner's own view keeps them with a hint
- * (FQ-42 a: a display choice, the count is still in the payload).
- * Not ported: crypto
- * (FQ-3), member counts (none is public), "most popular" and
- * trial (FQ-12/11), single-post purchase, the avatar shuffle, likes and
- * comments.
+ * Public creator page, matched to presentation `CreatorProfileView` @
+ * af4966f element by element (FE-PAGE-08, design-parity gate): the sticky
+ * scroll header, the owner's status bar, the cover and identity, name with
+ * the category beside it, bio, address and links line, the stacked stats,
+ * the underline tabs Posts · Tiers · About, then the Tiers tab full width
+ * and the other tabs beside the side column (goal and support).
+ *
+ * Posts come from the public list (Q-51): FULL, PARTIAL or TEASER as the
+ * server decided, the same for every viewer (FQ-33 A). Collections (FQ-35,
+ * BE-CONT-15) are a tab of their own when the creator has any. `ownPage` is
+ * the owner's own page at `/me` (BE-LAND-10): the lists read the owner's
+ * routes, and until publication the bar offers publishing and posts open in
+ * the editor. On `/me` the owner can switch to the visitor's rendering
+ * (FE-PAGE-06, `ByPerspective`), every edit control opens the one
+ * edit-profile dialog on its own section (FE-PAGE-07), and `inShell` keeps
+ * the sticky header inside the studio shell's content column.
+ *
+ * Where it differs from the prototype, by decision or contract: the support
+ * card is for visitors only (FQ-39); no member count, likes, comments,
+ * bookmarks, single-post purchase, yearly billing, «محبوب‌ترین» or tier
+ * hint (no contract, FQ-40); joining waits for checkout (FE-PAY-01, FQ-32);
+ * the stats switch hides the counts from everyone, as designed (FQ-42 a).
  */
 export function CreatorPageView({
   profile,
@@ -137,6 +179,10 @@ export function CreatorPageView({
   const listSource = ownPage ? 'ownPage' : 'public'
   const unpublished = ownPage?.isPublished === false
   const postLink = unpublished ? 'editor' : 'reader'
+  // A post's link to share: its reader page, once the page is public.
+  const postShareBase = unpublished
+    ? null
+    : publicPageAddress(env.NEXT_PUBLIC_APP_URL, profile.id).url
   // FQ-39: visitors only — never on `/me`, never for the page's owner.
   const isOwner = viewer === 'owner'
   const showSupport = !isOwner
@@ -147,37 +193,58 @@ export function CreatorPageView({
   // previews the page (FE-PAGE-06): visitors' controls, display only.
   const ownerOr = (owner: React.ReactNode, visitor: React.ReactNode) =>
     isOwner ? <ByPerspective owner={owner} visitor={visitor} /> : visitor
-  // FQ-42 (a): the owner's switch hides the counts from visitors only.
-  const statsOr = (stats: React.ReactNode) =>
-    profile.showPublicStats ? stats : ownerOr(stats, null)
+  // FQ-42 (a), as designed (:973): the switch hides the counts on the page.
+  const showStats = profile.showPublicStats
   const websiteUrl =
     profile.links.find((link) => link.kind === 'website')?.url ?? null
   const aboutText = profile.aboutText || profile.bio
+  const links = [...profile.links].sort(
+    (a, b) => LINK_ORDER.indexOf(a.kind) - LINK_ORDER.indexOf(b.kind)
+  )
 
-  const tabLabels: Record<CreatorPageTab, string> = {
-    posts:
-      posts === null
-        ? t('tabs.posts')
-        : t('tabs.withCount', {
-            label: t('tabs.posts'),
-            count: format.number(posts.total),
-          }),
-    tiers:
-      tiers === null
-        ? t('tabs.tiers')
-        : t('tabs.withCount', {
-            label: t('tabs.tiers'),
-            count: format.number(tiers.length),
-          }),
-    collections:
-      shownCollections === null
-        ? t('tabs.collections')
-        : t('tabs.withCount', {
-            label: t('tabs.collections'),
-            count: format.number(shownCollections.length),
-          }),
+  const withCount = (label: string, count: number | null) =>
+    count === null
+      ? label
+      : t('tabs.withCount', { label, count: format.number(count) })
+  // The sticky header's compact labels (:628-633).
+  const miniLabels: Record<CreatorPageTab, string> = {
+    posts: withCount(t('tabs.posts'), posts === null ? null : posts.total),
+    tiers: withCount(
+      t('tabs.tiersShort'),
+      tiers === null ? null : tiers.length
+    ),
+    collections: withCount(
+      t('tabs.collections'),
+      shownCollections === null ? null : shownCollections.length
+    ),
     about: t('tabs.about'),
   }
+
+  const side = !sideColumn ? null : (
+    <aside
+      aria-label={t('sideColumnLabel')}
+      className="order-first grid content-start gap-5 lg:order-none"
+    >
+      {showOwnGoal ? (
+        ownerOr(
+          <OwnGoalCard viewerId={profile.id} initial={ownGoal ?? null} />,
+          <OwnGoalAsVisitor
+            viewerId={profile.id}
+            initial={ownGoal ?? null}
+            supportName={name}
+            inShell={inShell}
+          />
+        )
+      ) : (
+        <>
+          {goal ? <GoalCard goal={goal} /> : null}
+          {showSupport ? (
+            <SupportCard name={name} goal={goal} inShell={inShell} />
+          ) : null}
+        </>
+      )}
+    </aside>
+  )
 
   const page = (
     <CreatorTabsProvider initialTab={startTab}>
@@ -185,83 +252,71 @@ export function CreatorPageView({
         watchId={HERO_ID}
         placement={inShell ? 'content' : 'viewport'}
         identity={
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <CreatorAvatar
               url={profile.avatarUrl}
               initial={initial}
-              className="size-10 shrink-0 ring-2 ring-primary/20"
+              className="size-9 shrink-0 rounded-md border"
+              fallbackClassName="text-label font-bold"
             />
-            <div className="grid min-w-0">
-              <span className="truncate text-body-sm font-bold text-foreground">
+            <div className="min-w-0">
+              <span className="block truncate text-body-sm font-bold text-foreground">
                 <bdi>{name}</bdi>
               </span>
-              <span className="truncate text-label text-muted-foreground">
-                {showAlias ? <bdi dir="ltr">@{profile.alias}</bdi> : null}
-                {statsOr(
-                  <>
-                    {showAlias ? <span aria-hidden> · </span> : null}
-                    {t('stickySubtitle', {
-                      count: profile.followerCount,
-                      formatted: format.number(profile.followerCount),
-                    })}
-                  </>
-                )}
-              </span>
+              {showAlias ? (
+                <p className="numeric truncate text-caption text-muted-foreground">
+                  <bdi dir="ltr">@{profile.alias}</bdi>
+                </p>
+              ) : null}
             </div>
           </div>
         }
         tabs={
           <MiniTabs
             tabs={visibleTabs}
-            labels={tabLabels}
-            className="hidden items-center gap-1 rounded-md bg-muted p-1 sm:flex"
+            labels={miniLabels}
+            className="hidden items-center gap-1 rounded-md bg-ink-900/4 p-1 md:flex dark:bg-white/5"
           />
         }
         actions={
           <>
-            {/* Nothing to share before publication: the link is a 404. */}
+            {/* The public link is a 404 until publication (BE-LAND-10). */}
             {unpublished ? null : (
               <CopyLinkButton
                 url={pageUrl}
-                label={t('copyLink')}
+                label={t('copyPageLink')}
                 iconOnly
                 size="icon-sm"
+                className="size-8 border-input text-muted-foreground shadow-none [&_svg]:size-3.5"
               />
             )}
             {ownerOr(
-              <CreatorActions
-                creatorId={profile.id}
-                viewer={viewer}
-                following={following}
-                compact
-              />,
-              <CreatorActions
-                creatorId={profile.id}
-                viewer={viewer}
-                following={following}
-                compact
-                preview={isOwner}
-              />
+              <EditProfileButton section="top" size="sm">
+                {t('editPage')}
+              </EditProfileButton>,
+              <OpenTabButton tab="tiers" size="sm" className={SMALL_ICONS}>
+                <HeartIcon aria-hidden className="fill-current" />
+                {t('joinOrSupport')}
+              </OpenTabButton>
             )}
           </>
         }
       />
 
       <article>
-        {!isOwner ? null : unpublished ? (
-          <UnpublishedOwnerBar
+        {isOwner ? (
+          <OwnerBar
             creatorId={profile.id}
+            unpublished={unpublished}
             hasNoTier={tiers !== null && tiers.length === 0}
           />
-        ) : (
-          <OwnerBar pageUrl={pageUrl} />
-        )}
+        ) : null}
 
         <div id={HERO_ID}>
-          <div className="relative h-48 w-full overflow-hidden rounded-card sm:h-60">
+          <div className="relative h-48 overflow-hidden rounded-md border sm:h-60">
             <div
               aria-hidden
-              className="absolute inset-0 bg-cover-mix bg-cover bg-center"
+              className="absolute inset-0 bg-cover-brand bg-cover bg-center"
               style={
                 profile.coverUrl
                   ? {
@@ -270,14 +325,14 @@ export function CreatorPageView({
                   : undefined
               }
             >
-              <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+              <div className="absolute inset-0 bg-linear-to-t from-black/55 via-black/15 to-transparent" />
             </div>
             {ownerOr(
               <EditProfileButton
                 section="cover"
                 size="sm"
                 variant="ghost"
-                className="absolute end-3.5 top-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+                className={cn(ON_COVER, SMALL_ICONS, 'top-3.5')}
               >
                 <CameraIcon aria-hidden />
                 {t('editCover')}
@@ -289,7 +344,7 @@ export function CreatorPageView({
                 asChild
                 size="sm"
                 variant="ghost"
-                className="absolute end-3.5 bottom-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+                className={cn(ON_COVER, SMALL_ICONS, 'bottom-3.5')}
               >
                 <a
                   href={websiteUrl}
@@ -303,14 +358,14 @@ export function CreatorPageView({
             ) : null}
           </div>
 
-          <header className="relative -mt-14 px-1 sm:-mt-16 sm:px-3">
+          <header className="relative -mt-12 sm:-mt-14">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="relative mx-auto w-fit shrink-0 sm:mx-0">
+              <div className="relative shrink-0 self-start sm:ms-5">
                 <CreatorAvatar
                   url={profile.avatarUrl}
                   initial={initial}
-                  className="size-28 bg-card shadow-md ring-4 ring-background sm:size-32"
-                  fallbackClassName="text-headline font-bold"
+                  className="size-24 rounded-tile border bg-card shadow-sm ring-4 ring-background sm:size-28"
+                  fallbackClassName="text-2xl font-black"
                 />
                 {ownerOr(
                   <EditProfileButton
@@ -318,339 +373,364 @@ export function CreatorPageView({
                     size="icon-sm"
                     aria-label={t('editAvatar')}
                     title={t('editAvatar')}
-                    className="absolute -end-1 -bottom-1 size-8 border border-white/25 bg-inverse text-inverse-foreground shadow-sm hover:bg-primary hover:text-primary-foreground"
+                    className="absolute -end-1 -bottom-1 size-8 rounded-md border border-white/25 bg-ink-900/90 text-white shadow-sm hover:bg-primary hover:text-white [&_svg]:size-3.5"
                   >
                     <CameraIcon aria-hidden />
                   </EditProfileButton>,
                   null
                 )}
               </div>
-              {/* The owner's copy link is in the preview bar above;
-                  previewing, the visitor's buttons show, display only. */}
-              {ownerOr(
-                <div className="flex flex-wrap items-center justify-center gap-2 pb-1 sm:justify-end">
-                  <EditProfileButton section="top" size="sm">
-                    <PencilLineIcon aria-hidden />
+              {/* Flush to the end (left in RTL), as designed (:858). */}
+              <div className="flex w-full flex-wrap items-center justify-end gap-2 pb-1 sm:w-auto">
+                {unpublished ? null : (
+                  <CopyLinkButton
+                    url={pageUrl}
+                    label={t('copyLink')}
+                    size="sm"
+                    className={SMALL_ICONS}
+                  />
+                )}
+                {ownerOr(
+                  <EditProfileButton
+                    section="top"
+                    size="sm"
+                    className={SMALL_ICONS}
+                  >
+                    <PenLineIcon aria-hidden />
                     {t('editPage')}
-                  </EditProfileButton>
-                </div>,
-                <div className="flex flex-wrap items-center justify-center gap-2 pb-1 sm:justify-end">
-                  {unpublished ? null : (
-                    <CopyLinkButton
-                      url={pageUrl}
-                      label={t('share')}
-                      variant="ghost"
-                      size="sm"
-                      className="border"
-                    />
-                  )}
+                  </EditProfileButton>,
                   <CreatorActions
                     creatorId={profile.id}
                     viewer={viewer}
                     following={following}
                     preview={isOwner}
                   />
-                </div>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className="mt-3.5 text-center sm:text-start">
-              <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
-                <h1 className="text-headline font-black tracking-tight text-foreground">
-                  <bdi>{name}</bdi>
-                </h1>
-                {categoryTitle ? (
-                  <Badge variant="violet">{categoryTitle}</Badge>
+            <div className="mt-5 sm:px-1">
+              <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-10">
+                <div className="min-w-0 flex-1 text-start">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    {/* 24/28px: the prototype's name size, between the
+                        type scale's title (22) and headline (26). */}
+                    <h1 className="text-[1.5rem] leading-tight font-black tracking-tight text-foreground sm:text-[1.75rem]">
+                      <bdi>{name}</bdi>
+                    </h1>
+                    {categoryTitle ? (
+                      <span className="text-label font-medium text-muted-foreground">
+                        {categoryTitle}
+                      </span>
+                    ) : null}
+                  </div>
+                  {profile.bio ? (
+                    <ExpandableBio
+                      bio={profile.bio}
+                      className="mt-2.5 max-w-2xl text-body leading-7 text-muted-foreground"
+                    />
+                  ) : null}
+                  {pageAddress || links.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-label text-ink-400 dark:text-ink-500">
+                      {pageAddress ? (
+                        <bdi
+                          dir="ltr"
+                          className="font-medium text-muted-foreground"
+                        >
+                          {pageAddress}
+                        </bdi>
+                      ) : null}
+                      {pageAddress && links.length > 0 ? (
+                        <span aria-hidden>·</span>
+                      ) : null}
+                      {links.length > 0 ? (
+                        <OpenTabButton
+                          tab="about"
+                          variant="link"
+                          className="h-auto p-0 text-label font-medium text-muted-foreground hover:text-foreground hover:no-underline"
+                        >
+                          {t('contactLinks')}
+                        </OpenTabButton>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                {showStats ? (
+                  <dl className="flex shrink-0 items-center gap-7 border-t pt-4 sm:gap-9 md:border-t-0 md:pt-0">
+                    <Stat
+                      label={t('stats.followers')}
+                      value={format.number(profile.followerCount)}
+                    />
+                    {posts === null ? null : (
+                      <Stat
+                        label={t('stats.posts')}
+                        value={format.number(posts.total)}
+                      />
+                    )}
+                  </dl>
                 ) : null}
               </div>
-              {showAlias ? (
-                <p className="mt-1 text-label font-medium text-muted-foreground">
-                  <bdi dir="ltr">@{profile.alias}</bdi>
-                </p>
-              ) : null}
-              {profile.bio ? (
-                <ExpandableBio
-                  bio={profile.bio}
-                  className="mx-auto mt-3 max-w-2xl text-body leading-relaxed text-foreground sm:mx-0"
-                />
-              ) : null}
-              {pageAddress || profile.links.length > 0 ? (
-                <p className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-label text-muted-foreground sm:justify-start">
-                  {pageAddress ? (
-                    <bdi dir="ltr" className="font-medium">
-                      {pageAddress}
-                    </bdi>
-                  ) : null}
-                  {pageAddress && profile.links.length > 0 ? (
-                    <span aria-hidden>·</span>
-                  ) : null}
-                  {profile.links.length > 0 ? (
-                    <OpenTabButton
-                      tab="about"
-                      variant="link"
-                      className="h-auto p-0 text-label font-medium text-muted-foreground hover:text-foreground"
-                    >
-                      {t('contactLinks')}
-                    </OpenTabButton>
-                  ) : null}
-                </p>
-              ) : null}
             </div>
           </header>
         </div>
 
-        {statsOr(
-          <div className="mt-6 flex flex-wrap items-center gap-2.5 border-y py-3.5">
-            <StatChip>
-              {t.rich('followers', {
-                count: profile.followerCount,
-                formatted: format.number(profile.followerCount),
-                b: (chunks) => <b className="font-semibold">{chunks}</b>,
-              })}
-            </StatChip>
-            {posts === null ? null : (
-              <StatChip>
-                {t.rich('postsCount', {
-                  count: posts.total,
-                  formatted: format.number(posts.total),
-                  b: (chunks) => <b className="font-semibold">{chunks}</b>,
-                })}
-              </StatChip>
-            )}
-            {profile.showPublicStats ? null : (
-              <span className="text-label text-muted-foreground">
-                {t('statsHiddenHint')}
-              </span>
-            )}
-          </div>
-        )}
-
-        <div
-          className={cn(
-            'mt-6',
-            sideColumn && 'grid gap-8 lg:grid-cols-creator-page lg:items-start'
-          )}
-        >
-          <CreatorTabs className="min-w-0 gap-0">
-            <div id={CREATOR_TABS_ID} className="scroll-mt-20">
-              <TabsList
-                aria-label={t('tabsLabel')}
-                className="no-scrollbar h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0"
-              >
-                <UnderlineTab
-                  value="posts"
-                  icon={<FileTextIcon aria-hidden />}
-                  label={t('tabs.posts')}
-                  count={posts === null ? null : format.number(posts.total)}
-                />
-                {shownCollections === null ? null : (
-                  <UnderlineTab
-                    value="collections"
-                    icon={<FolderOpen aria-hidden />}
-                    label={t('tabs.collections')}
-                    count={format.number(shownCollections.length)}
-                  />
-                )}
-                <UnderlineTab
-                  value="tiers"
-                  icon={<SparklesIcon aria-hidden />}
-                  label={t('tabs.tiers')}
-                  count={tiers === null ? null : format.number(tiers.length)}
-                />
-                <UnderlineTab
-                  value="about"
-                  icon={<InfoIcon aria-hidden />}
-                  label={t('tabs.about')}
-                  count={null}
-                />
-              </TabsList>
-            </div>
-
-            {/* Kept mounted (the list is public, so hiding it gates nothing):
-              returning to Posts keeps the filter and the pages loaded. */}
-            <TabsContent
-              value="posts"
-              forceMount
-              className="mt-8 data-[state=inactive]:hidden"
+        <CreatorTabs className="gap-0">
+          <div id={CREATOR_TABS_ID} className="mt-6 scroll-mt-20">
+            <TabsList
+              aria-label={t('tabsLabel')}
+              className="no-scrollbar h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b bg-transparent p-0"
             >
-              {posts === null ? (
-                <ErrorState title={t('postsUnavailable')} />
-              ) : (
-                <CreatorPostList
-                  creatorId={profile.id}
-                  firstPage={posts}
-                  author={author}
-                  source={listSource}
-                  postLink={postLink}
+              <UnderlineTab
+                value="posts"
+                icon={<PostsIcon className="size-4" />}
+                label={t('tabs.posts')}
+                count={posts === null ? null : format.number(posts.total)}
+              />
+              {shownCollections === null ? null : (
+                <UnderlineTab
+                  value="collections"
+                  icon={<FolderOpen aria-hidden className="size-4" />}
+                  label={t('tabs.collections')}
+                  count={format.number(shownCollections.length)}
                 />
               )}
-            </TabsContent>
+              <UnderlineTab
+                value="tiers"
+                icon={<PlansIcon className="size-4" />}
+                label={t('tabs.tiers')}
+                count={tiers === null ? null : format.number(tiers.length)}
+              />
+              <UnderlineTab
+                value="about"
+                icon={<InfoIcon aria-hidden className="size-4" />}
+                label={t('tabs.about')}
+                count={null}
+              />
+            </TabsList>
+          </div>
 
-            {shownCollections === null ? null : (
-              <TabsContent value="collections" className="mt-8">
-                <CreatorCollections
-                  creatorId={profile.id}
-                  collections={shownCollections}
-                  author={author}
-                  source={listSource}
-                  postLink={postLink}
-                />
-              </TabsContent>
-            )}
-
-            <TabsContent value="tiers" className="mt-8 grid gap-6">
-              <div>
-                <h2 className="text-title-sm font-black text-foreground">
-                  {t('tiersHeading')}
-                </h2>
-                <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-                  {t('tiersIntro', { name })}
-                </p>
-              </div>
-              {tiers === null ? (
-                <ErrorState title={t('tiersUnavailable')} />
-              ) : tiers.length === 0 ? (
-                <EmptyState icon={<GemIcon />} title={t('emptyTiers')} />
-              ) : (
-                <>
-                  {ownerOr(
-                    null,
-                    <p
-                      id="creator-join-soon"
-                      className="text-label text-muted-foreground"
-                    >
-                      {t('comingSoon')}
-                    </p>
-                  )}
-                  <ul
-                    className={cn(
-                      'grid gap-4 sm:grid-cols-2',
-                      // Three across only on the full-width (owner) column.
-                      !sideColumn && 'lg:grid-cols-3'
-                    )}
-                  >
-                    {tiers.map((tier) => (
-                      <li key={tier.id} className="flex">
-                        <TierCard
-                          tier={tier}
-                          join={ownerOr(null, <JoinTierButton />)}
+          <CreatorTabColumns
+            side={side}
+            main={
+              <>
+                {/* Kept mounted (the list is public, so hiding it gates
+                    nothing): returning to Posts keeps the filter and the
+                    pages loaded. */}
+                <TabsContent
+                  value="posts"
+                  forceMount
+                  className="data-[state=inactive]:hidden"
+                >
+                  {posts === null ? (
+                    <ErrorState title={t('postsUnavailable')} />
+                  ) : (
+                    <CreatorPostList
+                      creatorId={profile.id}
+                      firstPage={posts}
+                      author={author}
+                      source={listSource}
+                      postLink={postLink}
+                      shareBase={postShareBase}
+                      action={ownerOr(<CreatePostButton />, null)}
+                      empty={ownerOr(
+                        <ShowcaseEmpty
+                          icon={<PostsIcon className="size-6" />}
+                          title={t('posts.emptyOwnerTitle')}
+                          body={t('posts.emptyOwnerBody')}
+                          action={
+                            <Button asChild size="sm" className="mt-5">
+                              <Link href="/posts/new">
+                                <EditPostIcon className="size-4" />
+                                {t('posts.createFirst')}
+                              </Link>
+                            </Button>
+                          }
+                        />,
+                        <ShowcaseEmpty
+                          icon={<PostsIcon className="size-6" />}
+                          title={t('posts.emptyTitle')}
+                          body={t('posts.emptyBody')}
                         />
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </TabsContent>
+                      )}
+                    />
+                  )}
+                </TabsContent>
 
-            <TabsContent value="about" className="mt-8">
-              {aboutText || profile.links.length > 0 ? (
-                <Card className="gap-0 p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-title-sm font-black text-foreground">
-                      {t('aboutHeading')}
+                {shownCollections === null ? null : (
+                  <TabsContent value="collections">
+                    <CreatorCollections
+                      creatorId={profile.id}
+                      collections={shownCollections}
+                      author={author}
+                      source={listSource}
+                      postLink={postLink}
+                    />
+                  </TabsContent>
+                )}
+
+                <TabsContent value="tiers" className="grid gap-8">
+                  <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+                    {/* 22/25px: the prototype's showcase heading. */}
+                    <h2 className="text-title font-black tracking-tight text-foreground sm:text-[1.5625rem]">
+                      {t('tiersHeading')}
                     </h2>
+                    <p className="mt-2 max-w-lg text-body-sm leading-relaxed text-muted-foreground">
+                      {t('tiersIntro', { name })}
+                    </p>
                     {ownerOr(
-                      <EditProfileButton
-                        section="about"
+                      <Button
+                        asChild
+                        variant="outline"
                         size="sm"
-                        variant="link"
-                        className="h-auto p-0"
+                        className={cn('mt-4', SMALL_ICONS)}
                       >
-                        <PencilLineIcon aria-hidden />
-                        {t('editAbout')}
-                      </EditProfileButton>,
+                        <Link href="/tiers">
+                          <PenLineIcon aria-hidden />
+                          {t('manageTiers')}
+                        </Link>
+                      </Button>,
                       null
                     )}
                   </div>
-                  {aboutText ? (
-                    <p
-                      dir="auto"
-                      className="mt-3 text-body leading-8 whitespace-pre-line text-foreground"
-                    >
-                      {aboutText}
-                    </p>
-                  ) : null}
-                  {profile.links.length > 0 ? (
-                    <div className="mt-6 border-t pt-6">
-                      <h3 className="mb-3 text-body-sm font-bold text-foreground">
+                  {tiers === null ? (
+                    <ErrorState title={t('tiersUnavailable')} />
+                  ) : tiers.length === 0 ? (
+                    ownerOr(
+                      <ShowcaseEmpty
+                        tile
+                        icon={<PlansIcon className="size-6" />}
+                        title={t('emptyTiers.title')}
+                        body={t('emptyTiers.ownerBody')}
+                        action={
+                          <Button
+                            asChild
+                            size="sm"
+                            className={cn('mt-5', SMALL_ICONS)}
+                          >
+                            <Link href="/tiers">
+                              <PlusIcon aria-hidden />
+                              {t('emptyTiers.create')}
+                            </Link>
+                          </Button>
+                        }
+                      />,
+                      <ShowcaseEmpty
+                        tile
+                        icon={<PlansIcon className="size-6" />}
+                        title={t('emptyTiers.title')}
+                        body={t('emptyTiers.visitorBody')}
+                        action={
+                          <OpenTabButton
+                            tab="posts"
+                            variant="outline"
+                            size="sm"
+                            className="mt-5"
+                          >
+                            {t('emptyTiers.toPosts')}
+                          </OpenTabButton>
+                        }
+                      />
+                    )
+                  ) : (
+                    <div className="grid gap-5">
+                      {ownerOr(
+                        null,
+                        // Joining waits for checkout (FE-PAY-01, FQ-32 item 6).
+                        <p
+                          id="creator-join-soon"
+                          className="text-center text-label text-muted-foreground"
+                        >
+                          {t('comingSoon')}
+                        </p>
+                      )}
+                      <TierShowcase
+                        cards={tiers.map((tier) => (
+                          <TierCard
+                            key={tier.id}
+                            tier={tier}
+                            action={ownerOr(
+                              <Button
+                                asChild
+                                variant="outline"
+                                className={cn('w-full', SMALL_ICONS)}
+                              >
+                                <Link href="/tiers">
+                                  <PenLineIcon aria-hidden />
+                                  {t('editTier')}
+                                </Link>
+                              </Button>,
+                              <JoinTierButton />
+                            )}
+                          />
+                        ))}
+                      />
+                    </div>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="about">
+                  <Card className="gap-0 p-6 shadow-none">
+                    <div className="flex items-center justify-between gap-3">
+                      <h2 className="text-subtitle font-bold text-foreground">
+                        {t('aboutHeading', { name })}
+                      </h2>
+                      {ownerOr(
+                        <EditProfileButton
+                          section="about"
+                          size="sm"
+                          variant="link"
+                          className="h-auto gap-1.5 p-0 text-label font-semibold has-[>svg]:px-0 [&_svg]:size-3.5"
+                        >
+                          <PenLineIcon aria-hidden />
+                          {t('editAbout')}
+                        </EditProfileButton>,
+                        null
+                      )}
+                    </div>
+                    {aboutText ? (
+                      <p
+                        dir="auto"
+                        className="mt-3 text-body leading-8 whitespace-pre-line text-ink-700 dark:text-ink-200"
+                      >
+                        {aboutText}
+                      </p>
+                    ) : null}
+                    <div className="mt-6 border-t pt-5">
+                      <h3 className="text-body-sm font-bold text-foreground">
                         {t('linksHeading')}
                       </h3>
-                      <ul className="flex flex-wrap gap-2.5">
-                        {profile.links.map((link) => (
-                          <li key={link.kind}>
-                            <Button asChild variant="outline" size="sm">
-                              <a
-                                href={link.url}
-                                target="_blank"
-                                rel="noopener noreferrer nofollow ugc"
-                              >
-                                {t(`links.${link.kind}`)}
-                                <ExternalLinkIcon
-                                  aria-hidden
-                                  className="size-3.5"
-                                />
-                              </a>
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
+                      {links.length > 0 ? (
+                        <ul className="mt-3 flex flex-wrap gap-2.5">
+                          {links.map((link) => {
+                            const Icon = LINK_ICONS[link.kind]
+                            return (
+                              <li key={link.kind}>
+                                <a
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer nofollow ugc"
+                                  className="inline-flex items-center gap-2 rounded-md border border-input px-3.5 py-2 text-label font-semibold text-ink-800 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring dark:text-ink-200"
+                                >
+                                  <Icon className="size-4 text-muted-foreground" />
+                                  <span>{t(`links.${link.kind}`)}</span>
+                                </a>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="mt-2 text-label text-muted-foreground">
+                          {ownerOr(t('ownerNoLinks'), t('noLinks'))}
+                        </p>
+                      )}
                     </div>
-                  ) : (
-                    // No links yet: the owner is told where to add them.
-                    ownerOr(
-                      <p className="mt-6 border-t pt-6 text-label text-muted-foreground">
-                        {t('ownerNoLinks')}
-                      </p>,
-                      null
-                    )
-                  )}
-                </Card>
-              ) : (
-                ownerOr(
-                  <EmptyState
-                    icon={<InfoIcon />}
-                    title={t('ownerEmptyAbout')}
-                    description={t('ownerEmptyAboutBody')}
-                    action={
-                      <EditProfileButton section="about" size="sm">
-                        <PencilLineIcon aria-hidden />
-                        {t('editAbout')}
-                      </EditProfileButton>
-                    }
-                  />,
-                  <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
-                )
-              )}
-            </TabsContent>
-          </CreatorTabs>
-          {sideColumn ? (
-            <aside
-              aria-label={t('sideColumnLabel')}
-              className="order-first grid gap-5 lg:order-none"
-            >
-              {showOwnGoal ? (
-                ownerOr(
-                  <OwnGoalCard
-                    viewerId={profile.id}
-                    initial={ownGoal ?? null}
-                  />,
-                  <>
-                    <OwnGoalAsVisitor
-                      viewerId={profile.id}
-                      initial={ownGoal ?? null}
-                    />
-                    <SupportCard name={name} />
-                  </>
-                )
-              ) : (
-                <>
-                  {goal ? <GoalCard goal={goal} /> : null}
-                  {showSupport ? <SupportCard name={name} /> : null}
-                </>
-              )}
-            </aside>
-          ) : null}
-        </div>
+                  </Card>
+                </TabsContent>
+              </>
+            }
+          />
+        </CreatorTabs>
       </article>
     </CreatorTabsProvider>
   )
@@ -673,11 +753,15 @@ export function CreatorPageView({
   )
 }
 
+/**
+ * The creator's image in a box of the caller's shape; without an image, the
+ * initial on the brand gradient (presentation :606-613, :833-840).
+ */
 function CreatorAvatar({
   url,
   initial,
   className,
-  fallbackClassName = 'text-label font-bold',
+  fallbackClassName,
 }: {
   url: string | null
   initial: string
@@ -686,17 +770,28 @@ function CreatorAvatar({
 }) {
   return (
     <Avatar className={className}>
-      {url ? <AvatarImage src={url} alt="" /> : null}
-      <AvatarFallback className={fallbackClassName}>{initial}</AvatarFallback>
+      {url ? <AvatarImage src={url} alt="" className="object-cover" /> : null}
+      <AvatarFallback
+        className={cn(
+          'rounded-none bg-cover-brand text-white',
+          fallbackClassName
+        )}
+      >
+        {initial}
+      </AvatarFallback>
     </Avatar>
   )
 }
 
-function StatChip({ children }: { children: React.ReactNode }) {
+/** One stacked metric (presentation :975-992): label over the figure. */
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <span className="rounded-md bg-muted px-3 py-1.5 text-label font-medium text-foreground">
-      {children}
-    </span>
+    <div className="text-start">
+      <dt className="text-label font-medium text-muted-foreground">{label}</dt>
+      <dd className="numeric mt-0.5 text-title-sm font-extrabold text-foreground">
+        {value}
+      </dd>
+    </div>
   )
 }
 
@@ -714,12 +809,12 @@ function UnderlineTab({
   return (
     <TabsTrigger
       value={value}
-      className="h-auto flex-none gap-2 rounded-none border-0 border-b-2 border-transparent px-5 pt-2 pb-1.5 text-body-sm font-normal text-muted-foreground hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none"
+      className="h-auto flex-none shrink-0 gap-2 rounded-none border-0 border-b-2 border-transparent px-4 pt-2 pb-2.5 text-body-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-link data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-link data-[state=active]:shadow-none dark:data-[state=active]:border-link dark:data-[state=active]:bg-transparent"
     >
       {icon}
       <span>{label}</span>
       {count === null ? null : (
-        <span className="rounded-full bg-muted px-2 py-0.5 text-label text-muted-foreground">
+        <span className="numeric rounded-sm bg-ink-900/6 px-1.5 py-0.5 text-caption font-semibold text-muted-foreground dark:bg-white/10">
           {count}
         </span>
       )}
@@ -727,108 +822,136 @@ function UnderlineTab({
   )
 }
 
-/** The bar's notice, which says when the owner is previewing as a visitor. */
-function OwnerNotice({ owner }: { owner: string }) {
-  const t = useTranslations('creatorPage.preview')
-  return <ByPerspective owner={owner} visitor={t('visitorNotice')} />
+/**
+ * An empty showcase (presentation posts :1480-1505, tiers :1114-1146): an
+ * icon tile, a title, a line and the owner's or visitor's next step. `tile`
+ * is the Tiers tab's narrower, rounder card.
+ */
+function ShowcaseEmpty({
+  icon,
+  title,
+  body,
+  action,
+  tile = false,
+}: {
+  icon: React.ReactNode
+  title: string
+  body: string
+  action?: React.ReactNode
+  tile?: boolean
+}) {
+  return (
+    <Card
+      className={cn(
+        'items-center gap-0 px-6 py-14 text-center shadow-none',
+        tile && 'mx-auto w-full max-w-lg rounded-tile'
+      )}
+    >
+      <span className="flex size-12 items-center justify-center rounded-md bg-ink-900/5 text-muted-foreground dark:bg-white/6">
+        {icon}
+      </span>
+      <h3
+        className={cn(
+          'text-body-lg font-bold text-foreground',
+          tile ? 'mt-3.5' : 'mt-4'
+        )}
+      >
+        {title}
+      </h3>
+      <p className="mt-1.5 max-w-sm text-body-sm leading-relaxed text-muted-foreground">
+        {body}
+      </p>
+      {action}
+    </Card>
+  )
 }
 
-/**
- * The owner's preview bar (presentation :537-573; FE-PAGE-06 @ af4966f
- * :693-773): this is how supporters see the page, with the visitor-view
- * switch, copy link, edit page (the edit-profile dialog, FE-PAGE-07) and
- * «create post» (→ the composer). No avatar shuffle.
- */
-function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
-  const t = useTranslations('creatorPage')
-  const tPanel = useTranslations('panel')
-
+/** The owner's «create post» in the Posts tab (owner, 2026-12-06 item 5). */
+function CreatePostButton() {
+  const t = useTranslations('creatorPage.posts')
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-200/70 bg-brand-50 px-5 py-3 dark:border-brand-500/20 dark:bg-brand-500/10">
-      <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden
-          className="size-2.5 shrink-0 rounded-full bg-brand-500 motion-safe:animate-pulse"
-        />
-        <p className="text-label font-medium text-brand-900 dark:text-brand-200">
-          <OwnerNotice owner={t('ownerNotice')} />
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <OwnerPreviewToggle />
-        <CopyLinkButton
-          url={pageUrl}
-          label={t('copyPageLink')}
-          variant="ghost"
-          size="sm"
-          className="bg-card shadow-xs"
-        />
-        <EditProfileButton
-          section="top"
-          size="sm"
-          variant="outline"
-          className="bg-card"
-        >
-          {t('editPage')}
-        </EditProfileButton>
-        <Button asChild size="sm">
-          <Link href="/posts/new">
-            <EditPostIcon aria-hidden className="size-3.5" />
-            {tPanel('newPost')}
-          </Link>
-        </Button>
-      </div>
-    </div>
+    <Button asChild size="sm" className={SMALL_ICONS}>
+      <Link href="/posts/new">
+        <EditPostIcon />
+        {t('create')}
+      </Link>
+    </Button>
   )
 }
 
 /**
- * The owner's bar on the preview of an unpublished page (`/me`, owner
- * decision 2026-11-22): the page as visitors will see it, "not published
- * yet", and the dashboard's one publish action (FE-STUDIO-03's provider, so
- * a single request and pending state; it refreshes the page on success,
- * which then shows the published bar). Held back with its reason while the
- * page has no active tier (CP-05), as on the dashboard (`/tire` and
- * `me/page/tiers` both list active tiers only); a page here always has a
- * username, or the preview would not exist.
+ * The owner's status bar (presentation :693-773 @ af4966f): what the page
+ * is (live preview, the visitor view, or a draft with its next step), the
+ * visitor-view switch, «edit page» (the edit-profile dialog, FE-PAGE-07) and
+ * «create post», or «publish» while the page is a draft (the dashboard's one
+ * publish action, FE-STUDIO-03's provider). Publishing is held back while
+ * the page has no active tier (CP-05).
  */
-function UnpublishedOwnerBar({
+function OwnerBar({
   creatorId,
+  unpublished,
   hasNoTier,
 }: {
   creatorId: number
+  unpublished: boolean
   hasNoTier: boolean
 }) {
   const t = useTranslations('creatorPage')
-  const tDashboard = useTranslations('panel.dashboard')
+  const tPanel = useTranslations('panel')
 
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-md border border-warning-border bg-warning-subtle px-5 py-3">
-      <div className="flex items-center gap-2.5 self-center">
-        <span
-          aria-hidden
-          className="size-2.5 shrink-0 rounded-full bg-warning"
-        />
-        <p className="text-label font-medium text-foreground">
-          <OwnerNotice owner={t('unpublishedNotice')} />
+    <div
+      className={cn(
+        'mb-5 flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3',
+        unpublished
+          ? 'border-amber-500/30 bg-amber-50/70 dark:border-amber-400/25 dark:bg-amber-500/10'
+          : 'bg-card dark:bg-ink-800/60'
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="text-label font-semibold text-foreground">
+          {unpublished ? (
+            t('owner.draftNotice')
+          ) : (
+            <ByPerspective
+              owner={t('owner.liveNotice')}
+              visitor={t('owner.visitorNotice')}
+            />
+          )}
         </p>
+        {unpublished ? (
+          <p className="mt-0.5 text-caption text-ink-600 dark:text-ink-300">
+            {t('owner.draftHint')}
+          </p>
+        ) : null}
       </div>
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <OwnerPreviewToggle />
         <EditProfileButton
           section="top"
           size="sm"
           variant="outline"
-          className="bg-card"
+          className={SMALL_ICONS}
         >
+          <PenLineIcon aria-hidden />
           {t('editPage')}
         </EditProfileButton>
-        <PublishPageProvider viewerId={creatorId}>
-          <PublishButton
-            withIcon
-            blockedReason={hasNoTier ? tDashboard('publishNeedsTier') : null}
-          />
-        </PublishPageProvider>
+        {unpublished ? (
+          <PublishPageProvider viewerId={creatorId}>
+            <PublishButton
+              blocked={hasNoTier}
+              icon={<RocketIcon aria-hidden />}
+              className={SMALL_ICONS}
+            />
+          </PublishPageProvider>
+        ) : (
+          <Button asChild size="sm" className={SMALL_ICONS}>
+            <Link href="/posts/new">
+              <EditPostIcon />
+              {tPanel('newPost')}
+            </Link>
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -842,53 +965,41 @@ function signInHref(creatorId: number) {
 }
 
 /**
- * Follow and Support / Join. Owner → edit page (the dialog). Anonymous → Follow signs in
- * and comes back. Signed in → a working Follow (FE-PAGE-02). Support / Join
- * opens the Tiers tab for every visitor, where joining waits for checkout
- * (FE-PAY-01). `compact` is the sticky header's version: Follow only from
- * `sm` up. `preview`: the owner previewing as a visitor (FE-PAGE-06) sees
- * Follow disabled, since the backend refuses following oneself.
+ * The visitor's Follow and «join» (presentation :881-921): Follow is dark,
+ * and once following an outline with a check; «join» opens the Tiers tab,
+ * where joining waits for checkout (FE-PAY-01). Anonymous → Follow signs in
+ * and comes back. `preview`: the owner previewing as a visitor (FE-PAGE-06)
+ * sees Follow disabled, since the backend refuses following oneself.
  */
 function CreatorActions({
   creatorId,
   viewer,
   following,
-  compact = false,
   preview = false,
 }: {
   creatorId: number
   viewer: CreatorPageViewer
   following: boolean
-  compact?: boolean
   preview?: boolean
 }) {
   const t = useTranslations('creatorPage')
 
-  if (viewer === 'owner' && !preview) {
-    return (
-      <EditProfileButton section="top" size="sm">
-        {t('editPage')}
-      </EditProfileButton>
-    )
-  }
   return (
     <>
-      <div className={compact ? 'hidden sm:block' : undefined}>
-        {preview ? (
-          <Button variant="outline" size="sm" disabled>
-            {t('follow')}
-          </Button>
-        ) : viewer === 'anonymous' ? (
-          <Button asChild variant="outline" size="sm">
-            <Link href={signInHref(creatorId)}>{t('follow')}</Link>
-          </Button>
-        ) : (
-          <FollowButton creatorId={creatorId} following={following} />
-        )}
-      </div>
-      <OpenTabButton tab="tiers" size="sm">
+      {preview ? (
+        <Button variant="dark" size="sm" className="min-w-28" disabled>
+          {t('follow')}
+        </Button>
+      ) : viewer === 'anonymous' ? (
+        <Button asChild variant="dark" size="sm" className="min-w-28">
+          <Link href={signInHref(creatorId)}>{t('follow')}</Link>
+        </Button>
+      ) : (
+        <FollowButton creatorId={creatorId} following={following} />
+      )}
+      <OpenTabButton tab="tiers" size="sm" className={SMALL_ICONS}>
         <HeartIcon aria-hidden className="fill-current" />
-        {t('support')}
+        {t('join')}
       </OpenTabButton>
     </>
   )
@@ -896,89 +1007,89 @@ function CreatorActions({
 
 /**
  * Join stays disabled for every visitor until checkout exists (FE-PAY-01,
- * FQ-32 item 6).
+ * FQ-32 item 6). The design's universal «عضویت», dark.
  */
 function JoinTierButton() {
   const t = useTranslations('creatorPage')
   return (
     <Button
-      variant="outline"
-      className="mt-4 w-full"
+      variant="dark"
+      className="w-full py-2.5"
       disabled
       aria-describedby="creator-join-soon"
     >
-      {t('joinTier')}
+      {t('join')}
     </Button>
   )
 }
 
 /**
- * One tier (presentation :1050-1106) without badge, trial or supporters.
- * `join` is the visitor's join button; nothing for the owner.
+ * One tier (presentation :1200-1353 @ af4966f): cover, name, monthly price,
+ * description, the call to action above the perks, a rule, then the perks.
+ * Not ported: «محبوب‌ترین» and the yearly price (no contract, FQ-40).
  */
 function TierCard({
   tier,
-  join,
+  action,
 }: {
   tier: CreatorTier
-  join: React.ReactNode
+  action: React.ReactNode
 }) {
   const t = useTranslations('creatorPage')
 
   return (
-    <Card className="flex-1 gap-0 overflow-hidden p-0">
+    <Card className="flex-1 gap-0 overflow-hidden rounded-tile border-input p-0 transition-all duration-200 hover:border-foreground/20 hover:shadow-md">
       {tier.coverUrl ? (
-        // No allowed host in `images.remotePatterns` yet: unoptimized, as
-        // the creator's own pages render the same URLs.
-        <Image
-          src={tier.coverUrl}
-          alt={t('tierCoverAlt', { title: tier.title })}
-          width={640}
-          height={256}
-          unoptimized
-          className="h-32 w-full object-cover"
-        />
+        <div className="relative h-36 w-full overflow-hidden bg-ink-900">
+          {/* No allowed host in `images.remotePatterns` yet: unoptimized,
+              as the creator's own pages render the same URLs. */}
+          <Image
+            src={tier.coverUrl}
+            alt={t('tierCoverAlt', { title: tier.title })}
+            width={640}
+            height={288}
+            unoptimized
+            className="size-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
+        </div>
       ) : null}
-      <div className="flex flex-1 flex-col p-5">
-        <h3 dir="auto" className="text-subtitle font-bold text-foreground">
+      <div className="flex flex-1 flex-col p-6">
+        <h3 dir="auto" className="text-title-sm font-extrabold text-foreground">
           {tier.title}
         </h3>
-        <p className="mt-2 flex items-baseline gap-1">
-          <span className="numeric text-title font-black text-foreground">
-            <Money
-              amountToman={tier.priceToman}
-              unitClassName="text-body font-medium text-muted-foreground"
-            />
-          </span>
-          <span className="text-label font-medium text-muted-foreground">
-            {t('perMonth')}
-          </span>
-        </p>
+        <div className="mt-3.5 min-h-17">
+          <p className="flex flex-wrap items-baseline gap-1.5">
+            <span className="numeric text-headline leading-none font-black text-foreground">
+              <Money amountToman={tier.priceToman} />
+            </span>
+            <span className="text-label font-medium text-muted-foreground">
+              {t('perMonth')}
+            </span>
+          </p>
+        </div>
         {tier.description ? (
           <p
             dir="auto"
-            className="mt-2 text-body-sm leading-6 text-muted-foreground"
+            className="mt-3 text-body-sm leading-relaxed text-muted-foreground"
           >
             {tier.description}
           </p>
         ) : null}
-        <div aria-hidden className="my-4 h-px bg-border" />
-        {tier.benefits.length > 0 ? (
-          <ul className="grid flex-1 content-start gap-2 text-label leading-relaxed text-foreground">
-            {tier.benefits.map((benefit) => (
-              <li key={benefit.id} className="flex items-start gap-2">
-                <CheckIcon
-                  aria-hidden
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                />
-                <span dir="auto">{benefit.title}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex-1" />
-        )}
-        {join}
+        <div className="mt-5">{action}</div>
+        <div aria-hidden className="my-5 h-px bg-border" />
+        <ul className="grid flex-1 content-start gap-2.5 text-body-sm leading-relaxed text-ink-700 dark:text-ink-200">
+          {tier.benefits.map((benefit) => (
+            <li key={benefit.id} className="flex items-start gap-2.5">
+              <CheckIcon
+                aria-hidden
+                strokeWidth={2.5}
+                className="mt-1 size-4 shrink-0 text-link"
+              />
+              <span dir="auto">{benefit.title}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </Card>
   )

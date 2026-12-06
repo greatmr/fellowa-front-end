@@ -47,6 +47,9 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof I18nNavigation>()),
   useRouter: () => ({ refresh: publish.refresh }),
 }))
+// A post's share link is built from the public origin (FE-PAGE-08).
+vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://api.fellowa.test/api')
+vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://fellowa.test')
 
 import type { CreatorPageViewer } from '@/features/creator-page/server/load-creator-page'
 import type {
@@ -204,19 +207,18 @@ afterEach(() => {
 
 describe('CreatorPageView (FE-PAGE-01/03)', () => {
   describe('identity', () => {
-    it('shows the name, category, follower and post chips', () => {
+    it('shows the name, the category as text, and the stacked stats', () => {
       renderPage('anonymous', { posts: postPage([rawFull()], { total: 41 }) })
 
       expect(
         screen.getByRole('heading', { level: 1, name: '@dana' })
       ).toBeVisible()
       expect(page().getByText('Music')).toBeVisible()
-      expect(
-        page().getByText('1,200', { exact: false }).closest('span')
-      ).toHaveTextContent('1,200 followers')
-      expect(page().getByText(/published posts/)).toHaveTextContent(
-        '41 published posts'
-      )
+      // Label over the figure (presentation :972-994).
+      const stats = page().getByText('Followers').closest('dl')
+      if (!stats) throw new Error('no stats list')
+      expect(stats).toHaveTextContent('Followers1,200')
+      expect(stats).toHaveTextContent('Posts41')
       // No member count is public (FQ-32 item 3).
       expect(screen.queryByText(/\d[^]*\bmembers?\b/i)).toBeNull()
     })
@@ -241,30 +243,30 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
     it('renders in Persian with every key present', () => {
       renderPage('anonymous', {}, 'fa')
 
-      expect(page().getByText('۱٬۲۰۰', { exact: false })).toBeVisible()
+      expect(page().getByText('۱٬۲۰۰')).toBeVisible()
       expect(page().getByRole('tab', { name: /پلن‌های عضویت/ })).toBeVisible()
     })
   })
 
   describe('actions per viewer', () => {
-    it('sends an anonymous visitor to sign in to follow; Support opens Tiers', async () => {
+    it('sends an anonymous visitor to sign in to follow; Join opens Tiers', async () => {
       const user = userEvent.setup()
       renderPage('anonymous')
 
       expect(
         page().getByRole('link', { name: 'Follow' }).getAttribute('href')
       ).toMatch(/\/auth\?returnTo=%2Fcreators%2F4$/)
-      await user.click(page().getByRole('button', { name: 'Support / Join' }))
+      await user.click(page().getByRole('button', { name: 'Join' }))
       expect(page().getByRole('tab', { name: /tiers/ })).toHaveAttribute(
         'aria-selected',
         'true'
       )
       expect(window.location.search).toBe('?tab=tiers')
       // Join waits for checkout for everyone (FQ-32 item 6).
-      expect(
-        page().getByRole('button', { name: 'Join this tier' })
-      ).toBeDisabled()
-      expect(page().getByText('Joining a tier opens soon.')).toBeVisible()
+      const panel = screen.getByRole('tabpanel', { name: /tiers/ })
+      const join = within(panel).getByRole('button', { name: 'Join' })
+      expect(join).toBeDisabled()
+      expect(join).toHaveAccessibleDescription('Joining a tier opens soon.')
     })
 
     it('gives a signed-in visitor a working Follow and a disabled Join', async () => {
@@ -273,11 +275,9 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
       expect(page().getByRole('button', { name: 'Follow' })).toBeEnabled()
       expect(page().queryByRole('link', { name: 'Follow' })).toBeNull()
-      await user.click(page().getByRole('button', { name: 'Support / Join' }))
+      await user.click(page().getByRole('button', { name: 'Join' }))
       const panel = screen.getByRole('tabpanel', { name: /tiers/ })
-      expect(
-        within(panel).getByRole('button', { name: 'Join this tier' })
-      ).toBeDisabled()
+      expect(within(panel).getByRole('button', { name: 'Join' })).toBeDisabled()
       expect(
         within(panel).getByText('Joining a tier opens soon.')
       ).toBeVisible()
@@ -293,30 +293,39 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       const user = userEvent.setup()
       renderPage('owner', { ownPage: { isPublished: true } })
 
-      expect(page().getByText(/live preview of your public page/)).toBeVisible()
+      expect(page().getByText(/Live preview of your public page/)).toBeVisible()
       // Edit in the preview bar and beside the avatar (FE-PAGE-07), both
       // opening the dialog; copy only in the bar. Nothing links to /settings.
       expect(page().getAllByRole('button', { name: 'Edit page' })).toHaveLength(
         2
       )
       expect(page().queryByRole('link', { name: 'Edit page' })).toBeNull()
-      expect(page().queryByRole('button', { name: 'Share' })).toBeNull()
-      expect(
-        page().getByRole('button', { name: 'Copy page link' })
-      ).toBeEnabled()
+      expect(page().getByRole('button', { name: 'Copy link' })).toBeEnabled()
       expect(page().queryByRole('button', { name: /Follow/ })).toBeNull()
       expect(page().queryByRole('link', { name: 'Follow' })).toBeNull()
+      expect(page().queryByRole('button', { name: 'Join' })).toBeNull()
+      // The owner's create-post (owner, 2026-12-06 item 5).
       expect(
-        page().queryByRole('button', { name: 'Support / Join' })
-      ).toBeNull()
+        within(screen.getByRole('tabpanel', { name: /Posts/ })).getByRole(
+          'link',
+          { name: 'New post' }
+        )
+      ).toHaveAttribute('href', expect.stringMatching(/\/posts\/new$/))
       await user.click(page().getByRole('tab', { name: /tiers/ }))
-      expect(screen.queryByText('Join this tier')).toBeNull()
+      const panel = screen.getByRole('tabpanel', { name: /tiers/ })
+      expect(within(panel).queryByRole('button', { name: 'Join' })).toBeNull()
+      expect(
+        within(panel).getByRole('link', { name: 'Manage and create tiers' })
+      ).toHaveAttribute('href', expect.stringMatching(/\/tiers$/))
+      expect(
+        within(panel).getByRole('link', { name: 'Edit this tier' })
+      ).toHaveAttribute('href', expect.stringMatching(/\/tiers$/))
     })
 
     it('shows no preview bar to anyone but the owner', () => {
       renderPage('signedIn')
 
-      expect(screen.queryByText(/live preview of your public page/)).toBeNull()
+      expect(screen.queryByText(/Live preview of your public page/)).toBeNull()
     })
   })
 
@@ -375,19 +384,34 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
     it('shows a visitor no goal card when there is none', () => {
       renderPage('signedIn', { goal: null })
       expect(screen.queryByRole('progressbar')).toBeNull()
-      expect(screen.queryByText('No goal yet')).toBeNull()
+      expect(screen.queryByText('No active goal')).toBeNull()
     })
 
-    it('shows the owner on /me their hidden goal with a badge and an edit button', () => {
+    it('shows the owner on /me their visible goal with an edit button', () => {
       renderPage('owner', {
         ownPage: { isPublished: true },
-        ownGoal: { goal: { ...goal, isVisible: false } },
+        ownGoal: { goal },
       })
-      expect(page().getByText('Hidden from visitors')).toBeVisible()
+      expect(page().getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '25'
+      )
       expect(
         page().getByRole('button', { name: 'Edit goal' })
       ).toBeInTheDocument()
       expect(goalActions.getOwnGoalAction).not.toHaveBeenCalled()
+    })
+
+    it('shows the owner a hidden goal as the empty card, as designed', () => {
+      renderPage('owner', {
+        ownPage: { isPublished: true },
+        ownGoal: { goal: { ...goal, isVisible: false } },
+      })
+      expect(page().getByText('No active goal')).toBeVisible()
+      expect(
+        page().getByRole('button', { name: 'Create a new goal' })
+      ).toBeInTheDocument()
+      expect(page().queryByRole('progressbar')).toBeNull()
     })
 
     it('offers the owner on /me to create a goal when there is none', () => {
@@ -395,9 +419,9 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         ownPage: { isPublished: false },
         ownGoal: { goal: null },
       })
-      expect(page().getByText('No goal yet')).toBeVisible()
+      expect(page().getByText('No active goal')).toBeVisible()
       expect(
-        page().getByRole('button', { name: 'Create a goal' })
+        page().getByRole('button', { name: 'Create a new goal' })
       ).toBeInTheDocument()
     })
 
@@ -419,21 +443,35 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       })
       renderPage('anonymous')
 
-      await user.click(page().getByRole('button', { name: 'Share' }))
+      await user.click(page().getByRole('button', { name: 'Copy link' }))
 
       expect(writeText).toHaveBeenCalledWith(PAGE_URL)
     })
 
     it('cannot copy without a configured origin', () => {
       renderPage('anonymous', { pageUrl: null })
-      expect(page().getByRole('button', { name: 'Share' })).toBeDisabled()
+      expect(page().getByRole('button', { name: 'Copy link' })).toBeDisabled()
     })
 
     it("cannot copy the owner's link without a configured origin", () => {
       renderPage('owner', { pageUrl: null })
-      expect(
-        page().getByRole('button', { name: 'Copy page link' })
-      ).toBeDisabled()
+      expect(page().getByRole('button', { name: 'Copy link' })).toBeDisabled()
+    })
+
+    it("copies a post's reader address from its card", async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      })
+      renderPage('anonymous')
+
+      await user.click(page().getByRole('button', { name: 'Copy post link' }))
+
+      expect(writeText).toHaveBeenCalledWith(
+        'https://fellowa.test/creators/4/posts/9'
+      )
     })
   })
 
@@ -488,9 +526,13 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       expect(container).not.toHaveTextContent(PREVIEW)
       expect(container).not.toHaveTextContent(OPEN_PART)
       expect(container).not.toHaveTextContent(FREE_BODY)
-      expect(
-        screen.getAllByRole('button', { name: 'See the tiers' })
-      ).toHaveLength(2)
+      const gates = screen.getAllByRole('region', {
+        name: "This post is for the creator's members",
+      })
+      expect(gates).toHaveLength(2)
+      for (const gate of gates) {
+        expect(within(gate).getByRole('button', { name: 'Join' })).toBeEnabled()
+      }
     })
 
     it('links each post to its reader (FE-CONT-01)', () => {
@@ -499,20 +541,24 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       expect(
         screen.getByRole('link', { name: 'Hello world' }).getAttribute('href')
       ).toMatch(/\/creators\/4\/posts\/9$/)
-      for (const link of screen.getAllByRole('link', {
-        name: 'Open the post',
-      })) {
-        expect(link.getAttribute('href')).toMatch(
-          /\/creators\/4\/posts\/1[01]$/
-        )
-      }
+      // Gated posts too: the title is the way in (no «open the post»).
+      expect(
+        screen.getByRole('link', { name: 'Half open' }).getAttribute('href')
+      ).toMatch(/\/creators\/4\/posts\/10$/)
+      expect(
+        screen.getByRole('link', { name: 'Members video' }).getAttribute('href')
+      ).toMatch(/\/creators\/4\/posts\/11$/)
+      expect(screen.getAllByText('Locked content')).toHaveLength(2)
     })
 
     it("the gate's call to action opens the Tiers tab", async () => {
       const user = userEvent.setup()
       renderPage('anonymous', { posts: postPage([rawTeaser()]) })
 
-      await user.click(screen.getByRole('button', { name: 'See the tiers' }))
+      const gate = screen.getByRole('region', {
+        name: "This post is for the creator's members",
+      })
+      await user.click(within(gate).getByRole('button', { name: 'Join' }))
 
       expect(page().getByRole('tab', { name: /tiers/ })).toHaveAttribute(
         'aria-selected',
@@ -525,13 +571,13 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       const user = userEvent.setup()
       renderPage('anonymous', { posts: mixed() })
 
-      await user.click(screen.getByRole('button', { name: 'Free posts' }))
-      expect(screen.getByText('Showing 1 of 3 loaded posts')).toBeVisible()
+      await user.click(screen.getByRole('button', { name: 'Free' }))
       expect(screen.getByRole('link', { name: 'Hello world' })).toBeVisible()
       expect(screen.queryByRole('link', { name: 'Half open' })).toBeNull()
 
       await user.click(screen.getByRole('button', { name: 'Members only' }))
-      expect(screen.getByText('Showing 2 of 3 loaded posts')).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Half open' })).toBeVisible()
+      expect(screen.getByRole('link', { name: 'Members video' })).toBeVisible()
       expect(screen.queryByRole('link', { name: 'Hello world' })).toBeNull()
     })
 
@@ -541,7 +587,7 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
       await user.click(screen.getByRole('button', { name: 'Members only' }))
       expect(
-        screen.getByText('No posts in this category among those loaded.')
+        screen.getByText('No post matches this filter or search')
       ).toBeVisible()
       await user.click(screen.getByRole('button', { name: 'Show all posts' }))
       expect(screen.getByRole('link', { name: 'Hello world' })).toBeVisible()
@@ -556,7 +602,8 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       expect(
         screen.getByText("Posts couldn't be loaded. Try again later.")
       ).toBeVisible()
-      expect(page().queryByText(/published posts/)).toBeNull()
+      // No post figure in the stats when the list is unknown.
+      expect(page().queryByText('Posts', { selector: 'dt' })).toBeNull()
       expect(page().getByRole('tab', { name: /^Posts$/ })).toBeVisible()
     })
 
@@ -566,19 +613,37 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         posts: postPage([rawFull(), rawPartial(), rawTeaser()]),
       })
 
-      await user.click(screen.getByRole('button', { name: 'Free posts' }))
+      await user.click(screen.getByRole('button', { name: 'Free' }))
       await user.click(page().getByRole('tab', { name: 'About' }))
       await user.click(page().getByRole('tab', { name: /Posts/ }))
 
-      expect(
-        screen.getByRole('button', { name: 'Free posts' })
-      ).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: 'Free' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
     })
 
     it('shows the empty state when the creator has no posts', () => {
       renderPage('anonymous', { posts: postPage([]) })
 
-      expect(screen.getByText('No posts yet.')).toBeVisible()
+      expect(screen.getByText('No posts on this page yet')).toBeVisible()
+      expect(
+        screen.queryByRole('link', { name: 'Create your first post' })
+      ).toBeNull()
+    })
+
+    it('offers the owner the first post from the empty state', () => {
+      renderPage('owner', {
+        ownPage: { isPublished: true },
+        posts: postPage([]),
+      })
+
+      expect(
+        screen.getByText("You haven't published a post on your page yet")
+      ).toBeVisible()
+      expect(
+        screen.getByRole('link', { name: 'Create your first post' })
+      ).toHaveAttribute('href', expect.stringMatching(/\/posts\/new$/))
     })
 
     it('loads the next page and keeps each post once', async () => {
@@ -668,10 +733,31 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       )
     })
 
-    it('shows the empty state with no tiers', () => {
+    it('shows the empty state with no tiers, and a way to the posts', async () => {
+      const user = userEvent.setup()
       renderPage('anonymous', { tiers: [], initialTab: 'tiers' })
 
-      expect(screen.getByText('No tiers yet.')).toBeVisible()
+      expect(screen.getByText('No membership tier yet')).toBeVisible()
+      expect(screen.queryByText('Joining a tier opens soon.')).toBeNull()
+      await user.click(
+        screen.getByRole('button', { name: 'See posts and one-time support' })
+      )
+      expect(page().getByRole('tab', { name: /Posts/ })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    })
+
+    it('offers the owner the first tier from the empty state', () => {
+      renderPage('owner', {
+        ownPage: { isPublished: true },
+        tiers: [],
+        initialTab: 'tiers',
+      })
+
+      expect(
+        screen.getByRole('link', { name: 'Create your first tier' })
+      ).toHaveAttribute('href', expect.stringMatching(/\/tiers$/))
     })
 
     it('keeps the page when only the tier list failed', () => {
@@ -696,13 +782,16 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow ugc')
     })
 
-    it('shows the empty state with no bio and no links', () => {
+    it('shows the heading and the no-links line with no bio and no links', () => {
       renderPage('anonymous', {
         initialTab: 'about',
         profile: { bio: null, links: [] },
       })
 
-      expect(screen.getByText('Nothing here yet.')).toBeVisible()
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'About @dana' })
+      ).toBeVisible()
+      expect(screen.getByText('This page has no external links.')).toBeVisible()
     })
   })
 
@@ -744,9 +833,7 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       )
       expect(sticky()).toHaveAttribute('data-state', 'shown')
       expect(sticky()).not.toHaveAttribute('inert')
-      expect(
-        within(sticky() as HTMLElement).getByText('1,200 followers')
-      ).toBeVisible()
+      expect(within(sticky() as HTMLElement).getByText('@dana')).toBeVisible()
 
       act(() =>
         notify([
@@ -976,7 +1063,7 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
     it('shows the not-published bar with publish and edit, and nothing to share', () => {
       renderPage('owner', unpublished)
 
-      expect(page().getByText(/isn't published yet/)).toBeVisible()
+      expect(page().getByText(/is a draft and isn't public yet/)).toBeVisible()
       expect(page().getByRole('button', { name: 'Publish page' })).toBeEnabled()
       expect(page().getAllByRole('button', { name: 'Edit page' })).toHaveLength(
         2
@@ -986,18 +1073,16 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         screen.queryByRole('button', { name: /Copy page link/ })
       ).toBeNull()
       expect(screen.queryByRole('button', { name: /Copy link/ })).toBeNull()
-      expect(screen.queryByText(/live preview of your public page/)).toBeNull()
+      expect(screen.queryByText(/Live preview of your public page/)).toBeNull()
       // No self-follow or join for the owner.
       expect(page().queryByRole('button', { name: /Follow/ })).toBeNull()
-      expect(
-        page().queryByRole('button', { name: 'Support / Join' })
-      ).toBeNull()
+      expect(page().queryByRole('button', { name: 'Join' })).toBeNull()
     })
 
     it('renders in Persian with every key present', () => {
       renderPage('owner', unpublished, 'fa')
 
-      expect(page().getByText(/صفحه شما هنوز منتشر نشده/)).toBeVisible()
+      expect(page().getByText(/هنوز برای عموم منتشر نشده/)).toBeVisible()
       expect(page().getByRole('button', { name: /انتشار صفحه/ })).toBeVisible()
     })
 
@@ -1015,15 +1100,16 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       ).toBeDisabled()
     })
 
-    it('holds publishing back with its reason while there is no tier', () => {
+    it('holds publishing back while there is no tier, without the removed hint', () => {
       renderPage('owner', { ...unpublished, tiers: [] })
 
       expect(
         page().getByRole('button', { name: 'Publish page' })
       ).toBeDisabled()
+      // The owner removed the hint (2026-12-06); CP-05 still holds.
       expect(
-        page().getByText('Create a membership tier before you publish.')
-      ).toBeVisible()
+        page().queryByText(/membership tier before you publish/)
+      ).toBeNull()
     })
 
     it('links posts to the editor and loads more from the me/page route', async () => {
@@ -1091,11 +1177,11 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         posts: postPage([rawFull(9)], { total: 2, next: 2 }),
       })
 
-      expect(page().getByText(/live preview of your public page/)).toBeVisible()
-      expect(
-        page().getByRole('button', { name: 'Copy page link' })
-      ).toBeEnabled()
-      expect(page().getByRole('link', { name: 'Edit page' })).toBeVisible()
+      expect(page().getByText(/Live preview of your public page/)).toBeVisible()
+      expect(page().getByRole('button', { name: 'Copy link' })).toBeEnabled()
+      expect(page().getAllByRole('button', { name: 'Edit page' })).toHaveLength(
+        2
+      )
       expect(page().queryByRole('button', { name: 'Publish page' })).toBeNull()
       // The sticky header's icon copy is back too (hidden before publication).
       expect(
@@ -1161,7 +1247,6 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
       const search = screen.getByRole('searchbox', { name: 'Search posts' })
       await user.type(search, 'members')
-      expect(screen.getByText('Showing 1 of 3 loaded posts')).toBeVisible()
       expect(screen.getByRole('link', { name: 'Members video' })).toBeVisible()
       expect(screen.queryByRole('link', { name: 'Hello world' })).toBeNull()
 
@@ -1172,26 +1257,33 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
       await user.click(screen.getByRole('button', { name: 'Members only' }))
       expect(
-        screen.getByText('No loaded post matches this filter or search.')
+        screen.getByText('No post matches this filter or search')
       ).toBeVisible()
       await user.click(screen.getByRole('button', { name: 'Show all posts' }))
       expect(search).toHaveValue('')
-      expect(screen.getByText('Showing 3 of 3 loaded posts')).toBeVisible()
+      for (const title of ['Hello world', 'Half open', 'Members video']) {
+        expect(screen.getByRole('link', { name: title })).toBeVisible()
+      }
     })
 
-    it('offers the owner «new post» in the published bar', () => {
+    it('offers the owner «new post» in the published bar and the Posts tab', () => {
       renderPage('owner', published)
 
-      expect(
-        page().getByRole('link', { name: 'New post' }).getAttribute('href')
-      ).toMatch(/\/posts\/new$/)
+      const links = page().getAllByRole('link', { name: 'New post' })
+      expect(links).toHaveLength(2)
+      for (const link of links) {
+        expect(link.getAttribute('href')).toMatch(/\/posts\/new$/)
+      }
     })
 
     it('switches the owner to the visitor view and back, display only', async () => {
       const user = userEvent.setup()
       renderPage('owner', { ...published, initialTab: 'tiers' })
 
-      expect(screen.queryByText('Join this tier')).toBeNull()
+      const tiersPanel = () => screen.getByRole('tabpanel', { name: /tiers/ })
+      expect(
+        within(tiersPanel()).queryByRole('button', { name: 'Join' })
+      ).toBeNull()
       await user.click(page().getByRole('button', { name: 'Visitor view' }))
 
       expect(
@@ -1200,39 +1292,35 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
       // The visitor's controls, but no self-follow and no working join.
       expect(page().getByRole('button', { name: 'Follow' })).toBeDisabled()
       expect(
-        page().getByRole('button', { name: 'Support / Join' })
-      ).toBeVisible()
-      for (const join of page().getAllByRole('button', {
-        name: 'Join this tier',
-      })) {
-        expect(join).toBeDisabled()
-      }
+        within(tiersPanel()).getByRole('button', { name: 'Join' })
+      ).toBeDisabled()
       expect(page().getByRole('button', { name: /Pay/ })).toBeDisabled()
-      expect(page().queryByRole('button', { name: /Create a goal/ })).toBeNull()
+      expect(
+        page().queryByRole('button', { name: /Create a new goal/ })
+      ).toBeNull()
 
       await user.click(
         page().getByRole('button', { name: 'Back to owner view' })
       )
-      expect(page().getByText(/live preview of your public page/)).toBeVisible()
+      expect(page().getByText(/Live preview of your public page/)).toBeVisible()
       expect(page().queryByRole('button', { name: 'Follow' })).toBeNull()
     })
 
-    it('prompts the owner to write an introduction when About is empty', () => {
+    it('gives the owner «edit introduction» and the links hint when About is empty', () => {
       renderPage('owner', {
         ...published,
         initialTab: 'about',
         profile: { bio: null, links: [] },
       })
 
+      const about = within(screen.getByRole('tabpanel', { name: /About/ }))
       expect(
-        page().getByText('Your page has no introduction yet')
+        about.getByRole('button', { name: 'Edit introduction' })
       ).toBeVisible()
       expect(
-        within(page().getByRole('tabpanel')).getByRole('button', {
-          name: 'Edit introduction',
-        })
+        about.getByText(/haven't added your social links yet/)
       ).toBeVisible()
-      expect(page().queryByText('Nothing here yet.')).toBeNull()
+      expect(about.queryByText('This page has no external links.')).toBeNull()
     })
 
     it('tells the owner where to add links when only the bio is set', () => {
@@ -1294,13 +1382,12 @@ describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
 
     await user.click(trigger())
 
-    const uploads = dialog().getAllByRole('button', { name: 'Upload image' })
-    const focused = document.activeElement
-    expect(uploads).toContain(focused)
-    // Cover first, avatar second, as in the prototype.
-    expect(uploads.indexOf(focused as HTMLElement)).toBe(
-      name === 'the cover' ? 0 : 1
-    )
+    // The section's upload link (the dashed tile beside it has the same
+    // name); cover first, avatar second, as in the prototype.
+    const upload = dialog().getAllByRole('button', {
+      name: name === 'the cover' ? 'Upload your own image' : 'Upload photo',
+    })[0]
+    expect(upload).toHaveFocus()
   })
 
   it('opens on the About text from the About tab', async () => {
@@ -1340,7 +1427,8 @@ describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
 
     await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
     await user.type(dialog().getByLabelText('Page name'), 'Dana Atelier')
-    await user.type(dialog().getByLabelText('X (Twitter)'), 'x.com/dana')
+    // Placeholders only, as designed; each field is named for AT.
+    await user.type(dialog().getByLabelText('Twitter / X'), 'x.com/dana')
     await user.click(dialog().getByRole('button', { name: 'Save changes' }))
 
     expect(profileActions.updateOwnAboutAction).toHaveBeenCalledExactlyOnceWith(
@@ -1481,20 +1569,14 @@ describe('BE-USER-10 fields on the page (FE-PAGE-07)', () => {
     expect(screen.queryByText(/1,200/)).toBeNull()
   })
 
-  it('keeps them for the owner, with a hint, and hides them in the visitor view', async () => {
-    const user = userEvent.setup()
+  it('hides them for the owner too, as designed, with no hint', () => {
     renderPage('owner', {
       ownPage: { isPublished: true },
       profile: { showPublicStats: false },
     })
 
-    expect(page().getByText(/1,200/)).toBeVisible()
-    expect(
-      page().getByText(
-        'Page stats are hidden from visitors; only you see them.'
-      )
-    ).toBeVisible()
-    await user.click(page().getByRole('button', { name: 'Visitor view' }))
+    // The prototype's switch hides the counts on the page itself (:973).
     expect(page().queryByText(/1,200/)).toBeNull()
+    expect(page().queryByText(/hidden from visitors/)).toBeNull()
   })
 })

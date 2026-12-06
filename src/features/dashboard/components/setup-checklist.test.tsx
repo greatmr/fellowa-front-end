@@ -115,14 +115,13 @@ describe('SetupChecklist (FE-STUDIO-02 re-port, CP-04)', () => {
     expect(mocks.refresh).toHaveBeenCalledOnce()
   })
 
-  it('holds the publish row back with its reason before there is a tier', () => {
+  it('holds the publish row back before there is a tier, without the removed hint', () => {
     renderChecklist({ ...fresh, username: 'sara' })
 
     const row = screen.getByRole('button', { name: /Publish your page/ })
     expect(row).toBeDisabled()
-    expect(row).toHaveAccessibleDescription(
-      'Create a membership tier before you publish.'
-    )
+    // The owner removed the hint (2026-12-06, FE-PAGE-08); CP-05 still holds.
+    expect(row).not.toHaveAccessibleDescription()
   })
 
   it('hides for the rest of the session on «later»', async () => {

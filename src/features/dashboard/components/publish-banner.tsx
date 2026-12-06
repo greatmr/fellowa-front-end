@@ -66,6 +66,7 @@ export function PublishBanner({
             <PublishButton
               variant="inverse"
               withIcon
+              blocked={blockedBy !== null}
               blockedReason={blockedKey ? t(blockedKey) : null}
             />
           </div>

@@ -746,7 +746,6 @@
         }
       },
       "publishNeedsUsername": "Choose a username before you publish.",
-      "publishNeedsTier": "Create a membership tier before you publish.",
       "publishFailed": "The page could not be published. Try again.",
       "published": "Your page is now public.",
       "sessionExpired": "Your session has ended. Sign in again.",
@@ -840,10 +839,7 @@
   },
   "creatorPage": {
     "unnamed": "Unnamed creator",
-    "followers": "{count, plural, one {<b>{formatted}</b> follower} other {<b>{formatted}</b> followers}}",
     "follow": "Follow",
-    "support": "Support / Join",
-    "joinTier": "Join this tier",
     "comingSoon": "Joining a tier opens soon.",
     "editPage": "Edit page",
     "tabs": {
@@ -851,15 +847,13 @@
       "tiers": "Membership tiers",
       "about": "About",
       "withCount": "{label} ({count})",
-      "collections": "Collections"
+      "collections": "Collections",
+      "tiersShort": "Tiers"
     },
-    "emptyPosts": "No posts yet.",
-    "emptyTiers": "No tiers yet.",
-    "emptyAbout": "Nothing here yet.",
     "links": {
       "video": "Video",
       "instagram": "Instagram",
-      "twitter": "X (Twitter)",
+      "twitter": "Twitter / X",
       "youtube": "YouTube",
       "facebook": "Facebook",
       "telegram": "Telegram",
@@ -869,22 +863,16 @@
     "following": "Following",
     "followFailed": "That didn't work. Try again.",
     "sessionExpired": "Your session ended. Sign in again.",
-    "postsCount": "{count, plural, one {<b>{formatted}</b> published post} other {<b>{formatted}</b> published posts}}",
-    "stickySubtitle": "{count, plural, one {{formatted} follower} other {{formatted} followers}}",
-    "share": "Share",
     "copyLink": "Copy link",
     "copyPageLink": "Copy page link",
     "linkCopied": "Page link copied.",
     "copyFailed": "Couldn't copy the link. Copy it from the address bar.",
-    "ownerNotice": "This is a live preview of your public page. Your supporters see it just like this.",
     "tabsLabel": "Page sections",
     "posts": {
       "filterLabel": "Filter posts",
       "all": "All",
-      "free": "Free posts",
+      "free": "Free",
       "members": "Members only",
-      "showing": "{count, plural, other {Showing # of {loaded} loaded posts}}",
-      "emptyFilter": "No posts in this category among those loaded.",
       "showAll": "Show all posts",
       "loadMore": "Load more posts",
       "loadingMore": "Loading…",
@@ -893,18 +881,25 @@
       "freeBadge": "Free for everyone",
       "membersBadge": "Members only",
       "gateTitle": "This post is for the creator's members",
-      "seeTiers": "See the tiers",
-      "openPost": "Open the post",
       "searchLabel": "Search posts",
       "searchPlaceholder": "Search posts…",
-      "clearSearch": "Clear search",
-      "emptySearch": "No loaded post matches this filter or search."
+      "emptyFiltered": "No post matches this filter or search",
+      "emptyOwnerTitle": "You haven't published a post on your page yet",
+      "emptyOwnerBody": "Publish a first piece, a work or a welcome note so visitors get to know your style.",
+      "emptyTitle": "No posts on this page yet",
+      "emptyBody": "Follow this creator to hear as soon as the first post is out.",
+      "createFirst": "Create your first post",
+      "create": "New post",
+      "copyPostLink": "Copy post link",
+      "postLinkCopied": "Post link copied",
+      "postLinkFailed": "Couldn't copy the post link.",
+      "lockedContent": "Locked content"
     },
-    "tiersHeading": "Monthly membership tiers",
-    "tiersIntro": "Joining any tier gives you its benefits and directly supports {name} in making more.",
+    "tiersHeading": "Choose a membership tier",
+    "tiersIntro": "Joining any tier opens the exclusive content and supports {name} directly.",
     "perMonth": "/ month",
     "tierCoverAlt": "Cover of {title}",
-    "aboutHeading": "My story and the goal of this page",
+    "aboutHeading": "About {name}",
     "linksHeading": "Official channels",
     "postsUnavailable": "Posts couldn't be loaded. Try again later.",
     "collections": {
@@ -917,7 +912,6 @@
       "emptyPosts": "No published posts in this collection yet.",
       "gone": "This collection is no longer available."
     },
-    "unpublishedNotice": "Your page isn't published yet. Once it is, visitors will see it just like this.",
     "supportCard": {
       "title": "One-time support",
       "subtitle": "Any amount, no membership needed",
@@ -926,38 +920,34 @@
       "unit": "Toman",
       "presets": "Suggested amounts",
       "pay": "Pay and support",
-      "comingSoon": "One-time support payments are coming soon."
+      "comingSoon": "One-time support payments are coming soon.",
+      "goalSubtitle": "Towards the goal: {title} ({percent}%)",
+      "goalTitle": "Towards the active goal: {title}",
+      "payAmount": "Pay {amount}"
     },
     "sideColumnLabel": "Goal and support",
     "goal": {
-      "badge": "Current goal",
-      "hidden": "Hidden from visitors",
+      "badge": "Active studio goal",
       "edit": "Edit",
       "editLabel": "Edit goal",
       "progressLabel": "Goal progress",
       "percent": "{percent}% complete",
       "ofTarget": "of <target></target>",
       "reached": "Goal reached",
-      "emptyTitle": "No goal yet",
-      "emptyBody": "Set a goal for new gear or your next project so supporters can see it on your page.",
-      "create": "Create a goal",
+      "emptyTitle": "No active goal",
+      "emptyBody": "Set a goal for new gear or your next project so supporters can help complete it with one-time support.",
+      "create": "Create a new goal",
       "unavailable": "Your goal couldn't be loaded.",
       "dialog": {
-        "createTitle": "Set a goal",
-        "editTitle": "Edit goal",
-        "description": "Amounts are in Toman, and you enter the amount raised yourself.",
         "visibleLabel": "Show the goal on your public page",
-        "visibleHint": "The card appears above the one-time support card.",
+        "visibleHint": "The card shows above the one-time support section.",
         "titleLabel": "Goal title",
-        "titlePlaceholder": "e.g. A new monitor for better streams",
+        "titlePlaceholder": "e.g. A gaming monitor for better streams",
         "descriptionLabel": "The story behind the goal",
-        "descriptionPlaceholder": "Explain how this goal helps what you make…",
-        "optional": "(optional)",
-        "targetLabel": "Goal amount",
-        "raisedLabel": "Raised so far",
-        "raisedHint": "It may be more than the goal amount.",
-        "unit": "Toman",
-        "save": "Save goal",
+        "descriptionPlaceholder": "Explain how this goal will improve what you make or stream...",
+        "targetLabel": "Goal amount (Toman)",
+        "raisedLabel": "Raised so far (Toman)",
+        "save": "Save and activate goal",
         "saving": "Saving…",
         "cancel": "Cancel",
         "delete": "Delete goal",
@@ -986,9 +976,7 @@
           "raisedRange": "The amount raised is at most {max}."
         },
         "image": {
-          "label": "Goal image",
-          "optional": "(optional)",
-          "hint": "Pick a preset or upload your own: JPG, PNG, WebP or GIF, up to 10 MB. Applied when you save.",
+          "label": "Framed goal image",
           "presets": "Preset images",
           "preset": {
             "monitor": "Gaming monitor",
@@ -997,12 +985,16 @@
             "pc": "PC and parts"
           },
           "upload": "Upload your own",
-          "change": "Change image",
           "remove": "Remove image",
           "previewAlt": "Goal image preview"
         },
-        "partlySaved": "Your goal is saved, but its image isn't."
-      }
+        "partlySaved": "Your goal is saved, but its image isn't.",
+        "title": "Set a goal",
+        "subtitle": "Like streamers and Patreon"
+      },
+      "defaultCategory": "Project funding",
+      "supportLine": "Your one-time support goes straight towards this goal.",
+      "reachedLine": "This goal is reached; you can still support with a one-time amount."
     },
     "ownPage": {
       "title": "My page",
@@ -1012,49 +1004,39 @@
     "bioLess": "Show less",
     "contactLinks": "Contact links",
     "ownerNoLinks": "You haven't added your social links yet. Add them from Edit page.",
-    "ownerEmptyAbout": "Your page has no introduction yet",
-    "ownerEmptyAboutBody": "Tell visitors who you are and what you make here, and add your social links. You can do both from Edit page.",
     "preview": {
       "asVisitor": "Visitor view",
-      "backToOwner": "Back to owner view",
-      "visitorNotice": "You're seeing your page as visitors and supporters see it."
+      "backToOwner": "Back to owner view"
     },
     "editCover": "Edit cover",
     "editAvatar": "Change profile picture",
     "editAbout": "Edit introduction",
     "officialWebsite": "Official website",
-    "statsHiddenHint": "Page stats are hidden from visitors; only you see them.",
     "editProfile": {
       "title": "Edit your public page",
-      "description": "What supporters see on your page. Only changes are saved.",
       "cover": {
         "label": "Cover image",
-        "previewAlt": "Cover preview"
+        "previewAlt": "Cover preview",
+        "upload": "Upload your own image"
       },
       "avatar": {
         "label": "Profile picture",
-        "previewAlt": "Profile picture preview"
+        "previewAlt": "Profile picture preview",
+        "upload": "Upload photo"
       },
-      "imageHint": "JPG, PNG, WebP or GIF, up to 10 MB. Applied when you save.",
-      "upload": "Upload image",
-      "change": "Change image",
       "remove": "Remove image",
       "pageName": {
-        "label": "Page name",
-        "placeholder": "Your name on Fellowa",
-        "hint": "{min} to {max} characters. Left empty, your @username is shown."
+        "label": "Page name"
       },
       "category": {
         "label": "Category",
-        "placeholder": "Choose a category",
         "unavailable": "Categories could not be loaded. Try again later."
       },
       "bio": {
         "label": "Short bio (under the page name)"
       },
       "aboutText": {
-        "label": "Full About text",
-        "hint": "Up to {max} characters. Left empty, the short bio is shown."
+        "label": "Full About text"
       },
       "links": {
         "title": "Contact links",
@@ -1090,7 +1072,35 @@
         "failed": "Your changes were not saved. Try again."
       },
       "partlySaved": "Some of your changes were saved; check the rest."
-    }
+    },
+    "join": "Join",
+    "joinOrSupport": "Join / Support",
+    "stats": {
+      "followers": "Followers",
+      "posts": "Posts"
+    },
+    "owner": {
+      "liveNotice": "Live preview of your public page (what supporters see).",
+      "visitorNotice": "You're seeing your page as visitors and supporters see it.",
+      "draftNotice": "Your page is a draft and isn't public yet.",
+      "draftHint": "Once you have checked how the page and its tiers look, publish it in one click."
+    },
+    "manageTiers": "Manage and create tiers",
+    "editTier": "Edit this tier",
+    "emptyTiers": {
+      "title": "No membership tier yet",
+      "ownerBody": "To start a steady monthly income, create your first membership tier under Tiers.",
+      "visitorBody": "This creator hasn't set up a membership tier yet. You can support them once from the Posts tab.",
+      "create": "Create your first tier",
+      "toPosts": "See posts and one-time support"
+    },
+    "tierShowcase": {
+      "previous": "Previous tiers",
+      "next": "Next tiers",
+      "page": "Tiers page {page}",
+      "range": "{from} to {to} of {total} tiers"
+    },
+    "noLinks": "This page has no external links."
   },
   "settings": {
     "account": {

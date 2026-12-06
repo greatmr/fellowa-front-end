@@ -1,10 +1,9 @@
 'use client'
 
-import { FileTextIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
-import { EmptyState } from '@/components/common/empty-state'
+import { SearchIcon } from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -21,6 +20,7 @@ import type {
   CreatorPost,
   CreatorPostPage,
 } from '@/features/creator-page/types/creator-page'
+import { postReaderUrl } from '@/features/dashboard'
 import { htmlToSearchText } from '@/lib/post-body'
 
 const filters = ['all', 'free', 'members'] as const
@@ -56,11 +56,15 @@ function searchableText(post: CreatorPost): string {
 }
 
 /**
- * The Posts tab (presentation `CreatorProfileView` :792-1029 @ d843c3b) over
+ * The Posts tab (presentation `CreatorProfileView` :1436-1800 @ af4966f) over
  * `GET /landing/creators/:id/posts` (Q-51), or the owner's preview over
  * `GET /landing/me/page/posts` (`source`, BE-LAND-10), page by page. The
- * filter and the search (FE-PAGE-06) work on the posts loaded so far, on the
- * client, and say so when they find none while more remain.
+ * toolbar (filter and search, FE-PAGE-06) shows once there is a post and
+ * works on the posts loaded so far, on the client. `empty` is what the tab
+ * shows with no post at all (the owner's and the visitor's versions differ);
+ * `action` sits beside the search (the owner's «create post», owner
+ * 2026-12-06 item 5). The prototype holds every post at once; the API pages
+ * them, hence «load more».
  */
 export function CreatorPostList({
   creatorId,
@@ -68,12 +72,19 @@ export function CreatorPostList({
   author,
   source = 'public',
   postLink = 'reader',
+  shareBase = null,
+  empty = null,
+  action = null,
 }: {
   creatorId: number
   firstPage: CreatorPostPage
   author: PostAuthor
   source?: CreatorListSource
   postLink?: CreatorPostLink
+  /** The page's absolute `/creators/:id` address; `null`: no share button. */
+  shareBase?: string | null
+  empty?: ReactNode
+  action?: ReactNode
 }) {
   const t = useTranslations('creatorPage')
   const [filter, setFilter] = useState<PostFilter>('all')
@@ -100,77 +111,55 @@ export function CreatorPostList({
     setSearch('')
   }
 
-  if (posts.length === 0 && !query.hasNextPage) {
-    return <EmptyState icon={<FileTextIcon />} title={t('emptyPosts')} />
-  }
+  if (posts.length === 0 && !query.hasNextPage) return empty
 
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="group"
-            aria-label={t('posts.filterLabel')}
-            className="flex items-center gap-1.5 rounded-md bg-muted p-1"
-          >
-            {filters.map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => setFilter(key)}
-                className="rounded-md px-3 py-1 text-label font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs motion-reduce:transition-none"
-              >
-                {t(`posts.${key}`)}
-              </button>
-            ))}
-          </div>
-          <div className="relative w-full sm:max-w-60">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground"
-            />
+    <div className="grid gap-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="group"
+          aria-label={t('posts.filterLabel')}
+          className="inline-flex items-center gap-1 self-start rounded-md border bg-card p-1 dark:bg-ink-800/60"
+        >
+          {filters.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={filter === key}
+              onClick={() => setFilter(key)}
+              className="rounded-sm px-3 py-1 text-label font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-inverse aria-pressed:text-inverse-foreground motion-reduce:transition-none"
+            >
+              {t(`posts.${key}`)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-1 items-center gap-2 sm:max-w-fit">
+          <div className="relative flex-1 sm:w-57.5 sm:flex-none">
+            <SearchIcon className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-ink-400" />
             <Input
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               aria-label={t('posts.searchLabel')}
               placeholder={t('posts.searchPlaceholder')}
-              className="h-9 bg-background ps-9 pe-9"
+              className="h-9 border-input bg-card ps-9 pe-3 text-label md:text-label"
             />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label={t('posts.clearSearch')}
-                className="absolute inset-y-0 end-3 my-auto flex size-5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <XIcon aria-hidden className="size-3.5" />
-              </button>
-            ) : null}
           </div>
+          {action}
         </div>
-        <span aria-live="polite" className="text-label text-muted-foreground">
-          {t('posts.showing', { count: shown.length, loaded: posts.length })}
-        </span>
       </div>
 
       {shown.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-          <FileTextIcon
-            aria-hidden
-            className="size-10 text-muted-foreground"
-            strokeWidth={1.5}
-          />
+        <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center shadow-none">
           <p className="text-body font-semibold text-foreground">
-            {term === '' ? t('posts.emptyFilter') : t('posts.emptySearch')}
+            {t('posts.emptyFiltered')}
           </p>
           <Button variant="outline" size="sm" onClick={showAll}>
             {t('posts.showAll')}
           </Button>
         </Card>
       ) : (
-        <ul className="grid gap-6">
+        <ul className="grid gap-4">
           {shown.map((post) => (
             <li key={post.id}>
               <CreatorPostCard
@@ -178,6 +167,7 @@ export function CreatorPostList({
                 creatorId={creatorId}
                 author={author}
                 link={postLink}
+                shareUrl={postReaderUrl(shareBase, post.id)}
               />
             </li>
           ))}
