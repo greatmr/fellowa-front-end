@@ -187,6 +187,7 @@ const goal: CreatorGoal = {
   targetAmount: 20_000_000,
   raisedAmount: 5_000_000,
   isVisible: true,
+  imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
 }
 

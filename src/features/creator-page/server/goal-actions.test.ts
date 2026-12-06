@@ -21,8 +21,13 @@ vi.mock('next/headers', () => ({
 const apiOrigin = 'https://api.fellowa.test/api'
 vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', apiOrigin)
 vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://fellowa.test')
-const { deleteOwnGoalAction, getOwnGoalAction, saveOwnGoalAction } =
-  await import('./goal-actions')
+const {
+  deleteOwnGoalAction,
+  deleteOwnGoalImageAction,
+  getOwnGoalAction,
+  saveOwnGoalAction,
+  uploadOwnGoalImageAction,
+} = await import('./goal-actions')
 afterAll(() => vi.unstubAllEnvs())
 
 const tokenExpiry = Math.floor(Date.now() / 1000) + 3600
@@ -41,6 +46,7 @@ const goal = {
   targetAmount: 5_000_000,
   raisedAmount: 1_250_000,
   isVisible: true,
+  imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
 }
 const payload = {
@@ -186,6 +192,100 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
     expect(await saveOwnGoalAction(42, payload)).toEqual(
       expect.objectContaining({ ok: false, code: 'INVALID_GOAL_RESPONSE' })
     )
+  })
+
+  it('uploads the goal image as one multipart file and answers the goal', async () => {
+    const imageUrl = 'https://cdn.fellowa.test/user_file/image/goal/1.jpg'
+    let received: { name: string; type: string; fields: string[] } | null = null
+    server.use(
+      http.post(`${apiOrigin}/user/goal/image`, async ({ request: r }) => {
+        const body = await r.formData()
+        const file = body.get('image')
+        received = {
+          name: file instanceof File ? file.name : '',
+          type: file instanceof File ? file.type : '',
+          fields: [...body.keys()],
+        }
+        calls.push({
+          method: 'POST',
+          body: null,
+          auth: r.headers.get('authorization'),
+        })
+        return HttpResponse.json(
+          { data: { ...goal, imageUrl }, errors: null },
+          { status: 201 }
+        )
+      })
+    )
+    const form = new FormData()
+    form.append(
+      'image',
+      new File(['jpeg'], 'goal-mic.jpg', { type: 'image/jpeg' })
+    )
+
+    expect(await uploadOwnGoalImageAction(42, form)).toEqual({
+      ok: true,
+      data: { ...goal, imageUrl },
+    })
+    expect(received).toEqual({
+      name: 'goal-mic.jpg',
+      type: 'image/jpeg',
+      fields: ['image'],
+    })
+    expect(calls).toEqual([
+      { method: 'POST', body: null, auth: `Bearer ${token()}` },
+    ])
+  })
+
+  it('refuses a goal image of another type without calling the API', async () => {
+    const form = new FormData()
+    form.append('image', new File(['x'], 'goal.svg', { type: 'image/svg+xml' }))
+
+    expect(await uploadOwnGoalImageAction(42, form)).toEqual({
+      ok: false,
+      status: 400,
+      code: 'INVALID_REQUEST',
+    })
+    expect(calls).toEqual([])
+  })
+
+  it('passes USER_GOAL_NOT_FOUND through for an image without a goal', async () => {
+    server.use(
+      http.post(`${apiOrigin}/user/goal/image`, () =>
+        failure(404, 'USER_GOAL_NOT_FOUND')
+      )
+    )
+    const form = new FormData()
+    form.append('image', new File(['png'], 'a.png', { type: 'image/png' }))
+
+    expect(await uploadOwnGoalImageAction(42, form)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        status: 404,
+        code: 'USER_GOAL_NOT_FOUND',
+      })
+    )
+  })
+
+  it('removes the goal image and answers the goal', async () => {
+    server.use(
+      http.delete(`${apiOrigin}/user/goal/image`, ({ request: r }) => {
+        calls.push({
+          method: 'DELETE',
+          body: null,
+          auth: r.headers.get('authorization'),
+        })
+        return HttpResponse.json({ data: goal, errors: null })
+      })
+    )
+
+    expect(await deleteOwnGoalImageAction(42)).toEqual({
+      ok: true,
+      data: goal,
+    })
+    expect(calls).toEqual([
+      { method: 'DELETE', body: null, auth: `Bearer ${token()}` },
+    ])
   })
 
   it('deletes the goal', async () => {

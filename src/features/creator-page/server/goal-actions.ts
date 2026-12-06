@@ -3,9 +3,12 @@
 import { authorizedViewerToken } from '@/features/auth/server'
 import {
   deleteOwnGoal,
+  deleteOwnGoalImage,
   getOwnGoal,
   putOwnGoal,
+  uploadOwnGoalImage,
 } from '@/features/creator-page/api/creator-page-api'
+import { profileImageProblem } from '@/features/creator-page/lib/profile-image'
 import {
   InvalidGoalResponseError,
   goalPayloadSchema,
@@ -70,4 +73,35 @@ export async function deleteOwnGoalAction(
     undefined,
     EXPOSE
   )
+}
+
+/**
+ * Replaces the goal's image (`POST /user/goal/image`, BE-USER-11). `form`
+ * carries one part, `image`, of an allowed type and size; a preset is sent
+ * the same way, as a file.
+ */
+export async function uploadOwnGoalImageAction(
+  viewerId: number,
+  form: FormData
+): Promise<ApiActionResult<CreatorGoal>> {
+  const image = form.get('image')
+  if (!(image instanceof File) || profileImageProblem(image) !== null) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  const token = await authorizedViewerToken(viewerId)
+  if (!token.ok) return token
+  return runApiAction(
+    () => uploadOwnGoalImage(token.data, image),
+    asGoalError,
+    EXPOSE
+  )
+}
+
+/** Removes the goal's image (`DELETE /user/goal/image`, idempotent). */
+export async function deleteOwnGoalImageAction(
+  viewerId: number
+): Promise<ApiActionResult<CreatorGoal>> {
+  const token = await authorizedViewerToken(viewerId)
+  if (!token.ok) return token
+  return runApiAction(() => deleteOwnGoalImage(token.data), asGoalError, EXPOSE)
 }

@@ -37,6 +37,7 @@ const rawGoal = {
   targetAmount: 5_000_000,
   raisedAmount: 1_250_000,
   isVisible: false,
+  imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
 }
 
@@ -213,5 +214,25 @@ describe('parseGoalOrNull', () => {
     expect(() =>
       parseGoalOrNull({ data: { ...rawGoal, targetAmount: 0 }, errors: null })
     ).toThrow(InvalidGoalResponseError)
+  })
+
+  it('reads the image URL (BE-USER-11), dropping anything but http(s)', () => {
+    const read = (imageUrl: unknown) =>
+      parseGoalOrNull({ data: { ...rawGoal, imageUrl }, errors: null })
+        ?.imageUrl
+    expect(read('https://cdn.fellowa.test/user_file/image/goal/1.jpg')).toBe(
+      'https://cdn.fellowa.test/user_file/image/goal/1.jpg'
+    )
+    expect(read(null)).toBeNull()
+    expect(read('javascript:alert(1)')).toBeNull()
+    expect(read('user_file/image/goal/1.jpg')).toBeNull()
+  })
+
+  it('reads a goal from an API without the image field as having none', () => {
+    const withoutImage: Partial<typeof rawGoal> = { ...rawGoal }
+    delete withoutImage.imageUrl
+    expect(
+      parseGoalOrNull({ data: withoutImage, errors: null })?.imageUrl
+    ).toBeNull()
   })
 })

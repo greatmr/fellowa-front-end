@@ -972,7 +972,10 @@
           "invalid": "Some values were not accepted. Check the fields.",
           "sessionExpired": "Your session has ended. Sign in again.",
           "failed": "That didn't save. Try again.",
-          "deleteFailed": "That wasn't deleted. Try again."
+          "deleteFailed": "That wasn't deleted. Try again.",
+          "imageTooLarge": "The image is larger than 10 MB.",
+          "imageType": "Only JPG, PNG, WebP or GIF images are accepted.",
+          "imageFailed": "The image wasn't saved. Try again."
         },
         "validation": {
           "titleRequired": "Enter a title.",
@@ -981,7 +984,24 @@
           "targetRequired": "Enter the goal amount.",
           "targetRange": "The goal amount must be between 1 and {max}.",
           "raisedRange": "The amount raised is at most {max}."
-        }
+        },
+        "image": {
+          "label": "Goal image",
+          "optional": "(optional)",
+          "hint": "Pick a preset or upload your own: JPG, PNG, WebP or GIF, up to 10 MB. Applied when you save.",
+          "presets": "Preset images",
+          "preset": {
+            "monitor": "Gaming monitor",
+            "mic": "Studio microphone",
+            "camera": "Camera and lens",
+            "pc": "PC and parts"
+          },
+          "upload": "Upload your own",
+          "change": "Change image",
+          "remove": "Remove image",
+          "previewAlt": "Goal image preview"
+        },
+        "partlySaved": "Your goal is saved, but its image isn't."
       }
     },
     "ownPage": {
