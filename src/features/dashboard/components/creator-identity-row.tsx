@@ -35,7 +35,7 @@ export function CreatorIdentityRow({
       <PageContainer width="medium">
         <h1
           id="creator-identity-name"
-          className="text-headline font-bold tracking-tight break-words text-foreground sm:text-display"
+          className="text-title font-bold tracking-tight break-words text-foreground sm:text-display"
         >
           <bdi>{name ?? t('unnamed')}</bdi>
         </h1>
@@ -61,7 +61,7 @@ export function CreatorIdentityRow({
 
 function tabClass(active: boolean) {
   return cn(
-    'border-b-2 pb-1.5 whitespace-nowrap transition-all duration-150 select-none active:scale-95 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    'border-b-2 pb-1.5 whitespace-nowrap transition-all duration-150 outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-95',
     active
       ? 'border-primary font-semibold text-primary'
       : 'border-transparent text-muted-foreground hover:text-foreground'

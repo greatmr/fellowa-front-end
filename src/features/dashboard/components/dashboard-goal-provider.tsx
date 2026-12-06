@@ -70,7 +70,9 @@ export function DashboardGoalProvider({
 export function useDashboardGoal(): DashboardGoal {
   const value = useContext(DashboardGoalContext)
   if (!value) {
-    throw new Error('useDashboardGoal must be used inside DashboardGoalProvider')
+    throw new Error(
+      'useDashboardGoal must be used inside DashboardGoalProvider'
+    )
   }
   return value
 }

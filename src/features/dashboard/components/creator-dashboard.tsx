@@ -53,9 +53,9 @@ export function CreatorDashboard({
         <div className="-mt-4 lg:-mt-6">
           <PublishBanner facts={facts} />
           <CreatorIdentityRow identity={identity} />
-          <PageContainer width="medium" className="grid gap-8 pt-8">
+          <PageContainer width="medium" className="grid grid-cols-1 gap-8 pt-8">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-title font-bold text-foreground sm:text-headline">
+              <h2 className="text-title-sm font-bold text-foreground sm:text-title">
                 {t('identity.home')}
               </h2>
               <Button asChild size="sm" variant="outline" className="bg-card">

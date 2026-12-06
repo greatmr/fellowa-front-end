@@ -763,7 +763,7 @@
       "banner": {
         "label": "Page publish status",
         "published": "Your page is public and ready for members",
-        "unpublished": "Your page is not published yet"
+        "unpublished": "Your page isn't published yet"
       },
       "identity": {
         "unnamed": "Unnamed page",

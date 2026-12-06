@@ -159,10 +159,7 @@ function ActiveGoal({
         ) : null}
 
         <div className="w-full min-w-0 flex-1">
-          <h4
-            dir="auto"
-            className="text-body-lg font-semibold text-foreground"
-          >
+          <h4 dir="auto" className="text-body-lg font-semibold text-foreground">
             {goal.title}
           </h4>
           {goal.description ? (
@@ -189,7 +186,7 @@ function ActiveGoal({
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <div className="numeric flex flex-wrap items-baseline justify-between gap-3 pt-1 text-label">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 pt-1 text-label">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-medium text-muted-foreground">
                   {t('raised')}
@@ -221,7 +218,7 @@ function ActiveGoal({
               <span>{t('viewOnPage')}</span>
               <ArrowUpRightIcon
                 aria-hidden
-                className="size-3.5 transition-transform group-hover:-translate-y-0.5 rtl:-scale-x-100 ltr:group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
+                className="size-3.5 transition-transform group-hover:-translate-y-0.5 ltr:group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
               />
             </Link>
           </div>

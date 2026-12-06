@@ -42,35 +42,99 @@ export function GoalIllustration({ className }: { className?: string }) {
             className="text-brand-500"
           />
         </radialGradient>
-        <linearGradient id="dash-goal-monitor" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient
+          id="dash-goal-monitor"
+          x1="0%"
+          y1="0%"
+          x2="100%"
+          y2="100%"
+        >
           <stop offset="0%" stopColor="currentColor" className="text-ink-800" />
-          <stop offset="100%" stopColor="currentColor" className="text-ink-900" />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-ink-900"
+          />
         </linearGradient>
         <linearGradient id="dash-goal-screen" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="currentColor" className="text-ink-900" />
-          <stop offset="100%" stopColor="currentColor" className="text-ink-950" />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-ink-950"
+          />
         </linearGradient>
-        <linearGradient id="dash-goal-progress" x1="100%" y1="0%" x2="0%" y2="0%">
-          <stop offset="0%" stopColor="currentColor" className="text-brand-600" />
-          <stop offset="50%" stopColor="currentColor" className="text-violet-600" />
-          <stop offset="100%" stopColor="currentColor" className="text-money-500" />
+        <linearGradient
+          id="dash-goal-progress"
+          x1="100%"
+          y1="0%"
+          x2="0%"
+          y2="0%"
+        >
+          <stop
+            offset="0%"
+            stopColor="currentColor"
+            className="text-brand-600"
+          />
+          <stop
+            offset="50%"
+            stopColor="currentColor"
+            className="text-violet-600"
+          />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-money-500"
+          />
         </linearGradient>
         <linearGradient id="dash-goal-coin" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="currentColor" className="text-brand-500" />
-          <stop offset="100%" stopColor="currentColor" className="text-brand-700" />
+          <stop
+            offset="0%"
+            stopColor="currentColor"
+            className="text-brand-500"
+          />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-brand-700"
+          />
         </linearGradient>
         <linearGradient id="dash-goal-gold" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="currentColor" className="text-amber-300" />
-          <stop offset="100%" stopColor="currentColor" className="text-amber-600" />
+          <stop
+            offset="0%"
+            stopColor="currentColor"
+            className="text-amber-300"
+          />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-amber-600"
+          />
         </linearGradient>
         <linearGradient id="dash-goal-mic" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="currentColor" className="text-ink-700" />
-          <stop offset="100%" stopColor="currentColor" className="text-ink-900" />
+          <stop
+            offset="100%"
+            stopColor="currentColor"
+            className="text-ink-900"
+          />
         </linearGradient>
-        <filter id="dash-goal-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <filter
+          id="dash-goal-shadow"
+          x="-20%"
+          y="-20%"
+          width="140%"
+          height="140%"
+        >
           <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.18" />
         </filter>
-        <filter id="dash-goal-coin-glow" x="-30%" y="-30%" width="160%" height="160%">
+        <filter
+          id="dash-goal-coin-glow"
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+        >
           <feDropShadow
             dx="0"
             dy="4"
@@ -80,7 +144,13 @@ export function GoalIllustration({ className }: { className?: string }) {
             className="text-money-500"
           />
         </filter>
-        <filter id="dash-goal-chip-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <filter
+          id="dash-goal-chip-shadow"
+          x="-20%"
+          y="-20%"
+          width="140%"
+          height="140%"
+        >
           <feDropShadow dx="0" dy="4" stdDeviation="5" floodOpacity="0.14" />
         </filter>
       </defs>
@@ -93,7 +163,7 @@ export function GoalIllustration({ className }: { className?: string }) {
         rx="145"
         ry="14"
         fillOpacity="0.06"
-        className="fill-ink-900 dark:fill-white dark:fill-opacity-[0.04]"
+        className="dark:fill-opacity-[0.04] fill-ink-900 dark:fill-white"
       />
       <path
         d="M60 186 C 110 196, 250 196, 300 186"
@@ -105,7 +175,10 @@ export function GoalIllustration({ className }: { className?: string }) {
 
       {/* Monitor with a goal card on screen. */}
       <g filter="url(#dash-goal-shadow)">
-        <path d="M158 178 L202 178 L194 152 L166 152 Z" className="fill-ink-650" />
+        <path
+          d="M158 178 L202 178 L194 152 L166 152 Z"
+          className="fill-ink-650"
+        />
         <ellipse cx="180" cy="178" rx="24" ry="4" className="fill-ink-800" />
         <rect
           x="110"
@@ -117,8 +190,23 @@ export function GoalIllustration({ className }: { className?: string }) {
           strokeWidth="1.5"
           className="stroke-ink-600"
         />
-        <rect x="115" y="63" width="130" height="82" rx="5" fill="url(#dash-goal-screen)" />
-        <rect x="123" y="71" width="34" height="4" rx="2" fillOpacity="0.7" className="fill-ink-500" />
+        <rect
+          x="115"
+          y="63"
+          width="130"
+          height="82"
+          rx="5"
+          fill="url(#dash-goal-screen)"
+        />
+        <rect
+          x="123"
+          y="71"
+          width="34"
+          height="4"
+          rx="2"
+          fillOpacity="0.7"
+          className="fill-ink-500"
+        />
         <circle cx="235" cy="73" r="2.5" className="fill-money-500" />
         <rect
           x="123"
@@ -130,12 +218,57 @@ export function GoalIllustration({ className }: { className?: string }) {
           strokeWidth="0.8"
           className="fill-ink-800 stroke-ink-650"
         />
-        <rect x="129" y="86" width="46" height="3.5" rx="1.5" fillOpacity="0.85" className="fill-ink-200" />
-        <rect x="207" y="86" width="24" height="3.5" rx="1.5" className="fill-brand-400" />
-        <rect x="129" y="94" width="102" height="5" rx="2.5" className="fill-ink-900" />
-        <rect x="129" y="94" width="76" height="5" rx="2.5" fill="url(#dash-goal-progress)" />
-        <rect x="129" y="103" width="30" height="3" rx="1.5" fillOpacity="0.6" className="fill-ink-400" />
-        <rect x="211" y="103" width="20" height="3" rx="1.5" fillOpacity="0.6" className="fill-ink-400" />
+        <rect
+          x="129"
+          y="86"
+          width="46"
+          height="3.5"
+          rx="1.5"
+          fillOpacity="0.85"
+          className="fill-ink-200"
+        />
+        <rect
+          x="207"
+          y="86"
+          width="24"
+          height="3.5"
+          rx="1.5"
+          className="fill-brand-400"
+        />
+        <rect
+          x="129"
+          y="94"
+          width="102"
+          height="5"
+          rx="2.5"
+          className="fill-ink-900"
+        />
+        <rect
+          x="129"
+          y="94"
+          width="76"
+          height="5"
+          rx="2.5"
+          fill="url(#dash-goal-progress)"
+        />
+        <rect
+          x="129"
+          y="103"
+          width="30"
+          height="3"
+          rx="1.5"
+          fillOpacity="0.6"
+          className="fill-ink-400"
+        />
+        <rect
+          x="211"
+          y="103"
+          width="20"
+          height="3"
+          rx="1.5"
+          fillOpacity="0.6"
+          className="fill-ink-400"
+        />
         <circle cx="180" cy="147" r="1.5" className="fill-brand-400" />
       </g>
 
@@ -158,7 +291,12 @@ export function GoalIllustration({ className }: { className?: string }) {
         <circle cx="76" cy="98" r="16" className="fill-violet-600" />
         <circle cx="76" cy="98" r="8" className="fill-white" />
         <circle cx="76" cy="98" r="3.5" className="fill-red-500" />
-        <path d="M42 66 L74 96" strokeWidth="2.5" strokeLinecap="round" className="stroke-red-500" />
+        <path
+          d="M42 66 L74 96"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          className="stroke-red-500"
+        />
         <path d="M38 62 L46 63 L43 71 Z" className="fill-red-600" />
         <path d="M41 59 L49 60 L46 68 Z" className="fill-red-500" />
       </g>
@@ -166,8 +304,20 @@ export function GoalIllustration({ className }: { className?: string }) {
       {/* Microphone. */}
       <g filter="url(#dash-goal-shadow)">
         <ellipse cx="282" cy="180" rx="18" ry="4.5" className="fill-ink-800" />
-        <path d="M282 180 L282 128" strokeWidth="3" strokeLinecap="round" className="stroke-ink-600" />
-        <circle cx="282" cy="116" r="14" fill="none" strokeWidth="1.5" className="stroke-ink-500" />
+        <path
+          d="M282 180 L282 128"
+          strokeWidth="3"
+          strokeLinecap="round"
+          className="stroke-ink-600"
+        />
+        <circle
+          cx="282"
+          cy="116"
+          r="14"
+          fill="none"
+          strokeWidth="1.5"
+          className="stroke-ink-500"
+        />
         <rect
           x="276"
           y="98"
@@ -178,9 +328,31 @@ export function GoalIllustration({ className }: { className?: string }) {
           strokeWidth="1"
           className="stroke-ink-500"
         />
-        <rect x="277.5" y="100" width="9" height="11" rx="4.5" fillOpacity="0.4" className="fill-ink-400" />
-        <line x1="277" y1="105" x2="287" y2="105" strokeWidth="0.8" className="stroke-ink-800" />
-        <line x1="277" y1="108" x2="287" y2="108" strokeWidth="0.8" className="stroke-ink-800" />
+        <rect
+          x="277.5"
+          y="100"
+          width="9"
+          height="11"
+          rx="4.5"
+          fillOpacity="0.4"
+          className="fill-ink-400"
+        />
+        <line
+          x1="277"
+          y1="105"
+          x2="287"
+          y2="105"
+          strokeWidth="0.8"
+          className="stroke-ink-800"
+        />
+        <line
+          x1="277"
+          y1="108"
+          x2="287"
+          y2="108"
+          strokeWidth="0.8"
+          className="stroke-ink-800"
+        />
         <path
           d="M260 106 C 255 112, 255 120, 260 126"
           strokeWidth="1.5"
@@ -291,10 +463,28 @@ export function GoalIllustration({ className }: { className?: string }) {
         opacity="0.85"
         className="fill-money-400"
       />
-      <circle cx="140" cy="42" r="1.5" opacity="0.7" className="fill-brand-400" />
+      <circle
+        cx="140"
+        cy="42"
+        r="1.5"
+        opacity="0.7"
+        className="fill-brand-400"
+      />
       <circle cx="268" cy="62" r="1.5" opacity="0.7" className="fill-red-400" />
-      <circle cx="92" cy="132" r="1.2" opacity="0.7" className="fill-amber-400" />
-      <circle cx="320" cy="146" r="1.5" opacity="0.6" className="fill-brand-400" />
+      <circle
+        cx="92"
+        cy="132"
+        r="1.2"
+        opacity="0.7"
+        className="fill-amber-400"
+      />
+      <circle
+        cx="320"
+        cy="146"
+        r="1.5"
+        opacity="0.6"
+        className="fill-brand-400"
+      />
     </svg>
   )
 }

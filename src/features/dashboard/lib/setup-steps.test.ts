@@ -12,38 +12,57 @@ import type {
 
 const none: SetupFacts = {
   username: null,
-  hasProfileImages: false,
+  hasBasics: false,
   hasTier: false,
   hasPost: false,
-  hasPayoutDetails: false,
   isPublished: false,
 }
 
 describe('deriveSetupSteps', () => {
-  it('lists the five steps in the design order, all open for a new account', () => {
-    expect(deriveSetupSteps(none)).toEqual([
-      { id: 'profile', done: false },
-      { id: 'firstTier', done: false },
+  it('lists the six steps in the design order, all open for a new account', () => {
+    expect(deriveSetupSteps(none, false)).toEqual([
+      { id: 'basics', done: false },
+      { id: 'goal', done: false },
       { id: 'firstPost', done: false },
-      { id: 'payout', done: false },
+      { id: 'plans', done: false },
       { id: 'publish', done: false },
+      { id: 'promote', done: false },
     ])
   })
 
-  it('marks each step from its own fact; a username alone is not step 1', () => {
-    const steps = deriveSetupSteps({
-      ...none,
-      username: 'sara',
-      hasTier: true,
-      hasPayoutDetails: true,
-    })
+  it('marks each step from its own fact; a username alone is not a step', () => {
+    const steps = deriveSetupSteps(
+      { ...none, username: 'sara', hasBasics: true, hasTier: true },
+      true
+    )
 
-    expect(steps.map((s) => s.done)).toEqual([false, true, false, true, false])
+    expect(steps.map((s) => s.done)).toEqual([
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+    ])
   })
 
-  it('does not tick the first-post step when the posts could not be read', () => {
-    const steps = deriveSetupSteps({ ...none, hasPost: null })
+  it('promotes only a published page with a published post', () => {
+    const promote = (facts: Partial<SetupFacts>) =>
+      deriveSetupSteps({ ...none, ...facts }, false).find(
+        (s) => s.id === 'promote'
+      )?.done
+    expect(promote({ isPublished: true })).toBe(false)
+    expect(promote({ hasPost: true })).toBe(false)
+    expect(promote({ isPublished: true, hasPost: true })).toBe(true)
+  })
+
+  it('does not tick the post steps when the posts could not be read', () => {
+    const steps = deriveSetupSteps(
+      { ...none, hasPost: null, isPublished: true },
+      false
+    )
     expect(steps.find((s) => s.id === 'firstPost')?.done).toBe(false)
+    expect(steps.find((s) => s.id === 'promote')?.done).toBe(false)
   })
 })
 

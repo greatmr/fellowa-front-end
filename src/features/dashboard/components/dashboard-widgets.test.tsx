@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -27,6 +28,13 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
 vi.mock('sonner', () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }))
+vi.mock('@/features/creator-page/server/goal-actions', () => ({
+  getOwnGoalAction: vi.fn(),
+  saveOwnGoalAction: vi.fn(),
+  deleteOwnGoalAction: vi.fn(),
+  uploadOwnGoalImageAction: vi.fn(),
+  deleteOwnGoalImageAction: vi.fn(),
+}))
 
 const { PublishBanner } = await import('./publish-banner')
 const { PublishPageProvider } = await import('./publish-page-provider')
@@ -34,13 +42,13 @@ const { SetupChecklist } = await import('./setup-checklist')
 const { CreatorIdentityRow } = await import('./creator-identity-row')
 const { PublicAddressRow } = await import('./public-address-row')
 const { RecentPosts } = await import('./recent-posts')
+const { DashboardGoalProvider } = await import('./dashboard-goal-provider')
 
 const ready: SetupFacts = {
   username: 'sara',
-  hasProfileImages: false,
+  hasBasics: false,
   hasTier: true,
   hasPost: false,
-  hasPayoutDetails: false,
   isPublished: false,
 }
 
@@ -50,10 +58,28 @@ beforeEach(() => {
 
 const strictEn = { locale: 'en', strict: true } as const
 
+/** The banner and the welcome card under their shared providers. */
+function renderBannerAndChecklist() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return renderWithIntl(
+    <QueryClientProvider client={client}>
+      <PublishPageProvider viewerId={42}>
+        <DashboardGoalProvider viewerId={42} initial={{ goal: null }}>
+          <PublishBanner facts={ready} />
+          <SetupChecklist facts={ready} link={null} />
+        </DashboardGoalProvider>
+      </PublishPageProvider>
+    </QueryClientProvider>,
+    strictEn
+  )
+}
+
 function renderBanner(facts: SetupFacts) {
   return renderWithIntl(
     <PublishPageProvider viewerId={42}>
-      <PublishBanner viewerId={42} facts={facts} />
+      <PublishBanner facts={facts} />
     </PublishPageProvider>,
     strictEn
   )
@@ -66,7 +92,7 @@ describe('PublishBanner (FE-STUDIO-02 row 1)', () => {
     renderBanner(ready)
 
     expect(
-      screen.getByText("Your page isn't published yet.")
+      screen.getByText("Your page isn't published yet")
     ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Publish page' }))
 
@@ -117,12 +143,12 @@ describe('PublishBanner (FE-STUDIO-02 row 1)', () => {
     renderBanner({ ...ready, isPublished: true })
 
     expect(
-      screen.getByText('Your page is public and ready for members.')
+      screen.getByText('Your page is public and ready for members')
     ).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'View public page' })
-    ).toHaveAttribute('href', '/creators/42')
+    ).toHaveAttribute('href', '/me')
   })
 })
 
@@ -135,13 +161,7 @@ describe('one publish action for the banner and the checklist (FE-STUDIO-03 row 
       })
     )
     const user = userEvent.setup()
-    renderWithIntl(
-      <PublishPageProvider viewerId={42}>
-        <PublishBanner viewerId={42} facts={ready} />
-        <SetupChecklist facts={ready} />
-      </PublishPageProvider>,
-      strictEn
-    )
+    renderBannerAndChecklist()
 
     const bannerButton = screen.getByRole('button', { name: 'Publish page' })
     const row = screen.getByRole('button', { name: /Publish your page/ })
@@ -162,13 +182,7 @@ describe('one publish action for the banner and the checklist (FE-STUDIO-03 row 
 
   it('ignores a second click in the same tick', async () => {
     mocks.publish.mockResolvedValue({ ok: true, data: null })
-    renderWithIntl(
-      <PublishPageProvider viewerId={42}>
-        <PublishBanner viewerId={42} facts={ready} />
-        <SetupChecklist facts={ready} />
-      </PublishPageProvider>,
-      strictEn
-    )
+    renderBannerAndChecklist()
 
     const bannerButton = screen.getByRole('button', { name: 'Publish page' })
     const row = screen.getByRole('button', { name: /Publish your page/ })
@@ -183,13 +197,7 @@ describe('one publish action for the banner and the checklist (FE-STUDIO-03 row 
   it('enables both again after a failure', async () => {
     mocks.publish.mockResolvedValue({ ok: false, status: 500 })
     const user = userEvent.setup()
-    renderWithIntl(
-      <PublishPageProvider viewerId={42}>
-        <PublishBanner viewerId={42} facts={ready} />
-        <SetupChecklist facts={ready} />
-      </PublishPageProvider>,
-      strictEn
-    )
+    renderBannerAndChecklist()
 
     await user.click(screen.getByRole('button', { name: 'Publish page' }))
     await user.click(screen.getByRole('button', { name: /Publish your page/ }))
@@ -201,13 +209,7 @@ describe('one publish action for the banner and the checklist (FE-STUDIO-03 row 
   it('reports a failure once, from either place', async () => {
     mocks.publish.mockResolvedValue({ ok: false, status: 500 })
     const user = userEvent.setup()
-    renderWithIntl(
-      <PublishPageProvider viewerId={42}>
-        <PublishBanner viewerId={42} facts={ready} />
-        <SetupChecklist facts={ready} />
-      </PublishPageProvider>,
-      strictEn
-    )
+    renderBannerAndChecklist()
 
     await user.click(screen.getByRole('button', { name: /Publish your page/ }))
 
@@ -275,11 +277,8 @@ describe('PublicAddressRow (FE-STUDIO-03 row 4)', () => {
     )
 
     expect(screen.getByRole('button', { name: 'Copy address' })).toBeDisabled()
-    expect(
-      screen.getByText(
-        "Your page isn't public yet. You can copy its address once it's published."
-      )
-    ).toBeInTheDocument()
+    // No hint: the design shows none (FE-STUDIO-05).
+    expect(screen.queryByText(/isn't public yet/)).not.toBeInTheDocument()
   })
 
   it('holds copy back without a configured origin, showing the path', () => {
@@ -308,13 +307,15 @@ const identity: CreatorIdentity = {
   avatarUrl: null,
 }
 
-describe('CreatorIdentityRow (FE-STUDIO-03 row 2)', () => {
-  it('centres the page name and alias, with home and memberships tabs and no avatar', () => {
+describe('CreatorIdentityRow (FE-STUDIO-03 row 2, FE-STUDIO-05)', () => {
+  it('centres the page name as the h1, with home and memberships tabs, no alias and no avatar', () => {
     renderWithIntl(<CreatorIdentityRow identity={identity} />, strictEn)
 
     expect(screen.getByRole('region', { name: 'Sara Atelier' })).toBeVisible()
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
-    expect(screen.getByText('@sara')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Sara Atelier' })
+    ).toBeInTheDocument()
+    expect(screen.queryByText('@sara')).not.toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: 'Page sections' })
     expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute(
       'aria-current',

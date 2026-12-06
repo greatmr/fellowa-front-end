@@ -74,8 +74,8 @@ export function parseProfile(value: unknown): {
     // the step is about what the owner did, not about rendering it here.
     hasBasics: Boolean(
       trimmedOrNull(raw.pageName) &&
-        raw.images?.profile?.trim() &&
-        trimmedOrNull(raw.about?.bio)
+      raw.images?.profile?.trim() &&
+      trimmedOrNull(raw.about?.bio)
     ),
     identity: {
       pageName: trimmedOrNull(raw.pageName),
