@@ -1271,14 +1271,14 @@ describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
   }
   const dialog = () => within(screen.getByRole('dialog'))
 
+  // jsdom has no object URLs; set for these tests only, then removed.
   beforeEach(() => {
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, {
-        createObjectURL: vi.fn(() => 'blob:https://fellowa.test/preview'),
-        revokeObjectURL: vi.fn(),
-      })
-    )
+    URL.createObjectURL = vi.fn(() => 'blob:https://fellowa.test/preview')
+    URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(URL, 'createObjectURL')
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
   })
 
   it.each([

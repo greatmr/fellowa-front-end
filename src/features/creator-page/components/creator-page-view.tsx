@@ -277,7 +277,7 @@ export function CreatorPageView({
                 section="cover"
                 size="sm"
                 variant="ghost"
-                className="absolute end-3.5 top-3.5 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+                className="absolute end-3.5 top-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
               >
                 <CameraIcon aria-hidden />
                 {t('editCover')}
@@ -289,7 +289,7 @@ export function CreatorPageView({
                 asChild
                 size="sm"
                 variant="ghost"
-                className="absolute end-3.5 bottom-3.5 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+                className="absolute end-3.5 bottom-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
               >
                 <a
                   href={websiteUrl}

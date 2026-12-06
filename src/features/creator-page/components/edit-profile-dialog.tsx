@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type Ref,
   useEffect,
+  useId,
   useRef,
   useState,
 } from 'react'
@@ -210,9 +211,12 @@ export function EditProfileDialog({
 
   function removeImage(type: ProfileImageType) {
     setImageProblem((current) => ({ ...current, [type]: undefined }))
-    // Removing a staged image from a page that has none is a plain undo.
+    // Removing a staged image is an undo (the current image shows again,
+    // and can be removed in turn); otherwise the current image goes on save.
+    const staged = (type === COVER ? cover : avatar).kind === 'replace'
     const current = type === COVER ? profile.coverUrl : profile.avatarUrl
-    const draft: ImageDraft = current === null ? KEEP : { kind: 'remove' }
+    const draft: ImageDraft =
+      staged || current === null ? KEEP : { kind: 'remove' }
     if (type === COVER) setCover(draft)
     else setAvatar(draft)
   }
@@ -260,6 +264,8 @@ export function EditProfileDialog({
       if (saved) toast.success(t('saved'))
       onClose()
     } catch (error) {
+      // What was saved before the failing step stays saved: say so.
+      if (saved) toast.success(t('partlySaved'))
       setFormError(
         t(
           `errors.${error instanceof ApiError ? errorKey(error, step) : 'failed'}`
@@ -422,33 +428,44 @@ export function EditProfileDialog({
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t('category.label')}</FormLabel>
                       {categories.length === 0 ? (
-                        <p className="text-label text-muted-foreground">
-                          {t('category.unavailable')}
-                        </p>
+                        // Nothing to pick: a heading, not a label for nothing.
+                        <>
+                          <p className="text-label font-medium text-foreground">
+                            {t('category.label')}
+                          </p>
+                          <p className="text-label text-muted-foreground">
+                            {t('category.unavailable')}
+                          </p>
+                        </>
                       ) : (
-                        <Select
-                          name={field.name}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          disabled={saving}
-                        >
-                          <FormControl>
-                            <SelectTrigger ref={field.ref}>
-                              <SelectValue
-                                placeholder={t('category.placeholder')}
-                              />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {categories.map((item) => (
-                              <SelectItem key={item.id} value={String(item.id)}>
-                                {item.title}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <>
+                          <FormLabel>{t('category.label')}</FormLabel>
+                          <Select
+                            name={field.name}
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={saving}
+                          >
+                            <FormControl>
+                              <SelectTrigger ref={field.ref}>
+                                <SelectValue
+                                  placeholder={t('category.placeholder')}
+                                />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {categories.map((item) => (
+                                <SelectItem
+                                  key={item.id}
+                                  value={String(item.id)}
+                                >
+                                  {item.title}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </>
                       )}
                       <FormMessage />
                     </FormItem>
@@ -608,10 +625,14 @@ function ImageSection({
 }) {
   const t = useTranslations('creatorPage.editProfile')
   const input = useRef<HTMLInputElement | null>(null)
+  // The buttons say what they do; the heading says which image.
+  const headingId = useId()
 
   return (
-    <section className="grid gap-2">
-      <h3 className="text-label font-semibold text-foreground">{label}</h3>
+    <section aria-labelledby={headingId} className="grid gap-2">
+      <h3 id={headingId} className="text-label font-semibold text-foreground">
+        {label}
+      </h3>
       <div className={inline ? 'flex items-center gap-4' : 'grid gap-3'}>
         {preview}
         <div className="flex flex-wrap items-center gap-2">
@@ -626,6 +647,7 @@ function ImageSection({
           />
           <Button
             ref={pickRef}
+            aria-describedby={headingId}
             type="button"
             size="sm"
             variant="secondary"
@@ -641,6 +663,7 @@ function ImageSection({
               variant="ghost"
               className="text-destructive hover:text-destructive"
               onClick={onRemove}
+              aria-describedby={headingId}
             >
               {removeLabel}
             </Button>

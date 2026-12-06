@@ -60,7 +60,8 @@ export function EditProfileProvider({
   return (
     <EditProfileContext value={value}>
       {children}
-      {opened > 0 ? (
+      {/* Mounted only while open: staged previews are released on close. */}
+      {open ? (
         <EditProfileDialog
           key={opened}
           viewerId={viewerId}
