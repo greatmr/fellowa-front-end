@@ -25,6 +25,15 @@ const goalActions = vi.hoisted(() => ({
   deleteOwnGoalAction: vi.fn(),
 }))
 vi.mock('@/features/creator-page/server/goal-actions', () => goalActions)
+// The edit-profile dialog's writes (FE-PAGE-07): their HTTP boundary is
+// tested in profile-actions.test.ts.
+const profileActions = vi.hoisted(() => ({
+  updateOwnAboutAction: vi.fn(),
+  updateOwnCategoryAction: vi.fn(),
+  uploadOwnImageAction: vi.fn(),
+  deleteOwnImageAction: vi.fn(),
+}))
+vi.mock('@/features/creator-page/server/profile-actions', () => profileActions)
 // The dashboard's shared publish action (FE-STUDIO-03), used by the owner's
 // preview bar; its HTTP boundary is tested with the dashboard.
 const publish = vi.hoisted(() => ({
@@ -73,8 +82,10 @@ const profile: CreatorProfile = {
   avatarUrl: null,
   coverUrl: null,
   bio: 'Painter of small things',
+  aboutText: null,
   categoryId: 2,
   followerCount: 1200,
+  showPublicStats: true,
   links: [{ kind: 'instagram', url: 'https://instagram.com/dana' }],
   viewerFollows: null,
 }
@@ -110,6 +121,7 @@ type Overrides = {
   ownGoal?: { goal: CreatorGoal | null } | null
   initialTab?: 'posts' | 'collections' | 'tiers' | 'about'
   ownPage?: { isPublished: boolean }
+  categories?: { id: number; title: string }[]
 }
 
 function view(viewer: CreatorPageViewer, overrides: Overrides = {}) {
@@ -137,6 +149,7 @@ function view(viewer: CreatorPageViewer, overrides: Overrides = {}) {
       }
       initialTab={overrides.initialTab}
       ownPage={overrides.ownPage}
+      categories={overrides.categories}
     />
   )
 }
@@ -185,6 +198,7 @@ afterEach(() => {
   actions.listOwnPageCollectionPostsAction.mockReset()
   publish.publishPageAction.mockReset()
   publish.refresh.mockReset()
+  for (const fn of Object.values(profileActions)) fn.mockReset()
 })
 
 describe('CreatorPageView (FE-PAGE-01/03)', () => {
@@ -276,13 +290,15 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
     it('offers the owner the preview bar, edit and copy, no self-follow or join', async () => {
       const user = userEvent.setup()
-      renderPage('owner')
+      renderPage('owner', { ownPage: { isPublished: true } })
 
       expect(page().getByText(/live preview of your public page/)).toBeVisible()
-      // Once, in the preview bar: the hero repeats neither edit nor copy.
-      expect(
-        page().getByRole('link', { name: 'Edit page' }).getAttribute('href')
-      ).toMatch(/\/settings$/)
+      // Edit in the preview bar and beside the avatar (FE-PAGE-07), both
+      // opening the dialog; copy only in the bar. Nothing links to /settings.
+      expect(page().getAllByRole('button', { name: 'Edit page' })).toHaveLength(
+        2
+      )
+      expect(page().queryByRole('link', { name: 'Edit page' })).toBeNull()
       expect(page().queryByRole('button', { name: 'Share' })).toBeNull()
       expect(
         page().getByRole('button', { name: 'Copy page link' })
@@ -961,9 +977,9 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
 
       expect(page().getByText(/isn't published yet/)).toBeVisible()
       expect(page().getByRole('button', { name: 'Publish page' })).toBeEnabled()
-      expect(
-        page().getByRole('link', { name: 'Edit page' }).getAttribute('href')
-      ).toMatch(/\/settings$/)
+      expect(page().getAllByRole('button', { name: 'Edit page' })).toHaveLength(
+        2
+      )
       // The public link is a 404 until publication.
       expect(
         screen.queryByRole('button', { name: /Copy page link/ })
@@ -1211,10 +1227,10 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         page().getByText('Your page has no introduction yet')
       ).toBeVisible()
       expect(
-        within(page().getByRole('tabpanel'))
-          .getByRole('link', { name: 'Edit page' })
-          .getAttribute('href')
-      ).toMatch(/\/settings$/)
+        within(page().getByRole('tabpanel')).getByRole('button', {
+          name: 'Edit introduction',
+        })
+      ).toBeVisible()
       expect(page().queryByText('Nothing here yet.')).toBeNull()
     })
 
@@ -1242,5 +1258,242 @@ describe('CreatorPageView (FE-PAGE-01/03)', () => {
         screen.getByRole('searchbox', { name: 'جستجو در پست‌ها' })
       ).toBeVisible()
     })
+  })
+})
+
+describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
+  const own = {
+    ownPage: { isPublished: true },
+    categories: [
+      { id: 2, title: 'Music' },
+      { id: 3, title: 'Art' },
+    ],
+  }
+  const dialog = () => within(screen.getByRole('dialog'))
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => 'blob:https://fellowa.test/preview'),
+        revokeObjectURL: vi.fn(),
+      })
+    )
+  })
+
+  it.each([
+    ['the cover', () => page().getByRole('button', { name: 'Edit cover' })],
+    [
+      'the avatar camera',
+      () => page().getByRole('button', { name: 'Change profile picture' }),
+    ],
+  ])('opens on its image section from %s', async (name, trigger) => {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(trigger())
+
+    const uploads = dialog().getAllByRole('button', { name: 'Upload image' })
+    const focused = document.activeElement
+    expect(uploads).toContain(focused)
+    // Cover first, avatar second, as in the prototype.
+    expect(uploads.indexOf(focused as HTMLElement)).toBe(
+      name === 'the cover' ? 0 : 1
+    )
+  })
+
+  it('opens on the About text from the About tab', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', { ...own, initialTab: 'about' })
+
+    await user.click(
+      within(page().getByRole('tabpanel')).getByRole('button', {
+        name: 'Edit introduction',
+      })
+    )
+
+    expect(dialog().getByLabelText('Full About text')).toHaveFocus()
+  })
+
+  it('opens on the page name from the owner bar and beside the avatar', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    for (const index of [0, 1]) {
+      await user.click(
+        page().getAllByRole('button', { name: 'Edit page' })[index]!
+      )
+      expect(dialog().getByLabelText('Page name')).toHaveFocus()
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    }
+  })
+
+  it('sends only the fields that changed, then refreshes the page', async () => {
+    profileActions.updateOwnAboutAction.mockResolvedValue({
+      ok: true,
+      data: null,
+    })
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
+    await user.type(dialog().getByLabelText('Page name'), 'Dana Atelier')
+    await user.type(dialog().getByLabelText('X (Twitter)'), 'x.com/dana')
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(profileActions.updateOwnAboutAction).toHaveBeenCalledExactlyOnceWith(
+      4,
+      { pageName: 'Dana Atelier', twitterLink: 'https://x.com/dana' }
+    )
+    expect(profileActions.updateOwnCategoryAction).not.toHaveBeenCalled()
+    expect(profileActions.uploadOwnImageAction).not.toHaveBeenCalled()
+    expect(publish.refresh).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('discards everything on cancel', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
+    await user.type(dialog().getByLabelText('Page name'), 'Draft')
+    await user.click(dialog().getByRole('button', { name: 'Cancel' }))
+    await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
+
+    expect(dialog().getByLabelText('Page name')).toHaveValue('')
+    expect(profileActions.updateOwnAboutAction).not.toHaveBeenCalled()
+  })
+
+  it('refuses a link that is not a web address before sending', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
+    await user.type(dialog().getByLabelText('Telegram'), 'not a link')
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      await dialog().findByText(
+        'Enter a full address, like https://example.com'
+      )
+    ).toBeVisible()
+    expect(profileActions.updateOwnAboutAction).not.toHaveBeenCalled()
+  })
+
+  it('uploads a staged cover on save and maps 413 to a size message', async () => {
+    profileActions.uploadOwnImageAction.mockResolvedValue({
+      ok: false,
+      status: 413,
+      code: 'UPLOAD_TOO_LARGE',
+    })
+    const user = userEvent.setup()
+    renderPage('owner', own)
+    await user.click(page().getByRole('button', { name: 'Edit cover' }))
+
+    const input = document.querySelector<HTMLInputElement>(
+      '[role="dialog"] input[type="file"]'
+    )
+    expect(input).not.toBeNull()
+    await user.upload(
+      input!,
+      new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+    )
+    // Staged only: nothing is sent before save.
+    expect(profileActions.uploadOwnImageAction).not.toHaveBeenCalled()
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(profileActions.uploadOwnImageAction).toHaveBeenCalledWith(
+      4,
+      1,
+      expect.any(FormData)
+    )
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'The image is larger than 10 MB.'
+    )
+    expect(publish.refresh).not.toHaveBeenCalled()
+  })
+
+  it('says a page address comes first on USER_ALIAS_REQUIRED', async () => {
+    profileActions.updateOwnAboutAction.mockResolvedValue({
+      ok: false,
+      status: 400,
+      code: 'USER_ALIAS_REQUIRED',
+    })
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(page().getAllByRole('button', { name: 'Edit page' })[0]!)
+    await user.type(
+      dialog().getByLabelText('Short bio (under the page name)'),
+      '!'
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'Choose your page address before editing the page.'
+    )
+  })
+
+  it('hides the cover and avatar edit buttons in the visitor view', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+
+    await user.click(page().getByRole('button', { name: 'Visitor view' }))
+
+    expect(page().queryByRole('button', { name: 'Edit cover' })).toBeNull()
+    expect(
+      page().queryByRole('button', { name: 'Change profile picture' })
+    ).toBeNull()
+  })
+})
+
+describe('BE-USER-10 fields on the page (FE-PAGE-07)', () => {
+  it('shows the About text over the bio, and the Telegram and website links', async () => {
+    const user = userEvent.setup()
+    renderPage('anonymous', {
+      profile: {
+        aboutText: 'The full story',
+        links: [
+          { kind: 'telegram', url: 'https://t.me/dana' },
+          { kind: 'website', url: 'https://dana.example/' },
+        ],
+      },
+    })
+
+    expect(
+      page().getByRole('link', { name: 'Official website' })
+    ).toHaveAttribute('href', 'https://dana.example/')
+    await user.click(page().getByRole('tab', { name: /About/ }))
+    const about = within(page().getByRole('tabpanel'))
+    expect(about.getByText('The full story')).toBeVisible()
+    expect(about.getByRole('link', { name: /Telegram/ })).toHaveAttribute(
+      'href',
+      'https://t.me/dana'
+    )
+    expect(about.getByRole('link', { name: /Website/ })).toBeVisible()
+  })
+
+  it('hides the stats from visitors when the owner turned them off (FQ-42 a)', () => {
+    renderPage('anonymous', { profile: { showPublicStats: false } })
+
+    expect(screen.queryByText(/1,200/)).toBeNull()
+  })
+
+  it('keeps them for the owner, with a hint, and hides them in the visitor view', async () => {
+    const user = userEvent.setup()
+    renderPage('owner', {
+      ownPage: { isPublished: true },
+      profile: { showPublicStats: false },
+    })
+
+    expect(page().getByText(/1,200/)).toBeVisible()
+    expect(
+      page().getByText(
+        'Page stats are hidden from visitors; only you see them.'
+      )
+    ).toBeVisible()
+    await user.click(page().getByRole('button', { name: 'Visitor view' }))
+    expect(page().queryByText(/1,200/)).toBeNull()
   })
 })

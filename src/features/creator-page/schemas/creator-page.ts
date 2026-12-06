@@ -37,11 +37,18 @@ const rawProfileSchema = z.object({
   about: z
     .object({
       bio: z.string().nullable(),
+      /** BE-USER-10; absent from an older backend. */
+      aboutText: z.string().nullish(),
       videoUrl: url,
       facebookLink: url,
       instagramLink: url,
       twitterLink: url,
       youtubeLink: url,
+      /** BE-USER-10, as the other links. */
+      telegramLink: url,
+      websiteLink: url,
+      /** BE-USER-10; absent from an older backend, which means shown. */
+      showPublicStats: z.boolean().optional(),
     })
     .nullable(),
   categoryId: id.nullable(),
@@ -157,6 +164,8 @@ function toCreatorProfile(
     about?.twitterLink ? { kind: 'twitter', url: about.twitterLink } : null,
     about?.youtubeLink ? { kind: 'youtube', url: about.youtubeLink } : null,
     about?.facebookLink ? { kind: 'facebook', url: about.facebookLink } : null,
+    about?.telegramLink ? { kind: 'telegram', url: about.telegramLink } : null,
+    about?.websiteLink ? { kind: 'website', url: about.websiteLink } : null,
   ]
   return {
     id: raw.id,
@@ -165,8 +174,10 @@ function toCreatorProfile(
     avatarUrl: raw.avatar,
     coverUrl: raw.header,
     bio: about?.bio ?? null,
+    aboutText: about?.aboutText ?? null,
     categoryId: raw.categoryId,
     followerCount: followers,
+    showPublicStats: about?.showPublicStats ?? true,
     links: links.filter((link): link is CreatorLink => link !== null),
     viewerFollows: raw.viewer?.isFollowing ?? null,
   }

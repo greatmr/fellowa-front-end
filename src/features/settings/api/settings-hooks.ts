@@ -5,7 +5,6 @@ import { useMutation } from '@tanstack/react-query'
 import {
   changePasswordAction,
   setFirstPasswordAction,
-  updatePageNameAction,
   updatePersonalAction,
 } from '@/features/settings/server/actions'
 import type {
@@ -43,13 +42,5 @@ export function useSetFirstPasswordMutation(viewerId: number) {
       unwrapApiActionResult(
         await setFirstPasswordAction(viewerId, { password })
       ),
-  })
-}
-
-export function useUpdatePageNameMutation(viewerId: number) {
-  return useMutation<string | null, ApiError, string | null>({
-    mutationKey: settingsKeys.mutation('pageName', viewerId),
-    mutationFn: async (pageName) =>
-      unwrapApiActionResult(await updatePageNameAction(viewerId, pageName)),
   })
 }
