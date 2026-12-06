@@ -104,6 +104,8 @@ describe('loadOwnCreatorPage (BE-LAND-10)', () => {
         pageAddress: 'fellowa.test/dana',
         viewer: 'owner',
         ownPage: { isPublished: false },
+        // For the edit-profile dialog's picker (FE-PAGE-07).
+        categories: [{ id: 2, title: 'Music' }],
       },
     })
     expect(api.page).toHaveBeenCalledWith('t0ken')

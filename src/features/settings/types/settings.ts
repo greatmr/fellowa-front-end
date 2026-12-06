@@ -35,13 +35,3 @@ export type PasswordState = {
    */
   hasDisplayName: boolean
 }
-
-/**
- * The page's public name (BE-USER-07, FQ-17), from `GET /user/about`. An
- * account with no page yet (`id: null`) has nothing to name: the backend
- * answers 400 `USER_ALIAS_REQUIRED` until it picks an address.
- */
-export type PageNameState = {
-  hasPage: boolean
-  pageName: string | null
-}

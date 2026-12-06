@@ -15,6 +15,7 @@ import type {
   CreatorPostPage,
   CreatorProfile,
   CreatorTier,
+  PageCategory,
 } from '@/features/creator-page/types/creator-page'
 import { loadExploreCategories } from '@/features/explore/server'
 import { ApiError } from '@/lib/api/errors'
@@ -71,6 +72,11 @@ export type CreatorPageData = {
    * instead of the share controls. Absent on `/creators/:id`.
    */
   ownPage?: { isPublished: boolean }
+  /**
+   * Only on `/me`: the public categories, for the edit-profile dialog's
+   * picker (FE-PAGE-07); `[]` when they could not be read.
+   */
+  categories?: PageCategory[]
 }
 
 /** The username link to share (FQ-37), absolute; `null` without one. */

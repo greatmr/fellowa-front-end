@@ -12,7 +12,6 @@ import { renderWithIntl } from '../../../../test/render'
 const mocks = vi.hoisted(() => ({
   updatePersonal: vi.fn(),
   changePassword: vi.fn(),
-  updatePageName: vi.fn(),
   setFirstPassword: vi.fn(),
   refresh: vi.fn(),
   toastSuccess: vi.fn(),
@@ -21,7 +20,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/features/settings/server/actions', () => ({
   updatePersonalAction: mocks.updatePersonal,
   changePasswordAction: mocks.changePassword,
-  updatePageNameAction: mocks.updatePageName,
   setFirstPasswordAction: mocks.setFirstPassword,
 }))
 vi.mock('@/i18n/navigation', async (importOriginal) => ({
@@ -34,7 +32,6 @@ vi.mock('sonner', () => ({
 
 const { PersonalForm } = await import('./personal-form')
 const { PasswordForm } = await import('./password-form')
-const { PageNameForm } = await import('./page-name-form')
 const { FirstPasswordForm } = await import('./first-password-form')
 const { SettingsView } = await import('./settings-view')
 
@@ -57,14 +54,11 @@ describe('PersonalForm', () => {
 
   it('lets the name fields inherit the page direction in fa, the phone stays ltr (FE-I18N-02)', () => {
     const { container } = renderForm(
-      <>
-        <PersonalForm viewerId={42} initial={empty} />
-        <PageNameForm viewerId={42} initial="" />
-      </>,
+      <PersonalForm viewerId={42} initial={empty} />,
       'fa'
     )
     const inputs = Array.from(container.querySelectorAll('input'))
-    expect(inputs.length).toBeGreaterThanOrEqual(4)
+    expect(inputs.length).toBeGreaterThanOrEqual(3)
     expect(inputs.filter((input) => input.dir === 'auto')).toHaveLength(0)
     expect(
       container.querySelector('input[autocomplete="given-name"]')
@@ -298,99 +292,8 @@ describe('FirstPasswordForm (FE-AUTH-05)', () => {
   )
 })
 
-describe('PageNameForm (FE-AUTH-03)', () => {
-  const field = () => screen.getByLabelText('Page name')
-  const save = () => screen.getByRole('button', { name: 'Save' })
-
-  it('starts from the saved name and saves a new one, trimmed', async () => {
-    mocks.updatePageName.mockImplementation(async (_viewer, name) => ({
-      ok: true,
-      data: name,
-    }))
-    const user = userEvent.setup()
-    renderForm(<PageNameForm viewerId={42} initial="Dana" />)
-
-    expect(field()).toHaveValue('Dana')
-    expect(save()).toBeDisabled()
-    await user.clear(field())
-    await user.type(field(), '  Dana Atelier ')
-    await user.click(save())
-
-    await waitFor(() =>
-      expect(mocks.updatePageName).toHaveBeenCalledWith(42, 'Dana Atelier')
-    )
-    expect(mocks.toastSuccess).toHaveBeenCalledWith('Your page name was saved.')
-    await waitFor(() => expect(field()).toHaveValue('Dana Atelier'))
-    expect(save()).toBeDisabled()
-  })
-
-  it('clears the name when saved empty', async () => {
-    mocks.updatePageName.mockResolvedValue({ ok: true, data: null })
-    const user = userEvent.setup()
-    renderForm(<PageNameForm viewerId={42} initial="Dana" />)
-
-    await user.clear(field())
-    await user.click(save())
-
-    await waitFor(() =>
-      expect(mocks.updatePageName).toHaveBeenCalledWith(42, null)
-    )
-    expect(mocks.toastSuccess).toHaveBeenCalledWith(
-      'Page name cleared. Your @username is shown instead.'
-    )
-  })
-
-  it('refuses a one-character name before calling the server', async () => {
-    const user = userEvent.setup()
-    renderForm(<PageNameForm viewerId={42} initial={null} />)
-
-    await user.type(field(), 'D')
-    await user.click(save())
-
-    expect(
-      await screen.findByText('Use 2 to 80 characters, or leave it empty.')
-    ).toBeVisible()
-    expect(mocks.updatePageName).not.toHaveBeenCalled()
-  })
-
-  it('says a page address comes first when the backend has no page', async () => {
-    mocks.updatePageName.mockResolvedValue({
-      ok: false,
-      status: 400,
-      code: 'USER_ALIAS_REQUIRED',
-    })
-    const user = userEvent.setup()
-    renderForm(<PageNameForm viewerId={42} initial={null} />)
-
-    await user.type(field(), 'Dana')
-    await user.click(save())
-
-    expect(
-      await screen.findByText(
-        'Choose your page address before naming the page.'
-      )
-    ).toBeVisible()
-    expect(mocks.toastError).not.toHaveBeenCalled()
-  })
-
-  it('reports any other failure as a failed save', async () => {
-    mocks.updatePageName.mockResolvedValue({ ok: false, status: 500 })
-    const user = userEvent.setup()
-    renderForm(<PageNameForm viewerId={42} initial={null} />)
-
-    await user.type(field(), 'Dana')
-    await user.click(save())
-
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "That didn't save. Try again."
-      )
-    )
-  })
-})
-
-describe('SettingsView page name section', () => {
-  const view = (page: { hasPage: boolean; pageName: string | null } | null) =>
+describe('SettingsView without the public profile (FQ-41, FE-PAGE-07)', () => {
+  it('has no page name: it is edited in the edit-profile dialog on /me', () => {
     renderForm(
       <SettingsView
         viewerId={42}
@@ -398,35 +301,15 @@ describe('SettingsView page name section', () => {
         alias="dana_atelier"
         isVerified
         personal={{ firstName: '', lastName: '', phoneNumber: '' }}
-        page={page}
         password={{ hasPassword: true, hasDisplayName: true }}
         heading={<h1>Settings</h1>}
       />
     )
 
-  it('edits the name of an existing page', () => {
-    view({ hasPage: true, pageName: 'Dana Atelier' })
-
-    expect(screen.getByLabelText('Page name')).toHaveValue('Dana Atelier')
-  })
-
-  it('sends an account with no page to choose its address first', () => {
-    view({ hasPage: false, pageName: null })
-
     expect(screen.queryByLabelText('Page name')).toBeNull()
     expect(
-      screen
-        .getByRole('link', { name: 'Choose a page address' })
-        .getAttribute('href')
-    ).toMatch(/\/auth\/url\?returnTo=%2Fsettings$/)
-  })
-
-  it('degrades only this section when the name could not be read', () => {
-    view(null)
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      "Your page name couldn't be loaded. Try again later."
-    )
+      screen.queryByRole('heading', { name: 'Public page name' })
+    ).toBeNull()
     expect(screen.getByLabelText('First name')).toBeInTheDocument()
   })
 })
@@ -440,7 +323,6 @@ describe('SettingsView username (FQ-37)', () => {
         alias={alias}
         isVerified
         personal={{ firstName: '', lastName: '', phoneNumber: '' }}
-        page={{ hasPage: alias !== null, pageName: null }}
         password={{ hasPassword: true, hasDisplayName: true }}
         heading={<h1>Settings</h1>}
       />
@@ -468,7 +350,6 @@ describe('SettingsView password section (FE-AUTH-05)', () => {
         alias={null}
         isVerified
         personal={{ firstName: '', lastName: '', phoneNumber: '' }}
-        page={{ hasPage: true, pageName: null }}
         password={password}
         heading={<h1>Settings</h1>}
       />

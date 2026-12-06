@@ -1,9 +1,11 @@
 import {
+  CameraIcon,
   CheckIcon,
   ExternalLinkIcon,
   FileTextIcon,
   FolderOpen,
   GemIcon,
+  GlobeIcon,
   HeartIcon,
   InfoIcon,
   PencilLineIcon,
@@ -31,6 +33,10 @@ import {
   MiniTabs,
   OpenTabButton,
 } from '@/features/creator-page/components/creator-tabs'
+import {
+  EditProfileButton,
+  EditProfileProvider,
+} from '@/features/creator-page/components/edit-profile'
 import { ExpandableBio } from '@/features/creator-page/components/expandable-bio'
 import { FollowButton } from '@/features/creator-page/components/follow-button'
 import { GoalCard } from '@/features/creator-page/components/goal-card'
@@ -81,10 +87,16 @@ const HERO_ID = 'creator-page-hero'
  * On `/me` the owner can switch to the visitor's rendering (FE-PAGE-06,
  * `ByPerspective`: a display switch over what is already on the page), and
  * `inShell` keeps the sticky header inside the studio shell's content column.
+ * On `/me` every edit control (owner bar, sticky header, beside the avatar,
+ * cover, avatar camera, About) opens the one edit-profile dialog on its own
+ * section (FE-PAGE-07). With the owner's show-public-stats switch off,
+ * visitors (and the owner's visitor view) see no follower or post counts in
+ * the header and the stat row; the owner's own view keeps them with a hint
+ * (FQ-42 a: a display choice, the count is still in the payload).
  * Not ported: crypto
  * (FQ-3), member counts (none is public), "most popular" and
  * trial (FQ-12/11), single-post purchase, the avatar shuffle, likes and
- * comments, and the edit-profile modal (FE-PAGE-07).
+ * comments.
  */
 export function CreatorPageView({
   profile,
@@ -98,6 +110,7 @@ export function CreatorPageView({
   pageUrl,
   pageAddress,
   ownPage,
+  categories = [],
   initialTab = 'posts',
   inShell = false,
 }: CreatorPageData & {
@@ -134,6 +147,12 @@ export function CreatorPageView({
   // previews the page (FE-PAGE-06): visitors' controls, display only.
   const ownerOr = (owner: React.ReactNode, visitor: React.ReactNode) =>
     isOwner ? <ByPerspective owner={owner} visitor={visitor} /> : visitor
+  // FQ-42 (a): the owner's switch hides the counts from visitors only.
+  const statsOr = (stats: React.ReactNode) =>
+    profile.showPublicStats ? stats : ownerOr(stats, null)
+  const websiteUrl =
+    profile.links.find((link) => link.kind === 'website')?.url ?? null
+  const aboutText = profile.aboutText || profile.bio
 
   const tabLabels: Record<CreatorPageTab, string> = {
     posts:
@@ -177,16 +196,16 @@ export function CreatorPageView({
                 <bdi>{name}</bdi>
               </span>
               <span className="truncate text-label text-muted-foreground">
-                {showAlias ? (
+                {showAlias ? <bdi dir="ltr">@{profile.alias}</bdi> : null}
+                {statsOr(
                   <>
-                    <bdi dir="ltr">@{profile.alias}</bdi>
-                    <span aria-hidden> · </span>
+                    {showAlias ? <span aria-hidden> · </span> : null}
+                    {t('stickySubtitle', {
+                      count: profile.followerCount,
+                      formatted: format.number(profile.followerCount),
+                    })}
                   </>
-                ) : null}
-                {t('stickySubtitle', {
-                  count: profile.followerCount,
-                  formatted: format.number(profile.followerCount),
-                })}
+                )}
               </span>
             </div>
           </div>
@@ -239,32 +258,82 @@ export function CreatorPageView({
         )}
 
         <div id={HERO_ID}>
-          <div
-            aria-hidden
-            className="relative h-48 w-full overflow-hidden rounded-card bg-cover-mix bg-cover bg-center sm:h-60"
-            style={
-              profile.coverUrl
-                ? {
-                    backgroundImage: `url(${JSON.stringify(profile.coverUrl)})`,
-                  }
-                : undefined
-            }
-          >
-            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+          <div className="relative h-48 w-full overflow-hidden rounded-card sm:h-60">
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-cover-mix bg-cover bg-center"
+              style={
+                profile.coverUrl
+                  ? {
+                      backgroundImage: `url(${JSON.stringify(profile.coverUrl)})`,
+                    }
+                  : undefined
+              }
+            >
+              <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
+            </div>
+            {ownerOr(
+              <EditProfileButton
+                section="cover"
+                size="sm"
+                variant="ghost"
+                className="absolute end-3.5 top-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+              >
+                <CameraIcon aria-hidden />
+                {t('editCover')}
+              </EditProfileButton>,
+              null
+            )}
+            {websiteUrl ? (
+              <Button
+                asChild
+                size="sm"
+                variant="ghost"
+                className="absolute end-3.5 bottom-3.5 z-10 border border-white/20 bg-black/50 text-white backdrop-blur-xs hover:bg-black/70 hover:text-white"
+              >
+                <a
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                >
+                  <GlobeIcon aria-hidden />
+                  {t('officialWebsite')}
+                </a>
+              </Button>
+            ) : null}
           </div>
 
           <header className="relative -mt-14 px-1 sm:-mt-16 sm:px-3">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <CreatorAvatar
-                url={profile.avatarUrl}
-                initial={initial}
-                className="mx-auto size-28 bg-card shadow-md ring-4 ring-background sm:mx-0 sm:size-32"
-                fallbackClassName="text-headline font-bold"
-              />
-              {/* The owner's copy and edit are in the preview bar above;
+              <div className="relative mx-auto w-fit shrink-0 sm:mx-0">
+                <CreatorAvatar
+                  url={profile.avatarUrl}
+                  initial={initial}
+                  className="size-28 bg-card shadow-md ring-4 ring-background sm:size-32"
+                  fallbackClassName="text-headline font-bold"
+                />
+                {ownerOr(
+                  <EditProfileButton
+                    section="avatar"
+                    size="icon-sm"
+                    aria-label={t('editAvatar')}
+                    title={t('editAvatar')}
+                    className="absolute -end-1 -bottom-1 size-8 border border-white/25 bg-inverse text-inverse-foreground shadow-sm hover:bg-primary hover:text-primary-foreground"
+                  >
+                    <CameraIcon aria-hidden />
+                  </EditProfileButton>,
+                  null
+                )}
+              </div>
+              {/* The owner's copy link is in the preview bar above;
                   previewing, the visitor's buttons show, display only. */}
               {ownerOr(
-                null,
+                <div className="flex flex-wrap items-center justify-center gap-2 pb-1 sm:justify-end">
+                  <EditProfileButton section="top" size="sm">
+                    <PencilLineIcon aria-hidden />
+                    {t('editPage')}
+                  </EditProfileButton>
+                </div>,
                 <div className="flex flex-wrap items-center justify-center gap-2 pb-1 sm:justify-end">
                   {unpublished ? null : (
                     <CopyLinkButton
@@ -330,24 +399,31 @@ export function CreatorPageView({
           </header>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2.5 border-y py-3.5">
-          <StatChip>
-            {t.rich('followers', {
-              count: profile.followerCount,
-              formatted: format.number(profile.followerCount),
-              b: (chunks) => <b className="font-semibold">{chunks}</b>,
-            })}
-          </StatChip>
-          {posts === null ? null : (
+        {statsOr(
+          <div className="mt-6 flex flex-wrap items-center gap-2.5 border-y py-3.5">
             <StatChip>
-              {t.rich('postsCount', {
-                count: posts.total,
-                formatted: format.number(posts.total),
+              {t.rich('followers', {
+                count: profile.followerCount,
+                formatted: format.number(profile.followerCount),
                 b: (chunks) => <b className="font-semibold">{chunks}</b>,
               })}
             </StatChip>
-          )}
-        </div>
+            {posts === null ? null : (
+              <StatChip>
+                {t.rich('postsCount', {
+                  count: posts.total,
+                  formatted: format.number(posts.total),
+                  b: (chunks) => <b className="font-semibold">{chunks}</b>,
+                })}
+              </StatChip>
+            )}
+            {profile.showPublicStats ? null : (
+              <span className="text-label text-muted-foreground">
+                {t('statsHiddenHint')}
+              </span>
+            )}
+          </div>
+        )}
 
         <div
           className={cn(
@@ -467,17 +543,31 @@ export function CreatorPageView({
             </TabsContent>
 
             <TabsContent value="about" className="mt-8">
-              {profile.bio || profile.links.length > 0 ? (
+              {aboutText || profile.links.length > 0 ? (
                 <Card className="gap-0 p-6">
-                  <h2 className="text-title-sm font-black text-foreground">
-                    {t('aboutHeading')}
-                  </h2>
-                  {profile.bio ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-title-sm font-black text-foreground">
+                      {t('aboutHeading')}
+                    </h2>
+                    {ownerOr(
+                      <EditProfileButton
+                        section="about"
+                        size="sm"
+                        variant="link"
+                        className="h-auto p-0"
+                      >
+                        <PencilLineIcon aria-hidden />
+                        {t('editAbout')}
+                      </EditProfileButton>,
+                      null
+                    )}
+                  </div>
+                  {aboutText ? (
                     <p
                       dir="auto"
                       className="mt-3 text-body leading-8 whitespace-pre-line text-foreground"
                     >
-                      {profile.bio}
+                      {aboutText}
                     </p>
                   ) : null}
                   {profile.links.length > 0 ? (
@@ -522,12 +612,10 @@ export function CreatorPageView({
                     title={t('ownerEmptyAbout')}
                     description={t('ownerEmptyAboutBody')}
                     action={
-                      <Button asChild size="sm">
-                        <Link href="/settings">
-                          <PencilLineIcon aria-hidden />
-                          {t('editPage')}
-                        </Link>
-                      </Button>
+                      <EditProfileButton section="about" size="sm">
+                        <PencilLineIcon aria-hidden />
+                        {t('editAbout')}
+                      </EditProfileButton>
                     }
                   />,
                   <EmptyState icon={<InfoIcon />} title={t('emptyAbout')} />
@@ -567,7 +655,22 @@ export function CreatorPageView({
     </CreatorTabsProvider>
   )
 
-  return isOwner ? <OwnerPreviewProvider>{page}</OwnerPreviewProvider> : page
+  if (!isOwner) return page
+  return (
+    <OwnerPreviewProvider>
+      {ownPage ? (
+        <EditProfileProvider
+          viewerId={profile.id}
+          profile={profile}
+          categories={categories}
+        >
+          {page}
+        </EditProfileProvider>
+      ) : (
+        page
+      )}
+    </OwnerPreviewProvider>
+  )
 }
 
 function CreatorAvatar({
@@ -633,8 +736,8 @@ function OwnerNotice({ owner }: { owner: string }) {
 /**
  * The owner's preview bar (presentation :537-573; FE-PAGE-06 @ af4966f
  * :693-773): this is how supporters see the page, with the visitor-view
- * switch, copy link, edit page (→ `/settings`, where the page is edited
- * until FE-PAGE-07) and «create post» (→ the composer). No avatar shuffle.
+ * switch, copy link, edit page (the edit-profile dialog, FE-PAGE-07) and
+ * «create post» (→ the composer). No avatar shuffle.
  */
 function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
   const t = useTranslations('creatorPage')
@@ -660,9 +763,14 @@ function OwnerBar({ pageUrl }: { pageUrl: string | null }) {
           size="sm"
           className="bg-card shadow-xs"
         />
-        <Button asChild size="sm" variant="outline" className="bg-card">
-          <Link href="/settings">{t('editPage')}</Link>
-        </Button>
+        <EditProfileButton
+          section="top"
+          size="sm"
+          variant="outline"
+          className="bg-card"
+        >
+          {t('editPage')}
+        </EditProfileButton>
         <Button asChild size="sm">
           <Link href="/posts/new">
             <EditPostIcon aria-hidden className="size-3.5" />
@@ -707,9 +815,14 @@ function UnpublishedOwnerBar({
       </div>
       <div className="flex flex-wrap items-start gap-2">
         <OwnerPreviewToggle />
-        <Button asChild size="sm" variant="outline" className="bg-card">
-          <Link href="/settings">{t('editPage')}</Link>
-        </Button>
+        <EditProfileButton
+          section="top"
+          size="sm"
+          variant="outline"
+          className="bg-card"
+        >
+          {t('editPage')}
+        </EditProfileButton>
         <PublishPageProvider viewerId={creatorId}>
           <PublishButton
             withIcon
@@ -729,7 +842,7 @@ function signInHref(creatorId: number) {
 }
 
 /**
- * Follow and Support / Join. Owner → edit page. Anonymous → Follow signs in
+ * Follow and Support / Join. Owner → edit page (the dialog). Anonymous → Follow signs in
  * and comes back. Signed in → a working Follow (FE-PAGE-02). Support / Join
  * opens the Tiers tab for every visitor, where joining waits for checkout
  * (FE-PAY-01). `compact` is the sticky header's version: Follow only from
@@ -753,9 +866,9 @@ function CreatorActions({
 
   if (viewer === 'owner' && !preview) {
     return (
-      <Button asChild size="sm">
-        <Link href="/settings">{t('editPage')}</Link>
-      </Button>
+      <EditProfileButton section="top" size="sm">
+        {t('editPage')}
+      </EditProfileButton>
     )
   }
   return (

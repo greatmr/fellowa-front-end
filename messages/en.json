@@ -860,7 +860,9 @@
       "instagram": "Instagram",
       "twitter": "X (Twitter)",
       "youtube": "YouTube",
-      "facebook": "Facebook"
+      "facebook": "Facebook",
+      "telegram": "Telegram",
+      "website": "Website"
     },
     "tiersUnavailable": "Tiers couldn't be loaded. Try again later.",
     "following": "Following",
@@ -995,6 +997,78 @@
       "asVisitor": "Visitor view",
       "backToOwner": "Back to owner view",
       "visitorNotice": "You're seeing your page as visitors and supporters see it."
+    },
+    "editCover": "Edit cover",
+    "editAvatar": "Change profile picture",
+    "editAbout": "Edit introduction",
+    "officialWebsite": "Official website",
+    "statsHiddenHint": "Page stats are hidden from visitors; only you see them.",
+    "editProfile": {
+      "title": "Edit your public page",
+      "description": "What supporters see on your page. Only changes are saved.",
+      "cover": {
+        "label": "Cover image",
+        "previewAlt": "Cover preview"
+      },
+      "avatar": {
+        "label": "Profile picture",
+        "previewAlt": "Profile picture preview"
+      },
+      "imageHint": "JPG, PNG, WebP or GIF, up to 10 MB. Applied when you save.",
+      "upload": "Upload image",
+      "change": "Change image",
+      "remove": "Remove image",
+      "pageName": {
+        "label": "Page name",
+        "placeholder": "Your name on Fellowa",
+        "hint": "{min} to {max} characters. Left empty, your @username is shown."
+      },
+      "category": {
+        "label": "Category",
+        "placeholder": "Choose a category",
+        "unavailable": "Categories could not be loaded. Try again later."
+      },
+      "bio": {
+        "label": "Short bio (under the page name)"
+      },
+      "aboutText": {
+        "label": "Full About text",
+        "hint": "Up to {max} characters. Left empty, the short bio is shown."
+      },
+      "links": {
+        "title": "Contact links",
+        "placeholder": {
+          "instagram": "https://instagram.com/...",
+          "youtube": "https://youtube.com/@...",
+          "twitter": "https://x.com/...",
+          "telegram": "https://t.me/...",
+          "website": "https://yourwebsite.com"
+        }
+      },
+      "stats": {
+        "label": "Show page stats on the public page",
+        "hint": "Show the follower and post counts at the top of your public page."
+      },
+      "cancel": "Cancel",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Your public page was saved.",
+      "validation": {
+        "pageNameLength": "Enter {min} to {max} characters, or leave it empty.",
+        "aboutTextLength": "At most {max} characters.",
+        "link": "Enter a full address, like https://example.com"
+      },
+      "errors": {
+        "noPage": "Choose your page address before editing the page.",
+        "sessionExpired": "Your session has expired. Sign in again.",
+        "invalid": "Some values were not accepted. Check the fields.",
+        "categoryNotFound": "This category no longer exists. Choose another.",
+        "imageTooLarge": "The image is larger than 10 MB.",
+        "imageType": "Only JPG, PNG, WebP or GIF images are accepted.",
+        "imageFailed": "The image was not saved. Try again.",
+        "failed": "Your changes were not saved. Try again."
+      },
+      "partlySaved": "Some of your changes were saved; check the rest."
     }
   },
   "settings": {
@@ -1006,18 +1080,6 @@
       "verified": "Verified",
       "unverified": "Not verified",
       "noEmail": "No email address"
-    },
-    "pageName": {
-      "title": "Public page name",
-      "description": "Shown at the top of your page and on explore, for your supporters.",
-      "label": "Page name",
-      "placeholder": "Your name on Fellowa",
-      "hint": "{min} to {max} characters. Leave it empty to show your @username instead.",
-      "saved": "Your page name was saved.",
-      "cleared": "Page name cleared. Your @username is shown instead.",
-      "noPage": "You don't have a page yet. Choose its address first, then name it here.",
-      "noPageAction": "Choose a page address",
-      "unavailable": "Your page name couldn't be loaded. Try again later."
     },
     "personal": {
       "title": "Personal details",
@@ -1060,9 +1122,7 @@
       "newLength": "Use at least {min} characters.",
       "mismatch": "The two passwords don't match.",
       "wrongPassword": "That isn't your current password.",
-      "passwordTooLong": "At most {max} characters.",
-      "pageNameLength": "Use {min} to {max} characters, or leave it empty.",
-      "pageNameNeedsAddress": "Choose your page address before naming the page."
+      "passwordTooLong": "At most {max} characters."
     },
     "save": "Save",
     "saving": "Saving…",

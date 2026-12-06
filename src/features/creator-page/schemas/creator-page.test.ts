@@ -52,8 +52,10 @@ describe('creator page responses (FE-PAGE-01)', () => {
       avatarUrl: 'https://cdn.fellowa.test/a.png',
       coverUrl: null,
       bio: 'Painter',
+      aboutText: null,
       categoryId: 2,
       followerCount: 12,
+      showPublicStats: true,
       links: [
         { kind: 'instagram', url: 'https://instagram.com/dana' },
         { kind: 'youtube', url: 'https://youtube.com/@dana' },
@@ -86,6 +88,49 @@ describe('creator page responses (FE-PAGE-01)', () => {
   it('refuses a page name that is not a string', () => {
     expect(() =>
       parseCreatorProfile(envelope({ ...profile, pageName: 7 }))
+    ).toThrow(InvalidCreatorPageResponseError)
+  })
+
+  it('maps the BE-USER-10 fields: About text, Telegram, website, stats switch', () => {
+    expect(
+      parseCreatorProfile(
+        envelope({
+          ...profile,
+          about: {
+            ...profile.about,
+            aboutText: 'The full story',
+            telegramLink: 'https://t.me/dana',
+            websiteLink: 'javascript:alert(1)',
+            showPublicStats: false,
+          },
+        })
+      )
+    ).toMatchObject({
+      aboutText: 'The full story',
+      showPublicStats: false,
+      links: [
+        { kind: 'instagram', url: 'https://instagram.com/dana' },
+        { kind: 'youtube', url: 'https://youtube.com/@dana' },
+        { kind: 'telegram', url: 'https://t.me/dana' },
+      ],
+    })
+  })
+
+  it('reads a backend before BE-USER-10 as stats shown and no About text', () => {
+    expect(parseCreatorProfile(envelope(profile))).toMatchObject({
+      aboutText: null,
+      showPublicStats: true,
+    })
+  })
+
+  it('refuses a stats switch that is not a boolean', () => {
+    expect(() =>
+      parseCreatorProfile(
+        envelope({
+          ...profile,
+          about: { ...profile.about, showPublicStats: 'no' },
+        })
+      )
     ).toThrow(InvalidCreatorPageResponseError)
   })
 

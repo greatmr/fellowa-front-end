@@ -16,8 +16,19 @@ export type CreatorProfile = {
   avatarUrl: string | null
   coverUrl: string | null
   bio: string | null
+  /**
+   * BE-USER-10: the About section's full text, beside the short `bio`;
+   * `null` until the owner writes one (the About tab then shows the bio).
+   */
+  aboutText: string | null
   categoryId: number | null
   followerCount: number
+  /**
+   * BE-USER-10, the owner's "show public stats" switch; `true` when an older
+   * backend leaves it out. Only a display choice (FQ-42 a): the follower
+   * count is in the payload either way.
+   */
+  showPublicStats: boolean
   links: CreatorLink[]
   /**
    * BE-LAND-09: whether the token's account follows this creator; `null`
@@ -27,7 +38,14 @@ export type CreatorProfile = {
 }
 
 export type CreatorLink = {
-  kind: 'video' | 'instagram' | 'twitter' | 'youtube' | 'facebook'
+  kind:
+    | 'video'
+    | 'instagram'
+    | 'twitter'
+    | 'youtube'
+    | 'facebook'
+    | 'telegram'
+    | 'website'
   url: string
 }
 
@@ -120,3 +138,34 @@ export type GoalPayload = {
   raisedAmount: number
   isVisible: boolean
 }
+
+/**
+ * `PUT /user/about` (`UpdateAboutDto`, BE-USER-07/10) as the edit-profile
+ * dialog sends it: only the fields that changed. `null` clears a text or
+ * removes a link; `showPublicStats` is never `null` (400).
+ */
+export type AboutPayload = {
+  pageName?: string | null
+  bio?: string | null
+  aboutText?: string | null
+  instagramLink?: string | null
+  youtubeLink?: string | null
+  twitterLink?: string | null
+  telegramLink?: string | null
+  websiteLink?: string | null
+  showPublicStats?: boolean
+}
+
+/** The links the dialog edits, as `UpdateAboutDto` names them. */
+export type AboutLinkField =
+  | 'instagramLink'
+  | 'youtubeLink'
+  | 'twitterLink'
+  | 'telegramLink'
+  | 'websiteLink'
+
+/** `ImageType` of `POST /user/image?type=`: `0` avatar, `1` cover. */
+export type ProfileImageType = 0 | 1
+
+/** A public category (`GET /landing/categories`, BE-LAND-07). */
+export type PageCategory = { id: number; title: string }

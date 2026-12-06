@@ -75,6 +75,7 @@ export async function loadOwnCreatorPage(): Promise<OwnCreatorPageResult> {
         pageAddress: pageAddress(own.profile.alias),
         viewer: 'owner',
         ownPage: { isPublished: own.isPublished },
+        categories,
       },
     }
   } catch (error) {

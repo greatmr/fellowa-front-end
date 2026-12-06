@@ -12,7 +12,11 @@ import {
   parseGoal,
   parseGoalOrNull,
 } from '@/features/creator-page/schemas/goal'
-import type { GoalPayload } from '@/features/creator-page/types/creator-page'
+import type {
+  AboutPayload,
+  GoalPayload,
+  ProfileImageType,
+} from '@/features/creator-page/types/creator-page'
 import {
   apiDelete,
   apiGet,
@@ -216,4 +220,73 @@ export async function putOwnGoal(token: string, payload: GoalPayload) {
 /** `DELETE /user/goal`: idempotent (`{ message }`, also with none). */
 export async function deleteOwnGoal(token: string): Promise<void> {
   await apiDelete<unknown>('/user/goal', withBearer(token))
+}
+
+// ---- The owner's edit-profile dialog (FE-PAGE-07) -------------------------
+// Every route answers 400 `USER_ALIAS_REQUIRED` while the account has no page.
+
+/**
+ * `PUT /user/about` (BE-USER-07/10): only the keys sent change; `null`
+ * clears a text or removes a link. Answers `{ message }`.
+ */
+export async function putOwnAbout(
+  token: string,
+  payload: AboutPayload
+): Promise<void> {
+  await apiPut<unknown, AboutPayload>('/user/about', payload, withBearer(token))
+}
+
+/** `PUT /user/category`: 400 `USER_CATEGORY_NOT_FOUND` for an unknown id. */
+export async function putOwnCategory(
+  token: string,
+  categoryId: number
+): Promise<void> {
+  await apiPut<unknown, { categoryId: number }>(
+    '/user/category',
+    { categoryId },
+    withBearer(token)
+  )
+}
+
+/**
+ * An image of up to 10 MB goes Next → API → object storage before the API
+ * answers, so this request alone gets the tier cover's 60 s (FE-TIER-04).
+ */
+export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000
+
+/**
+ * `POST /user/image?type=0|1` (avatar | cover): multipart, field `image`.
+ * The old image is removed only once the new one is saved; 413
+ * `UPLOAD_TOO_LARGE`, 415 `UPLOAD_TYPE_NOT_ALLOWED`. The answer
+ * (`{ id, type, url }`) is not read: the page is re-read after saving.
+ */
+export async function uploadOwnImage(
+  token: string,
+  type: ProfileImageType,
+  image: File
+): Promise<void> {
+  const body = new FormData()
+  body.append('image', image, image.name)
+  await apiPost<unknown, FormData>('/user/image', body, {
+    ...withBearer(token),
+    params: { type },
+    timeout: PROFILE_IMAGE_UPLOAD_TIMEOUT_MS,
+  })
+}
+
+/**
+ * `DELETE /user/image/:type` (the id is the type). Already gone (404
+ * `USER_IMAGE_NOT_FOUND`) is the state that was asked for.
+ */
+export async function deleteOwnImage(
+  token: string,
+  type: ProfileImageType
+): Promise<void> {
+  try {
+    await apiDelete<unknown>(`/user/image/${type}`, withBearer(token))
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === 'USER_IMAGE_NOT_FOUND')) {
+      throw error
+    }
+  }
 }
