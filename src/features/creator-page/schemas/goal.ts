@@ -5,6 +5,7 @@ import type {
   GoalPayload,
 } from '@/features/creator-page/types/creator-page'
 import { parseEnvelope } from '@/lib/api/envelope'
+import { httpUrlOrNull } from '@/lib/url'
 
 /** `UpdateGoalDto` limits (BE-USER-09, `creator-goal.entity.ts`). */
 export const GOAL_TITLE_MAX = 80
@@ -28,13 +29,16 @@ const rawGoalSchema = z.object({
   targetAmount: amount.min(1),
   raisedAmount: amount,
   isVisible: z.boolean(),
+  // BE-USER-11: absent from an API without M025; anything but an http(s)
+  // URL is dropped rather than rendered.
+  imageUrl: z.string().nullish().transform(httpUrlOrNull),
   updatedAt: z.string(),
 })
 
 /**
  * `GET /user/goal`, `GET /landing/creators/:id/goal`, `GET /landing/me/page/goal`
  * (`null` when there is none or it is hidden from visitors) and the goal
- * `PUT /user/goal` answers.
+ * `PUT /user/goal` and `POST`/`DELETE /user/goal/image` answer.
  */
 export function parseGoalOrNull(value: unknown): CreatorGoal | null {
   return parseEnvelope(rawGoalSchema.nullable(), value, invalid)

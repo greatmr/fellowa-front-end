@@ -275,6 +275,29 @@ export async function uploadOwnImage(
 }
 
 /**
+ * `POST /user/goal/image` (BE-USER-11): one file in field `image`, under the
+ * avatar's image policy; answers the goal with its new `imageUrl`. 404
+ * `USER_GOAL_NOT_FOUND` until a goal is saved.
+ */
+export async function uploadOwnGoalImage(token: string, image: File) {
+  const body = new FormData()
+  body.append('image', image, image.name)
+  return parseGoal(
+    await apiPost<unknown, FormData>('/user/goal/image', body, {
+      ...withBearer(token),
+      timeout: PROFILE_IMAGE_UPLOAD_TIMEOUT_MS,
+    })
+  )
+}
+
+/** `DELETE /user/goal/image`: idempotent; answers the goal, image `null`. */
+export async function deleteOwnGoalImage(token: string) {
+  return parseGoal(
+    await apiDelete<unknown>('/user/goal/image', withBearer(token))
+  )
+}
+
+/**
  * `DELETE /user/image/:type` (the id is the type). Already gone (404
  * `USER_IMAGE_NOT_FOUND`) is the state that was asked for.
  */

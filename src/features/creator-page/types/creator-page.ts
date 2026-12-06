@@ -127,6 +127,11 @@ export type CreatorGoal = {
   raisedAmount: number
   /** `false` hides it from visitors; only its owner reads it then. */
   isVisible: boolean
+  /**
+   * The goal's banner (BE-USER-11): an absolute http(s) URL, or `null` when
+   * it has none (or the API predates the field).
+   */
+  imageUrl: string | null
   updatedAt: string
 }
 
