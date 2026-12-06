@@ -925,7 +925,11 @@ function OwnerBar({
           </p>
         ) : null}
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      {/* May shrink, so that its own wrap applies: the prototype's
+          `shrink-0` (:718) keeps the three buttons on one line, wider than
+          a 390px screen («back to owner view» + «publish»: 382px against
+          324), which pushed the page sideways. */}
+      <div className="flex flex-wrap items-center gap-2">
         <OwnerPreviewToggle />
         <EditProfileButton
           section="top"
