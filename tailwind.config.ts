@@ -332,10 +332,11 @@ const config = {
       fontSize,
       fontFamily: {
         /*
-         * Persian-first. `--font-brand` is set on <html> by next/font/local in
-         * the locale layout (self-hosted Vazirmatn, FQ-1). Outside that layout
-         * the named faces resolve from the visitor's system. The var() carries
-         * a fallback on purpose: an undefined var() would invalidate the whole
+         * Persian-first. `--font-brand` is set on <html> in globals.css per
+         * locale: Ravi FaNum (`fa`) or Ravi Fa-En (`en`), self-hosted by
+         * @font-face (FQ-1, FE-FND-03), then Vazirmatn from next/font/local
+         * when the gitignored Ravi files are absent. The var() carries a
+         * fallback on purpose: an undefined var() would invalidate the whole
          * font-family declaration.
          * Never next/font/google — a build-time fetch, unreliable from Iran.
          */
@@ -359,6 +360,16 @@ const config = {
           'Consolas',
           'monospace',
         ],
+      },
+      /*
+       * Numerals (presentation index.css): the design sets digits
+       * proportional and tightens them — `.tabular-nums` by 0.025em, money
+       * (`.price-num`) by 0.035em. Used by `.numeric` / `.numeric-price` in
+       * globals.css.
+       */
+      letterSpacing: {
+        numeric: '-0.025em',
+        price: '-0.035em',
       },
       borderRadius,
       spacing,

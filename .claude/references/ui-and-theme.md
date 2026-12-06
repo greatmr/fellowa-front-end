@@ -91,7 +91,7 @@ Weights as in the presentation: `font-medium` 500, `font-semibold` 600, `font-bo
 
 ### Utilities (`globals.css`)
 
-`teaser-fade` (fade-out mask on a gated teaser) · `no-scrollbar` · `scrollbar-thin` (theme-aware) · `skeleton-shimmer` (used by `ui/skeleton`) · `check-path` · `btn-tactile` (press scale .97, on every button) · `card-tactile` (hover lift on pointer devices; a caller `transition-*` class replaces its transition) · `.numeric` (tabular numerals for money and counts; opt-in).
+`teaser-fade` (fade-out mask on a gated teaser) · `no-scrollbar` · `scrollbar-thin` (theme-aware) · `skeleton-shimmer` (used by `ui/skeleton`) · `check-path` · `btn-tactile` (press scale .97, on every button) · `card-tactile` (hover lift on pointer devices; a caller `transition-*` class replaces its transition) · `.numeric` / `.numeric-price` (the design's proportional, tightened numerals for counts and for money; opt-in — see Fonts).
 
 ## Brand deltas from the registry
 
@@ -119,7 +119,9 @@ Presentation variant names → ours: `primary`/`pay` → `default` · `dark` →
 
 ## Fonts
 
-`font-sans` = `var(--font-brand, Ravi), Ravi, Vazirmatn, IRANSansX, IRANSans, Tahoma, system…`. `--font-brand` is set on `<html>` by `next/font/local` in `src/app/[locale]/layout.tsx`: Vazirmatn (`FQ-1`), variable `wght` 100–900, arabic and latin subsets, files and OFL licence in `public/fonts/vazirmatn/`. `global-error.tsx` renders its own `<html>` outside that layout, so it uses the named faces from the visitor's system. The `var()` carries a fallback deliberately — an undefined `var()` with no fallback invalidates the entire `font-family` declaration (the bug this replaced). **Never `next/font/google`**: a build-time fetch, unreliable from Iran.
+`font-sans` = `var(--font-brand, Ravi), Ravi, Vazirmatn, IRANSansX, IRANSans, Tahoma, system…`. **Ravi** is the brand face (`FQ-1`, FE-FND-03), loaded by plain `@font-face` at the top of `src/app/globals.css` (families `RaviFaNum` and `RaviFaEn`, weights 400–900, woff, `font-display: swap`). `--font-brand` is set on `<html>` in the base layer of `globals.css`: `RaviFaNum` (draws ASCII 0–9 as Persian digits, has Latin letters — the `fa` UI, LTR fields included) and, under `html:lang(en)`, `RaviFaEn` (Latin digits), each followed by `var(--font-vazirmatn)`. Vazirmatn stays as the fallback: `next/font/local` in `src/app/[locale]/layout.tsx` sets `--font-vazirmatn` (variable `wght` 100–900, arabic and latin subsets, files and OFL licence in `public/fonts/vazirmatn/`). **The Ravi files are never committed** — the repository is public; `public/fonts/ravi/` is gitignored and copied onto each machine and server. Expected names (`ravi-fanum-400.woff` … `ravi-faen-900.woff`), their source in the licensed archive and the copy command: `public/fonts/README.md`. Without the files the build succeeds and the app renders in Vazirmatn. Not `next/font/local` for Ravi: it fails the build when the files are absent. `global-error.tsx` renders its own `<html>` outside the locale layout; it imports `globals.css`, so it gets Ravi, then the system's `Vazirmatn` by name. The `var()` carries a fallback deliberately — an undefined `var()` with no fallback invalidates the entire `font-family` declaration (the bug this replaced). **Never `next/font/google`**: a build-time fetch, unreliable from Iran.
+
+**Numerals.** The design draws digits proportional and slightly tightened (presentation `index.css` neutralises `.tabular-nums` and `.price-num`). `.numeric` (`tracking-numeric`, −0.025em) is the port of `.tabular-nums` — counts, dates, codes; `.numeric-price` (`tracking-price`, −0.035em) the port of `.price-num` — money and money inputs. Both set `font-variant-numeric: normal`; neither changes the family. Digits come from next-intl's formatter (`format.number`, `useFormatMoney`), Persian in `fa`; a raw ASCII digit in `fa` still renders Persian through Ravi FaNum.
 
 ## RTL
 

@@ -788,7 +788,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="text-start">
       <dt className="text-label font-medium text-muted-foreground">{label}</dt>
-      <dd className="numeric mt-0.5 text-title-sm font-extrabold text-foreground">
+      <dd className="numeric-price mt-0.5 text-title-sm font-extrabold text-foreground">
         {value}
       </dd>
     </div>
@@ -1064,7 +1064,7 @@ function TierCard({
         </h3>
         <div className="mt-3.5 min-h-17">
           <p className="flex flex-wrap items-baseline gap-1.5">
-            <span className="numeric text-headline leading-none font-black text-foreground">
+            <span className="numeric-price text-headline leading-none font-black text-foreground">
               <Money amountToman={tier.priceToman} />
             </span>
             <span className="text-label font-medium text-muted-foreground">

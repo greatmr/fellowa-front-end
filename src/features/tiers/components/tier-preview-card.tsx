@@ -69,7 +69,7 @@ export function TierPreviewCard({
         <p className="mt-2 flex items-baseline gap-1.5">
           <span
             className={cn(
-              'numeric text-title-sm font-bold',
+              'numeric-price text-title-sm font-bold',
               priceToman === null ? 'text-muted-foreground' : 'text-foreground'
             )}
           >

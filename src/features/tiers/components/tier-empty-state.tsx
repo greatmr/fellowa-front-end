@@ -83,7 +83,7 @@ export function TierEmptyState({ onStartGuide, onCreate }: Props) {
                 {t('sampleName')}
               </p>
               <p className="mt-1.5 flex items-baseline gap-1 text-foreground">
-                <span className="numeric text-title-sm font-bold">
+                <span className="numeric-price text-title-sm font-bold">
                   <Money amountToman={MIN_TIER_PRICE_TOMAN} />
                 </span>
                 <span className="text-label text-muted-foreground">

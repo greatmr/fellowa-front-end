@@ -45,3 +45,7 @@ next-env.d.ts
 
 # vitest
 /coverage
+
+# Ravi brand font (FE-FND-03): web-licensed, never committed — this repo is
+# public. Copied onto each machine and server; see public/fonts/README.md.
+/public/fonts/ravi/

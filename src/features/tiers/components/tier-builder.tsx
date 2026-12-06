@@ -354,7 +354,7 @@ export function TierBuilder({
                         autoComplete="off"
                         placeholder={format.number(MIN_TIER_PRICE_TOMAN)}
                         aria-invalid={has('price') || has('priceMinimum')}
-                        className="numeric font-semibold"
+                        className="numeric-price font-semibold"
                         onChange={(event) => changePrice(event.target.value)}
                       />
                       <InputGroupAddon

@@ -427,7 +427,7 @@ export function GoalDialog({
                             autoComplete="off"
                             // Typing direction follows the page (FE-I18N-02,
                             // owner 2026-11-22), not the prototype's `ltr`.
-                            className="numeric h-11 px-3.5 text-start text-body font-bold md:text-body"
+                            className="numeric-price h-11 px-3.5 text-start text-body font-bold md:text-body"
                           />
                         </FormControl>
                         {/* The amount, through the one money helper (the

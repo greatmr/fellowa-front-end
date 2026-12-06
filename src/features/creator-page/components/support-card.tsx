@@ -74,7 +74,7 @@ export function SupportCard({
             </h2>
             {openGoal ? (
               <p
-                className="numeric mt-0.5 truncate text-caption font-medium text-brand-700 dark:text-brand-300"
+                className="numeric-price mt-0.5 truncate text-caption font-medium text-brand-700 dark:text-brand-300"
                 title={t('goalTitle', { title: openGoal.title })}
               >
                 {t('goalSubtitle', {
@@ -107,7 +107,7 @@ export function SupportCard({
                 example: format.number(PRESETS[2]),
               })}
               aria-describedby={`${ids}-amount-text`}
-              className="numeric text-body font-bold md:text-body"
+              className="numeric-price text-body font-bold md:text-body"
               onChange={(event) =>
                 setDigits(digitsOnly(event.target.value, MAX_DIGITS))
               }
@@ -142,7 +142,7 @@ export function SupportCard({
                   aria-label={formatMoney(preset)}
                   onClick={() => setDigits(String(preset))}
                   className={cn(
-                    'numeric btn-tactile rounded-sm border px-2.5 py-1 text-caption font-semibold',
+                    'numeric-price btn-tactile rounded-sm border px-2.5 py-1 text-caption font-semibold',
                     selected
                       ? 'border-inverse bg-inverse text-inverse-foreground'
                       : 'border-input bg-card text-foreground hover:bg-accent'
@@ -163,7 +163,7 @@ export function SupportCard({
             aria-describedby={`${ids}-soon`}
           >
             <HeartIcon aria-hidden className="fill-current" />
-            <span className="numeric">
+            <span className="numeric-price">
               {amount !== null && amount >= NAMED_FROM
                 ? t('payAmount', { amount: formatMoney(amount) })
                 : t('pay')}
