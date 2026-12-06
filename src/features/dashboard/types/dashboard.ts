@@ -1,11 +1,11 @@
 import type { PostBody } from '@/lib/post-body'
 
 /**
- * The five setup steps of CP-04, in the order the checklist shows them
- * (presentation `StudioChecklistCard` @ d843c3b).
+ * The six setup steps of CP-04, in the order the welcome card shows them
+ * (presentation `DashboardView` :130-195 @ af4966f; FE-STUDIO-05).
  */
 export type SetupStepId =
-  'profile' | 'firstTier' | 'firstPost' | 'payout' | 'publish'
+  'basics' | 'goal' | 'firstPost' | 'plans' | 'publish' | 'promote'
 
 /**
  * What the dashboard knows about the signed-in creator, read from the backend
@@ -14,12 +14,15 @@ export type SetupStepId =
 export type SetupFacts = {
   /** The claimed username (`alias`); `null` until the account sets one. */
   username: string | null
-  /** Both a profile photo and a cover are stored (`images.profile`, `images.header`). */
-  hasProfileImages: boolean
+  /**
+   * The basics the design's first step names are stored: the page name, a
+   * profile photo and the short bio (`pageName`, `images.profile`,
+   * `about.bio`).
+   */
+  hasBasics: boolean
   hasTier: boolean
   /** A published post exists; `null` when the posts could not be read. */
   hasPost: boolean | null
-  hasPayoutDetails: boolean
   isPublished: boolean
 }
 

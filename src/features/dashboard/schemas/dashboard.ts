@@ -27,12 +27,11 @@ const profileSchema = z.object({
   pageName: z.string().nullish(),
   displayName: z.string().nullish(),
   isPublish: z.boolean(),
+  about: z.object({ bio: z.string().nullish() }).nullish(),
   images: z
     .object({ profile: z.string().nullish(), header: z.string().nullish() })
     .nullish(),
 })
-/** `GET /user/payment`: the IBAN destination. */
-const paymentSchema = z.object({ ibanNumber: z.string().nullish() })
 const rowsSchema = z.array(z.object({ id: z.number() }))
 /**
  * `GET /content` items (owner, FULL; `content-format.ts` `formatForOwner`).
@@ -63,7 +62,7 @@ const trimmedOrNull = (value: string | null | undefined) =>
 export function parseProfile(value: unknown): {
   username: string | null
   isPublished: boolean
-  hasProfileImages: boolean
+  hasBasics: boolean
   identity: CreatorIdentity
 } {
   const raw = parseEnvelope(profileSchema, value, invalid)
@@ -73,8 +72,10 @@ export function parseProfile(value: unknown): {
     isPublished: raw.isPublish,
     // A stored key counts as set even when storage cannot build a URL for it:
     // the step is about what the owner did, not about rendering it here.
-    hasProfileImages: Boolean(
-      raw.images?.profile?.trim() && raw.images.header?.trim()
+    hasBasics: Boolean(
+      trimmedOrNull(raw.pageName) &&
+        raw.images?.profile?.trim() &&
+        trimmedOrNull(raw.about?.bio)
     ),
     identity: {
       pageName: trimmedOrNull(raw.pageName),
@@ -88,11 +89,6 @@ export function parseProfile(value: unknown): {
 /** `GET /tire` is a list; the checklist needs "any". */
 export function parseHasRows(value: unknown): boolean {
   return parseEnvelope(rowsSchema, value, invalid).length > 0
-}
-
-export function parseHasPayoutDetails(value: unknown): boolean {
-  const raw = parseEnvelope(paymentSchema, value, invalid)
-  return Boolean(raw.ibanNumber?.trim())
 }
 
 /** The owner's posts, newest first as the backend orders them. */

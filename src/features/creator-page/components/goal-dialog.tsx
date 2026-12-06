@@ -74,6 +74,13 @@ const FIELD_LABEL = 'text-label font-semibold text-ink-800 dark:text-ink-200'
 /** Digits an amount field keeps: 2,000,000,000 has ten. */
 const AMOUNT_DIGITS = String(GOAL_AMOUNT_MAX).length
 
+/** A goal idea the form can start from (title and text in the viewer's language). */
+export type GoalIdea = {
+  title: string
+  description: string
+  image: GoalImagePreset
+}
+
 /** What happens to the goal's image on save. */
 type ImageDraft =
   | { kind: 'keep' }
@@ -118,16 +125,24 @@ function imageErrorKey(error: unknown) {
  * at the end of the scrolling form. Not ported: the image URL field (the
  * contract uploads a file, picked from the header link), the category (no
  * contract, FQ-40), the sample title and text (mock data), confetti (FQ-10).
+ *
+ * `idea` is the dashboard's goal idea (presentation `DashboardView` :694-737,
+ * `GoalModal` `initialPreset` :82-89 @ af4966f): the form starts as a new
+ * goal with the idea's title, description and preset image staged, and
+ * saving writes the whole goal even when nothing was typed.
  */
 export function GoalDialog({
   viewerId,
   goal,
+  idea = null,
   open,
   onClose,
 }: {
   viewerId: number
   /** The goal being edited; `null` creates one. */
   goal: CreatorGoal | null
+  /** Starts the form from a goal idea instead of `goal`'s values. */
+  idea?: GoalIdea | null
   open: boolean
   onClose: () => void
 }) {
@@ -140,7 +155,9 @@ export function GoalDialog({
   const remove = useDeleteGoalMutation(viewerId)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [failure, setFailure] = useState<FormFailure | null>(null)
-  const [image, setImage] = useState<ImageDraft>(KEEP)
+  const [image, setImage] = useState<ImageDraft>(
+    idea ? { kind: 'preset', preset: idea.image } : KEEP
+  )
   const [imageProblem, setImageProblem] = useState<'type' | 'size' | null>(null)
   const [saving, setSaving] = useState(false)
   // `saving` reaches the form only after a render; this stops a second
@@ -176,7 +193,13 @@ export function GoalDialog({
         }),
       })
     ),
-    defaultValues: goalFormValues(goal),
+    defaultValues: idea
+      ? {
+          ...goalFormValues(null),
+          title: idea.title,
+          description: idea.description,
+        }
+      : goalFormValues(goal),
   })
   // Read while rendering, so the form tracks it.
   const { isDirty } = form.formState
@@ -213,8 +236,9 @@ export function GoalDialog({
     let goalSaved = false
     try {
       // The image needs a saved goal; an edit that only changes the image
-      // leaves the goal as it is.
-      if (goal === null || isDirty || image.kind === 'keep') {
+      // leaves the goal as it is. An idea replaces the goal's text, so it
+      // is always written.
+      if (goal === null || idea !== null || isDirty || image.kind === 'keep') {
         await save.mutateAsync(goalPayloadFromForm(values))
         goalSaved = true
       }

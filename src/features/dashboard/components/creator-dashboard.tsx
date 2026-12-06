@@ -1,39 +1,42 @@
-import { SquarePenIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { Button } from '@/components/ui/button'
 import { CreatorIdentityRow } from '@/features/dashboard/components/creator-identity-row'
-import { PublicAddressRow } from '@/features/dashboard/components/public-address-row'
+import { DashboardGoalProvider } from '@/features/dashboard/components/dashboard-goal-provider'
+import { GoalManagementCard } from '@/features/dashboard/components/goal-management-card'
 import { PublishBanner } from '@/features/dashboard/components/publish-banner'
 import { PublishPageProvider } from '@/features/dashboard/components/publish-page-provider'
 import { RecentPosts } from '@/features/dashboard/components/recent-posts'
 import { SetupChecklist } from '@/features/dashboard/components/setup-checklist'
-import { publicPageAddress } from '@/features/dashboard/lib/public-address'
+import {
+  OWN_PAGE_PATH,
+  publicPageAddress,
+} from '@/features/dashboard/lib/public-address'
 import type { DashboardData } from '@/features/dashboard/server/load-dashboard'
 import { Link } from '@/i18n/navigation'
 import { env } from '@/lib/env'
 import { usernameLink } from '@/lib/username-link'
 
 /**
- * Creator dashboard, home tab (FE-STUDIO-01/02/03; CP-01, CP-04;
- * presentation `DashboardView` @ d843c3b): the publish banner and identity
+ * Creator dashboard, home tab (FE-STUDIO-01…05; CP-01, CP-04;
+ * presentation `DashboardView` @ af4966f): the publish banner and identity
  * band at full width, then the dashboard column (the medium page width):
- * the heading with "edit page", the username link (FQ-37; none before the
- * page has a username, which the publish banner asks for), the setup
- * checklist and recent posts. The banner and the checklist share one publish action. No
+ * the «home» heading with "edit page" (the owner's page, where the
+ * edit-profile dialog lives), the welcome card with the username link
+ * (FQ-37) and the six steps, the goal card (FQ-38) and recent posts. The
+ * banner and the welcome card share one publish action; the welcome card's
+ * goal step and the goal card share one goal and one goal dialog. No
  * earnings or audience cards: the design has none, and nothing here computes
- * money. Out (FQ-27, FQ-2/FQ-3): the other tabs, the "more" button, likes
- * and comments, the stream overlay and the goal card.
+ * money. Out (FQ-27): the other tabs, the "more" button, the stream overlay.
  */
 export function CreatorDashboard({
   viewerId,
   facts,
   identity,
   recentPosts,
-  heading,
-}: DashboardData & { heading: ReactNode }) {
+  ownGoal,
+}: DashboardData) {
   const t = useTranslations('panel.dashboard')
   // Post reader links stay under `/creators/:id`; the page's own link to
   // share is the username link.
@@ -45,38 +48,30 @@ export function CreatorDashboard({
 
   return (
     <PublishPageProvider viewerId={viewerId}>
-      <div className="grid gap-8">
-        <div>
-          <PublishBanner viewerId={viewerId} facts={facts} />
+      <DashboardGoalProvider viewerId={viewerId} initial={ownGoal}>
+        {/* The prototype's main has 8px above a view; the shell's has more. */}
+        <div className="-mt-4 lg:-mt-6">
+          <PublishBanner facts={facts} />
           <CreatorIdentityRow identity={identity} />
-        </div>
-        <PageContainer width="medium" className="grid gap-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            {heading}
-            {/* No page editor yet: settings holds the name, photo and cover
-                (same rule as the checklist's first step). */}
-            <Button asChild size="sm" variant="outline">
-              <Link href="/settings">
-                <SquarePenIcon aria-hidden />
-                {t('editPage')}
-              </Link>
-            </Button>
-          </div>
-          {link === null ? null : (
-            <PublicAddressRow
-              display={link.display}
-              url={link.url}
+          <PageContainer width="medium" className="grid gap-8 pt-8">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-title font-bold text-foreground sm:text-headline">
+                {t('identity.home')}
+              </h2>
+              <Button asChild size="sm" variant="outline" className="bg-card">
+                <Link href={OWN_PAGE_PATH}>{t('editPage')}</Link>
+              </Button>
+            </div>
+            <SetupChecklist facts={facts} link={link} />
+            <GoalManagementCard />
+            <RecentPosts
+              result={recentPosts}
+              pageUrl={address.url}
               isPublished={facts.isPublished}
             />
-          )}
-          <SetupChecklist facts={facts} />
-          <RecentPosts
-            result={recentPosts}
-            pageUrl={address.url}
-            isPublished={facts.isPublished}
-          />
-        </PageContainer>
-      </div>
+          </PageContainer>
+        </div>
+      </DashboardGoalProvider>
     </PublishPageProvider>
   )
 }
