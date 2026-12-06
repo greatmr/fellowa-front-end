@@ -7,7 +7,11 @@ import { useId, useState } from 'react'
 import { useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { digitsOnly } from '@/lib/digits'
 import { cn } from '@/lib/utils'
 
@@ -55,10 +59,9 @@ export function SupportCard({ name }: { name: string }) {
         >
           {t('amountLabel', { name })}
         </label>
-        <div className="relative">
-          <Input
+        <InputGroup>
+          <InputGroupInput
             id={`${ids}-amount`}
-            dir="ltr"
             inputMode="numeric"
             autoComplete="off"
             value={amount === null ? '' : format.number(amount)}
@@ -66,18 +69,15 @@ export function SupportCard({ name }: { name: string }) {
               example: format.number(PRESETS[2]),
             })}
             aria-describedby={`${ids}-amount-text`}
-            className="numeric pe-16 text-start font-bold"
+            className="numeric font-bold"
             onChange={(event) =>
               setDigits(digitsOnly(event.target.value, MAX_DIGITS))
             }
           />
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-label font-medium text-muted-foreground"
-          >
+          <InputGroupAddon align="inline-end" aria-hidden>
             {t('unit')}
-          </span>
-        </div>
+          </InputGroupAddon>
+        </InputGroup>
         <p
           id={`${ids}-amount-text`}
           aria-live="polite"

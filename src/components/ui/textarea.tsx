@@ -1,8 +1,13 @@
 import * as React from 'react'
 
+import type { ControlDirection } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
+/** `dir`: leave it out to follow the page; see {@link ControlDirection}. */
+function Textarea({
+  className,
+  ...props
+}: Omit<React.ComponentProps<'textarea'>, 'dir'> & { dir?: ControlDirection }) {
   return (
     <textarea
       data-slot="textarea"

@@ -21,6 +21,9 @@ import { runApiAction, type ApiActionResult } from '@/lib/api/action-result'
 
 const invalid = { ok: false, status: 400, code: 'INVALID_REQUEST' } as const
 
+/** The edit-profile dialog shows what the API said beside its own message. */
+const EXPOSE = { exposeMessages: true }
+
 /**
  * The owner's edit-profile dialog (FE-PAGE-07). Each action is the signed-in
  * owner's: origin check, a validated session and the viewer id the page
@@ -35,10 +38,14 @@ export async function updateOwnAboutAction(
   if (!parsed.success) return invalid
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(async () => {
-    await putOwnAbout(token.data, parsed.data)
-    return null
-  })
+  return runApiAction(
+    async () => {
+      await putOwnAbout(token.data, parsed.data)
+      return null
+    },
+    undefined,
+    EXPOSE
+  )
 }
 
 export async function updateOwnCategoryAction(
@@ -49,10 +56,14 @@ export async function updateOwnCategoryAction(
   if (!parsed.success) return invalid
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(async () => {
-    await putOwnCategory(token.data, parsed.data)
-    return null
-  })
+  return runApiAction(
+    async () => {
+      await putOwnCategory(token.data, parsed.data)
+      return null
+    },
+    undefined,
+    EXPOSE
+  )
 }
 
 /** `form` carries one part, `image`, of an allowed type and size. */
@@ -72,10 +83,14 @@ export async function uploadOwnImageAction(
   }
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(async () => {
-    await uploadOwnImage(token.data, parsedType.data, image)
-    return null
-  })
+  return runApiAction(
+    async () => {
+      await uploadOwnImage(token.data, parsedType.data, image)
+      return null
+    },
+    undefined,
+    EXPOSE
+  )
 }
 
 export async function deleteOwnImageAction(
@@ -86,8 +101,12 @@ export async function deleteOwnImageAction(
   if (!parsedType.success) return invalid
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(async () => {
-    await deleteOwnImage(token.data, parsedType.data)
-    return null
-  })
+  return runApiAction(
+    async () => {
+      await deleteOwnImage(token.data, parsedType.data)
+      return null
+    },
+    undefined,
+    EXPOSE
+  )
 }

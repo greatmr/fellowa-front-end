@@ -272,6 +272,7 @@
     "cancel": "انصراف",
     "save": "ذخیره",
     "close": "بستن",
+    "errorDetail": "جزئیات خطا: {detail}",
     "skipToContent": "رفتن به محتوای اصلی",
     "notifications": "اعلان‌ها",
     "money": "{amount} <unit>تومان</unit>",

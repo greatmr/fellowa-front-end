@@ -135,6 +135,56 @@ describe('OwnGoalCard (FQ-38, FE-PAGE-05)', () => {
     expect(screen.getByRole('dialog')).toBeVisible()
   })
 
+  it('shows what the API said beside the message for a failure the copy does not cover', async () => {
+    const user = userEvent.setup()
+    goalActions.saveOwnGoalAction.mockResolvedValue({
+      ok: false,
+      status: 500,
+      code: 'INTERNAL_SERVER_ERROR',
+      messages: ['relation "creator_goal" does not exist'],
+    })
+    renderCard({ goal })
+
+    await user.click(screen.getByRole('button', { name: 'Edit goal' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+
+    const alert = await within(dialog).findByRole('alert')
+    expect(alert).toHaveTextContent("That didn't save. Try again.")
+    expect(alert).toHaveTextContent(
+      'Error details: 500 · INTERNAL_SERVER_ERROR · relation "creator_goal" does not exist'
+    )
+  })
+
+  it('types in the page direction, with the unit beside the amount and Persian digits accepted', async () => {
+    const user = userEvent.setup()
+    goalActions.saveOwnGoalAction.mockResolvedValue({ ok: true, data: goal })
+    renderCard({ goal })
+
+    await user.click(screen.getByRole('button', { name: 'Edit goal' }))
+    const dialog = await screen.findByRole('dialog')
+    const title = within(dialog).getByRole('textbox', { name: 'Goal title' })
+    const target = within(dialog).getByRole('textbox', {
+      name: 'Goal amount',
+    })
+    for (const field of [title, target]) {
+      expect(field).not.toHaveAttribute('dir')
+    }
+    expect(target.closest('[data-slot="input-group"]')).toHaveTextContent(
+      'Toman'
+    )
+
+    await user.clear(target)
+    await user.type(target, '۲۰۰۰۰۰۰')
+    expect(target).toHaveValue('2,000,000')
+    await user.click(within(dialog).getByRole('button', { name: 'Save goal' }))
+
+    expect(goalActions.saveOwnGoalAction).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ targetAmount: 2_000_000 })
+    )
+  })
+
   it('deletes only after the second confirmation', async () => {
     const user = userEvent.setup()
     goalActions.deleteOwnGoalAction.mockResolvedValue({ ok: true, data: null })

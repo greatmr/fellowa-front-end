@@ -27,6 +27,11 @@ import { useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -341,24 +346,25 @@ export function TierBuilder({
                       has('price') || has('priceMinimum') ? 'error' : 'warning'
                     }
                   >
-                    <div className="relative">
-                      <Input
+                    <InputGroup>
+                      <InputGroupInput
                         id={`${ids}-price`}
                         value={draft.price}
                         inputMode="numeric"
                         autoComplete="off"
                         placeholder={format.number(MIN_TIER_PRICE_TOMAN)}
                         aria-invalid={has('price') || has('priceMinimum')}
-                        className="numeric pe-28 font-semibold"
+                        className="numeric font-semibold"
                         onChange={(event) => changePrice(event.target.value)}
                       />
-                      <span
+                      <InputGroupAddon
+                        align="inline-end"
                         aria-hidden
-                        className="pointer-events-none absolute inset-y-0 end-3.5 flex items-center text-label font-medium text-muted-foreground"
+                        className="pe-3.5"
                       >
                         {t('priceUnit')}
-                      </span>
-                    </div>
+                      </InputGroupAddon>
+                    </InputGroup>
                   </Field>
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     <span className="me-1 text-caption text-muted-foreground">

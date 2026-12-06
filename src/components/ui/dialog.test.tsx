@@ -126,4 +126,19 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await waitFor(() => expect(trigger).toHaveFocus())
   })
+
+  it('is bounded by the viewport and scrolls inside, so a long dialog is never cut off', async () => {
+    const user = userEvent.setup()
+    render(
+      <Dialog>
+        <Confirmation />
+      </Dialog>
+    )
+    await user.click(screen.getByRole('button', { name: 'Review changes' }))
+
+    expect(await screen.findByRole('dialog')).toHaveClass(
+      'max-h-[calc(100dvh-2rem)]',
+      'overflow-y-auto'
+    )
+  })
 })
