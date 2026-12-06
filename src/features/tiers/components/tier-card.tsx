@@ -44,7 +44,7 @@ export function TierCard({ tier, onEdit }: Props) {
           {tier.title}
         </h2>
         <p className="mt-1 text-title-sm font-bold text-foreground">
-          <span className="numeric">
+          <span className="numeric-price">
             <Money amountToman={tier.priceToman} />
           </span>{' '}
           <span className="text-label font-normal text-muted-foreground">

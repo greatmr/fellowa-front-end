@@ -11,6 +11,100 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Brand face: Ravi (FQ-1, FE-FND-03). Web-licensed, but the files are
+ * gitignored (public repo) and copied onto each machine and server — the
+ * expected names are in public/fonts/README.md. Plain @font-face rather than
+ * next/font/local, which fails the build when the files are absent; a missing
+ * file only fails that face's load, and the stack falls through to Vazirmatn.
+ * RaviFaNum draws ASCII 0–9 as Persian digits (the `fa` UI, LTR fields
+ * included); RaviFaEn keeps Latin digits (the `en` UI). 900 backs `font-black`.
+ */
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-400.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-500.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-600.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-700.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-800.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaNum';
+  src: url('/fonts/ravi/ravi-fanum-900.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-400.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-500.woff') format('woff');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-600.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-700.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-800.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RaviFaEn';
+  src: url('/fonts/ravi/ravi-faen-900.woff') format('woff');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
  * Semantic tokens. Components reference these names (bg-background,
  * text-muted-foreground, border-border, bg-primary, …), never a raw color.
  * Every value is derived from the config with --theme(), so a palette change
@@ -392,6 +486,17 @@ html .toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /*
+     * The first entry of `font-sans` (tailwind.config.ts). The locale picks
+     * the Ravi family; Vazirmatn (next/font/local, set on <html> by the locale
+     * layout) covers missing Ravi files, and the plain name covers
+     * global-error, which renders outside that layout.
+     */
+    --font-brand: 'RaviFaNum', var(--font-vazirmatn, 'Vazirmatn');
+
+    &:lang(en) {
+      --font-brand: 'RaviFaEn', var(--font-vazirmatn, 'Vazirmatn');
+    }
   }
 
   body {
@@ -400,11 +505,20 @@ html .toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
   }
 
   /*
-   * Persian digits read better with tabular alignment in tables and money
-   * columns. Opt in with `class="numeric"`, do not apply globally.
+   * Numerals as the design draws them (presentation index.css): proportional,
+   * not tabular — tabular Persian digits in Ravi and Vazirmatn leave wide gaps
+   * — and slightly tightened. `.numeric` is the presentation's `.tabular-nums`
+   * (counts, dates, codes); `.numeric-price` its `.price-num` (money and
+   * money inputs). Opt in; do not apply globally.
    */
   .numeric {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: normal;
+    letter-spacing: --theme(--tracking-numeric);
+  }
+
+  .numeric-price {
+    font-variant-numeric: normal;
+    letter-spacing: --theme(--tracking-price);
   }
 
   @media (prefers-reduced-motion: reduce) {

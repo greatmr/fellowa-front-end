@@ -11,12 +11,15 @@ import { cn } from '@/lib/utils'
 import '../globals.css'
 
 /*
- * Vazirmatn (FQ-1). The two files are subsets of one face with no
- * unicode-range, so the browser checks them last to first per character. Latin
- * stays last so it serves the characters both contain (space, NBSP, "A"), the
- * same result as the upstream CSS.
+ * Vazirmatn, the fallback under the brand face. Ravi (FE-FND-03) is loaded by
+ * plain @font-face in globals.css because its files are gitignored and
+ * next/font/local would fail the build without them; globals.css builds
+ * `--font-brand` per locale on top of this variable. The two files are subsets
+ * of one face with no unicode-range, so the browser checks them last to first
+ * per character. Latin stays last so it serves the characters both contain
+ * (space, NBSP, "A"), the same result as the upstream CSS.
  */
-const brandFont = localFont({
+const vazirmatn = localFont({
   src: [
     {
       path: '../../../public/fonts/vazirmatn/vazirmatn-arabic-wght-normal.woff2',
@@ -29,8 +32,10 @@ const brandFont = localFont({
       style: 'normal',
     },
   ],
-  variable: '--font-brand',
+  variable: '--font-vazirmatn',
   display: 'swap',
+  // Only the fallback now: do not make every page download it ahead of Ravi.
+  preload: false,
 })
 
 export const metadata: Metadata = {
@@ -61,7 +66,7 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={getDirection(locale)}
-      className={cn(brandFont.variable, 'h-full')}
+      className={cn(vazirmatn.variable, 'h-full')}
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
