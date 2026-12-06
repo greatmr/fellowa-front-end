@@ -37,6 +37,30 @@ describe('runApiAction', () => {
     ).toEqual({ ok: false })
   })
 
+  it('returns the API messages only when the action opts in', async () => {
+    const fail = async () => {
+      throw new ApiError({
+        message: 'relation missing',
+        messages: ['relation missing'],
+        status: 500,
+        code: 'INTERNAL_SERVER_ERROR',
+      })
+    }
+    expect(await runApiAction(fail)).not.toHaveProperty('messages')
+    expect(
+      await runApiAction(fail, undefined, { exposeMessages: true })
+    ).toEqual(expect.objectContaining({ messages: ['relation missing'] }))
+  })
+
+  it('carries exposed messages into the thrown ApiError, and invents none', () => {
+    expect(() =>
+      unwrapApiActionResult({ ok: false, status: 500, messages: ['boom'] })
+    ).toThrowError(expect.objectContaining({ messages: ['boom'] }))
+    expect(() =>
+      unwrapApiActionResult({ ok: false, status: 500 })
+    ).toThrowError(expect.objectContaining({ messages: [] }))
+  })
+
   it('round-trips a failure into a thrown ApiError', () => {
     expect(() =>
       unwrapApiActionResult({ ok: false, status: 401, code: 'E' })

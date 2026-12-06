@@ -79,11 +79,14 @@ function useFormField() {
 function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   const id = React.useId()
 
+  // Brand delta: `content-start`. Side by side in a grid row, a field is
+  // stretched to its neighbour's height; without it the stretch spreads its
+  // label and control apart whenever the neighbour shows a hint or an error.
   return (
     <FormItemContext.Provider value={{ id }}>
       <div
         data-slot="form-item"
-        className={cn('grid gap-2', className)}
+        className={cn('grid content-start gap-2', className)}
         {...props}
       />
     </FormItemContext.Provider>

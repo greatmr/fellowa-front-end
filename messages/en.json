@@ -272,6 +272,7 @@
     "cancel": "Cancel",
     "save": "Save",
     "close": "Close",
+    "errorDetail": "Error details: {detail}",
     "skipToContent": "Skip to content",
     "notifications": "Notifications",
     "money": "{amount} <unit>Toman</unit>",

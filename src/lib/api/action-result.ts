@@ -9,6 +9,8 @@ export type ApiActionResult<T> =
       code?: string
       isNetworkError?: boolean
       retryAfterSeconds?: number
+      /** What the API said, only when the action asked to expose it. */
+      messages?: string[]
     }
 
 /**
@@ -18,7 +20,13 @@ export type ApiActionResult<T> =
  */
 export async function runApiAction<T>(
   operation: () => Promise<T>,
-  mapError?: (error: unknown) => { code: string } | undefined
+  mapError?: (error: unknown) => { code: string } | undefined,
+  /**
+   * `exposeMessages`: also return the API's own messages, for an owner's
+   * form that shows them beside its translated error. Off by default: a
+   * message may say more than the caller should see.
+   */
+  options: { exposeMessages?: boolean } = {}
 ): Promise<ApiActionResult<T>> {
   try {
     return { ok: true, data: await operation() }
@@ -32,6 +40,7 @@ export async function runApiAction<T>(
         ...(error.retryAfterSeconds === undefined
           ? {}
           : { retryAfterSeconds: error.retryAfterSeconds }),
+        ...(options.exposeMessages ? { messages: error.messages } : {}),
       }
     }
     const mapped = mapError?.(error)
@@ -42,9 +51,11 @@ export async function runApiAction<T>(
 export function unwrapApiActionResult<T>(result: ApiActionResult<T>): T {
   if (result.ok) return result.data
   throw new ApiError({
-    message: 'API request failed',
+    message: result.messages?.[0] ?? 'API request failed',
     status: result.status,
     code: result.code,
+    // Only what the API said: no placeholder text passes for its message.
+    messages: result.messages ?? [],
     isNetworkError: result.isNetworkError,
     retryAfterSeconds: result.retryAfterSeconds,
   })

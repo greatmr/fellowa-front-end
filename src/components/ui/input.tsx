@@ -20,15 +20,32 @@ const inputVariants = cva(
   }
 )
 
+/**
+ * Typing direction of a text control (FE-I18N-02, owner 2026-12-06). Leave it
+ * out and the control follows the page (`rtl` in `fa`). `ltr` is for values
+ * that are left-to-right by nature: URLs, emails, phone numbers, usernames,
+ * card numbers, codes. `auto` is not offered: it turns the box LTR on a Latin
+ * or digit first character, away from its placeholder, padding and adornments.
+ */
+export type ControlDirection = 'ltr' | 'rtl'
+
+/** Types whose value is always LTR: their control is LTR unless `dir` says otherwise. */
+const LTR_TYPES: ReadonlySet<string> = new Set(['email', 'url', 'tel'])
+
 function Input({
   className,
   type,
   variant = 'default',
+  dir,
   ...props
-}: React.ComponentProps<'input'> & VariantProps<typeof inputVariants>) {
+}: Omit<React.ComponentProps<'input'>, 'dir'> &
+  VariantProps<typeof inputVariants> & { dir?: ControlDirection }) {
   return (
     <input
       type={type}
+      dir={
+        dir ?? (type !== undefined && LTR_TYPES.has(type) ? 'ltr' : undefined)
+      }
       data-slot="input"
       data-variant={variant}
       className={cn(

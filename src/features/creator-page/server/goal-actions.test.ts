@@ -160,6 +160,22 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
     )
   })
 
+  it('returns what the API said, for the dialog to show', async () => {
+    server.use(
+      http.put(`${apiOrigin}/user/goal`, () =>
+        failure(500, 'INTERNAL_SERVER_ERROR')
+      )
+    )
+
+    expect(await saveOwnGoalAction(42, payload)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        status: 500,
+        messages: ['INTERNAL_SERVER_ERROR'],
+      })
+    )
+  })
+
   it('reports a malformed goal response', async () => {
     server.use(
       http.put(`${apiOrigin}/user/goal`, () =>

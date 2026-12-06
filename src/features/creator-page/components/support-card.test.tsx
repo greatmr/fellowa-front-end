@@ -18,7 +18,8 @@ describe('SupportCard (FQ-39)', () => {
     await user.type(amount(), '0a1-5x0000')
 
     expect(amount()).toHaveValue('150,000')
-    expect(amount()).toHaveAttribute('dir', 'ltr')
+    // An amount follows the page; the unit is a sibling, never an overlay.
+    expect(amount()).not.toHaveAttribute('dir')
     expect(screen.getByText('150,000 Toman')).toBeInTheDocument()
   })
 

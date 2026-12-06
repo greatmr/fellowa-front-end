@@ -123,3 +123,21 @@ export function toApiError(error: unknown): ApiError {
     cause: error,
   })
 }
+
+/**
+ * One diagnostic line for a failed request: status, code and what the API
+ * said (`500 · INTERNAL_SERVER_ERROR · relation "x" does not exist`). Backend
+ * text, not localized: show it beside a translated message, never instead of
+ * one. `null` when there is nothing to add.
+ */
+export function apiErrorDetail(error: unknown): string | null {
+  if (!(error instanceof ApiError)) {
+    return error instanceof Error && error.message ? error.message : null
+  }
+  const parts = [
+    error.status === undefined ? '' : String(error.status),
+    error.code ?? '',
+    error.messages.filter(isNonblankString).join(' — '),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' · ') : null
+}

@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from 'axios'
 import { describe, expect, it } from 'vitest'
 
-import { ApiError, toApiError } from './errors'
+import { ApiError, apiErrorDetail, toApiError } from './errors'
 
 function httpError(data: unknown, status = 400) {
   return new AxiosError('Request failed', undefined, undefined, undefined, {
@@ -211,4 +211,32 @@ describe('toApiError', () => {
       expect(error.cause).toBe(cause)
     }
   )
+})
+
+describe('apiErrorDetail', () => {
+  it('joins status, code and what the API said', () => {
+    expect(
+      apiErrorDetail(
+        new ApiError({
+          message: 'a',
+          messages: ['relation missing', 'second'],
+          status: 500,
+          code: 'INTERNAL_SERVER_ERROR',
+        })
+      )
+    ).toBe('500 · INTERNAL_SERVER_ERROR · relation missing — second')
+  })
+
+  it('says nothing when there is nothing to add', () => {
+    expect(apiErrorDetail(new ApiError({ message: 'x', messages: [] }))).toBe(
+      null
+    )
+    expect(apiErrorDetail('thrown text')).toBe(null)
+  })
+
+  it('reads a plain Error message', () => {
+    expect(apiErrorDetail(new Error('Body exceeded limit'))).toBe(
+      'Body exceeded limit'
+    )
+  })
 })

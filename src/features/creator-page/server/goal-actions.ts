@@ -16,6 +16,9 @@ import type {
 } from '@/features/creator-page/types/creator-page'
 import { runApiAction, type ApiActionResult } from '@/lib/api/action-result'
 
+/** The owner's goal form shows what the API said beside its own message. */
+const EXPOSE = { exposeMessages: true }
+
 const asGoalError = (error: unknown) =>
   error instanceof InvalidGoalResponseError
     ? { code: 'INVALID_GOAL_RESPONSE' }
@@ -32,7 +35,7 @@ export async function getOwnGoalAction(
 ): Promise<ApiActionResult<CreatorGoal | null>> {
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(() => getOwnGoal(token.data), asGoalError)
+  return runApiAction(() => getOwnGoal(token.data), asGoalError, EXPOSE)
 }
 
 /** Creates or replaces the owner's goal (`PUT /user/goal`). */
@@ -46,7 +49,11 @@ export async function saveOwnGoalAction(
   }
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(() => putOwnGoal(token.data, parsed.data), asGoalError)
+  return runApiAction(
+    () => putOwnGoal(token.data, parsed.data),
+    asGoalError,
+    EXPOSE
+  )
 }
 
 /** Removes the owner's goal (`DELETE /user/goal`, idempotent). */
@@ -55,8 +62,12 @@ export async function deleteOwnGoalAction(
 ): Promise<ApiActionResult<null>> {
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
-  return runApiAction(async () => {
-    await deleteOwnGoal(token.data)
-    return null
-  })
+  return runApiAction(
+    async () => {
+      await deleteOwnGoal(token.data)
+      return null
+    },
+    undefined,
+    EXPOSE
+  )
 }

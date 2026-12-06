@@ -113,4 +113,22 @@ describe('Input', () => {
     expect(filled).not.toHaveClass('bg-transparent')
     expect(filled).not.toHaveClass('h-10')
   })
+
+  it('follows the page direction unless the value is LTR by nature', () => {
+    render(
+      <>
+        <Input aria-label="Name" />
+        <Input aria-label="Site" type="url" />
+        <Input aria-label="Mail" type="email" />
+        <Input aria-label="Phone" type="tel" />
+        <Input aria-label="Handle" dir="ltr" />
+        <Input aria-label="Forced" type="url" dir="rtl" />
+      </>
+    )
+    expect(screen.getByLabelText('Name')).not.toHaveAttribute('dir')
+    for (const name of ['Site', 'Mail', 'Phone', 'Handle']) {
+      expect(screen.getByLabelText(name)).toHaveAttribute('dir', 'ltr')
+    }
+    expect(screen.getByLabelText('Forced')).toHaveAttribute('dir', 'rtl')
+  })
 })
