@@ -1,17 +1,9 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ImageIcon, LoaderCircleIcon, UserIcon, XIcon } from 'lucide-react'
-import Image from 'next/image'
+import { LoaderCircleIcon, UserIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import {
-  type ChangeEvent,
-  type Ref,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react'
+import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -44,14 +36,25 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  useSaveImageMutation,
+  useDeleteImageMutation,
+  useOwnImagesQuery,
+  useSetCurrentImageMutation,
   useUpdateAboutMutation,
   useUpdateCategoryMutation,
+  useUploadImageMutation,
 } from '@/features/creator-page/api/profile-hooks'
 import {
-  PROFILE_IMAGE_TYPES,
-  profileImageProblem,
-} from '@/features/creator-page/lib/profile-image'
+  EMPTY_GALLERY_DRAFT,
+  type GalleryDraft,
+  canStageUpload,
+  galleryPlan,
+  keptImages,
+  selectedTile,
+  stagePick,
+  stageRemoval,
+  stageUpload,
+} from '@/features/creator-page/lib/image-gallery-draft'
+import { profileImageProblem } from '@/features/creator-page/lib/profile-image'
 import {
   ABOUT_LINK_FIELDS,
   ABOUT_TEXT_MAX,
@@ -64,26 +67,20 @@ import {
   type EditProfileValues,
 } from '@/features/creator-page/schemas/edit-profile'
 import type {
+  CreatorImageKind,
   CreatorProfile,
   PageCategory,
-  ProfileImageType,
 } from '@/features/creator-page/types/creator-page'
 import { useRouter } from '@/i18n/navigation'
 import { ApiError, apiErrorDetail } from '@/lib/api/errors'
 import { cn } from '@/lib/utils'
 
+import { ImageGalleryField } from './image-gallery-field'
+
 /** Where a trigger opens the dialog: `top` is the page name. */
 export type EditProfileSection = 'top' | 'cover' | 'avatar' | 'about'
 
-/** What happens to one image on save. */
-type ImageDraft =
-  | { kind: 'keep' }
-  | { kind: 'replace'; file: File; preview: string }
-  | { kind: 'remove' }
-
 type SaveStep = 'about' | 'category' | 'image'
-
-const KEEP: ImageDraft = { kind: 'keep' }
 
 /** The prototype's field label and text: 12.5px semibold, 13px (:107, :2241). */
 const FIELD_LABEL = 'text-label font-semibold text-foreground'
@@ -97,14 +94,29 @@ const LINK_FIELDS_SHOWN = [
   'twitter',
   'website',
 ].flatMap((kind) => ABOUT_LINK_FIELDS.filter(([, k]) => k === kind))
-const AVATAR: ProfileImageType = 0
-const COVER: ProfileImageType = 1
+/** Saved in the prototype's order: the cover, then the avatar. */
+const IMAGE_KINDS = ['cover', 'avatar'] as const satisfies CreatorImageKind[]
+
+/**
+ * Whether a failed upload may have been stored anyway: no answer (timeout,
+ * dropped connection), a server error, or an answer that could not be read.
+ */
+function uploadOutcomeUnknown(error: ApiError) {
+  return (
+    error.isNetworkError ||
+    error.status === undefined ||
+    error.status >= 500 ||
+    error.code === 'INVALID_IMAGE_RESPONSE'
+  )
+}
 
 /** The message key for a failed save, by the step that failed. */
 function errorKey(error: ApiError, step: SaveStep) {
   if (error.code === 'USER_ALIAS_REQUIRED') return 'noPage'
   if (error.status === 401) return 'sessionExpired'
   if (step === 'image') {
+    if (error.code === 'USER_IMAGE_LIMIT_REACHED') return 'imageLimit'
+    if (error.code === 'USER_IMAGE_NOT_FOUND') return 'imageNotFound'
     if (error.status === 413) return 'imageTooLarge'
     if (error.status === 415) return 'imageType'
     return 'imageFailed'
@@ -119,15 +131,19 @@ function errorKey(error: ApiError, step: SaveStep) {
  * `CreatorProfileView` :2132-2365 @ af4966f), in the prototype's order:
  * cover, avatar, page name and category, short bio, full About text, links
  * (with Twitter/X, which the prototype lacks) and the show-public-stats
- * switch. Images are staged and sent on save, so cancel discards everything.
- * Save sends only what changed: `PUT /user/about`, `PUT /user/category`, then
- * `POST`/`DELETE /user/image` for the cover and the avatar, in that order. A
- * step that succeeded is not re-sent after a later one fails, and the page is
- * re-rendered from the server whenever anything was saved. Opens scrolled to
- * and focused on `section`. Laid out as the prototype's modal (FE-PAGE-08):
- * no description, no helper lines, the footer at the end of the scrolling
- * form. Not ported: preset images (owner 2026-12-06: upload only), image
- * URLs; the category is a picker, since the contract takes an id.
+ * switch. The cover and the avatar are galleries of the creator's own
+ * uploads (FE-PAGE-08 Part B, BE-USER-12): picking, uploading and removing
+ * are staged and sent on save, as the prototype stages its picked image, so
+ * cancel discards everything. Save sends only what changed: `PUT
+ * /user/about`, `PUT /user/category`, then for the cover and the avatar, in
+ * that order, `DELETE /user/images/:id`, `POST /user/images` and `PUT
+ * /user/images/:id/current`. A step that succeeded is not re-sent after a
+ * later one fails, and the page is re-rendered from the server whenever
+ * anything was saved. Opens scrolled to and focused on `section`. Laid out as
+ * the prototype's modal (FE-PAGE-08): no description, no helper lines, the
+ * footer at the end of the scrolling form. Not ported: preset images (owner
+ * 2026-12-06: the creator's own uploads instead), image URLs; the category
+ * is a picker, since the contract takes an id.
  */
 export function EditProfileDialog({
   viewerId,
@@ -150,15 +166,23 @@ export function EditProfileDialog({
   const router = useRouter()
   const about = useUpdateAboutMutation(viewerId)
   const category = useUpdateCategoryMutation(viewerId)
-  const image = useSaveImageMutation(viewerId)
+  const uploadImage = useUploadImageMutation(viewerId)
+  const setCurrentImage = useSetCurrentImageMutation(viewerId)
+  const deleteImage = useDeleteImageMutation(viewerId)
+  const galleries = {
+    cover: useOwnImagesQuery(viewerId, 'cover'),
+    avatar: useOwnImagesQuery(viewerId, 'avatar'),
+  }
 
   // What the server holds, as far as this dialog knows: the page it opened
   // from, then each step it saved.
   const [baseline, setBaseline] = useState(() => editProfileValues(profile))
-  const [cover, setCover] = useState<ImageDraft>(KEEP)
-  const [avatar, setAvatar] = useState<ImageDraft>(KEEP)
+  const [drafts, setDrafts] = useState<Record<CreatorImageKind, GalleryDraft>>({
+    cover: EMPTY_GALLERY_DRAFT,
+    avatar: EMPTY_GALLERY_DRAFT,
+  })
   const [imageProblem, setImageProblem] = useState<
-    Partial<Record<ProfileImageType, 'type' | 'size'>>
+    Partial<Record<CreatorImageKind, 'type' | 'size'>>
   >({})
   const [failure, setFailure] = useState<FormFailure | null>(null)
   const [saving, setSaving] = useState(false)
@@ -172,8 +196,8 @@ export function EditProfileDialog({
   const aboutTarget = useRef<HTMLTextAreaElement | null>(null)
 
   // A staged image's preview URL lives as long as it is staged.
-  const coverPreview = cover.kind === 'replace' ? cover.preview : null
-  const avatarPreview = avatar.kind === 'replace' ? avatar.preview : null
+  const coverPreview = drafts.cover.upload?.preview ?? null
+  const avatarPreview = drafts.avatar.upload?.preview ?? null
   useEffect(
     () => () => {
       if (coverPreview) URL.revokeObjectURL(coverPreview)
@@ -203,36 +227,77 @@ export function EditProfileDialog({
     defaultValues: baseline,
   })
 
+  const imagesOf = (kind: CreatorImageKind) => galleries[kind].data ?? []
+
+  function updateDraft(
+    kind: CreatorImageKind,
+    update: (draft: GalleryDraft) => GalleryDraft
+  ) {
+    setDrafts((current) => ({ ...current, [kind]: update(current[kind]) }))
+  }
+
   function pickImage(
-    type: ProfileImageType,
+    kind: CreatorImageKind,
     event: ChangeEvent<HTMLInputElement>
   ) {
     const file = event.target.files?.[0]
     // The same file can be picked again after a refusal.
     event.target.value = ''
-    if (!file) return
+    if (!file || !canStageUpload(drafts[kind], imagesOf(kind))) return
     const problem = profileImageProblem(file)
-    setImageProblem((current) => ({ ...current, [type]: problem ?? undefined }))
+    setImageProblem((current) => ({ ...current, [kind]: problem ?? undefined }))
     if (problem) return
-    const draft: ImageDraft = {
-      kind: 'replace',
-      file,
-      preview: URL.createObjectURL(file),
-    }
-    if (type === COVER) setCover(draft)
-    else setAvatar(draft)
+    const preview = URL.createObjectURL(file)
+    updateDraft(kind, (draft) => stageUpload(draft, { file, preview }))
   }
 
-  function removeImage(type: ProfileImageType) {
-    setImageProblem((current) => ({ ...current, [type]: undefined }))
-    // Removing a staged image is an undo (the current image shows again,
-    // and can be removed in turn); otherwise the current image goes on save.
-    const staged = (type === COVER ? cover : avatar).kind === 'replace'
-    const current = type === COVER ? profile.coverUrl : profile.avatarUrl
-    const draft: ImageDraft =
-      staged || current === null ? KEEP : { kind: 'remove' }
-    if (type === COVER) setCover(draft)
-    else setAvatar(draft)
+  function removeTile(kind: CreatorImageKind, tile: number | 'upload') {
+    setImageProblem((current) => ({ ...current, [kind]: undefined }))
+    updateDraft(kind, (draft) => stageRemoval(draft, tile))
+  }
+
+  /**
+   * Sends one gallery's staged changes, calling `onSaved` after each request
+   * that succeeded, and drops each from the draft so a retry does not resend
+   * it.
+   */
+  async function saveGallery(kind: CreatorImageKind, onSaved: () => void) {
+    const plan = galleryPlan(drafts[kind], imagesOf(kind))
+    if (plan === null) return
+    for (const id of plan.deletes) {
+      await deleteImage.mutateAsync({ kind, id })
+      onSaved()
+      updateDraft(kind, (draft) => ({
+        ...draft,
+        deleted: draft.deleted.filter((item) => item !== id),
+      }))
+    }
+    if (plan.upload) {
+      try {
+        await uploadImage.mutateAsync({ kind, file: plan.upload })
+      } catch (error) {
+        // No answer, or one that could not be read: the file may be stored
+        // already. Drop it and re-read the gallery, so a retry cannot add a
+        // second copy; the creator sees whether it arrived.
+        if (!(error instanceof ApiError) || uploadOutcomeUnknown(error)) {
+          updateDraft(kind, (draft) => stageRemoval(draft, 'upload'))
+          void galleries[kind].refetch()
+        }
+        throw error
+      }
+      onSaved()
+      // Now the current image: nothing left to pick for it.
+      updateDraft(kind, (draft) => ({
+        ...draft,
+        upload: null,
+        pick: draft.pick === 'upload' ? null : draft.pick,
+      }))
+    }
+    if (plan.current !== null) {
+      await setCurrentImage.mutateAsync({ kind, id: plan.current })
+      onSaved()
+      updateDraft(kind, (draft) => ({ ...draft, pick: null }))
+    }
   }
 
   async function save(values: EditProfileValues) {
@@ -263,17 +328,10 @@ export function EditProfileDialog({
         }))
       }
       step = 'image'
-      for (const [type, draft, setDraft] of [
-        [COVER, cover, setCover],
-        [AVATAR, avatar, setAvatar],
-      ] as const) {
-        if (draft.kind === 'keep') continue
-        await image.mutateAsync({
-          type,
-          file: draft.kind === 'replace' ? draft.file : null,
+      for (const kind of IMAGE_KINDS) {
+        await saveGallery(kind, () => {
+          saved = true
         })
-        saved = true
-        setDraft(KEEP)
       }
       if (saved) toast.success(t('saved'))
       onClose()
@@ -295,18 +353,36 @@ export function EditProfileDialog({
     }
   }
 
-  const coverShown =
-    cover.kind === 'replace'
-      ? cover.preview
-      : cover.kind === 'remove'
-        ? null
-        : profile.coverUrl
-  const avatarShown =
-    avatar.kind === 'replace'
-      ? avatar.preview
-      : avatar.kind === 'remove'
-        ? null
-        : profile.avatarUrl
+  /** One gallery's props: its tiles (the staged file first), state, handlers. */
+  function galleryField(kind: CreatorImageKind) {
+    const draft = drafts[kind]
+    const images = imagesOf(kind)
+    const query = galleries[kind]
+    const problem = imageProblem[kind]
+    return {
+      tiles: [
+        ...(draft.upload
+          ? [{ key: 'upload' as const, url: draft.upload.preview }]
+          : []),
+        ...keptImages(draft, images).map((image) => ({
+          key: image.id,
+          url: image.url,
+        })),
+      ],
+      selected: selectedTile(draft, images),
+      loading: query.isPending,
+      canUpload: canStageUpload(draft, images),
+      problem: problem
+        ? t(problem === 'type' ? 'errors.imageType' : 'errors.imageTooLarge')
+        : query.isError
+          ? t('errors.galleryFailed')
+          : null,
+      onPick: (event: ChangeEvent<HTMLInputElement>) => pickImage(kind, event),
+      onSelect: (tile: number | 'upload') =>
+        updateDraft(kind, (current) => stagePick(current, tile)),
+      onRemove: (tile: number | 'upload') => removeTile(kind, tile),
+    }
+  }
 
   return (
     <Dialog
@@ -360,30 +436,22 @@ export function EditProfileDialog({
             className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-5"
           >
             <fieldset disabled={saving} className="grid min-w-0 gap-5">
-              <ImageSection
+              <ImageGalleryField
                 label={t('cover.label')}
                 uploadLabel={t('cover.upload')}
-                problem={imageProblem[COVER]}
-                pickRef={coverTarget}
-                onPick={(event) => pickImage(COVER, event)}
-                onRemove={() => removeImage(COVER)}
-                removeLabel={t('remove')}
-                image={coverShown}
                 imageAlt={t('cover.previewAlt')}
                 shape="cover"
+                pickRef={coverTarget}
+                {...galleryField('cover')}
               />
 
-              <ImageSection
+              <ImageGalleryField
                 label={t('avatar.label')}
                 uploadLabel={t('avatar.upload')}
-                problem={imageProblem[AVATAR]}
-                pickRef={avatarTarget}
-                onPick={(event) => pickImage(AVATAR, event)}
-                onRemove={() => removeImage(AVATAR)}
-                removeLabel={t('remove')}
-                image={avatarShown}
                 imageAlt={t('avatar.previewAlt')}
                 shape="avatar"
+                pickRef={avatarTarget}
+                {...galleryField('avatar')}
               />
 
               <div className="grid gap-3.5 sm:grid-cols-2">
@@ -604,124 +672,5 @@ export function EditProfileDialog({
         </Form>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/**
- * One image, laid out as the prototype's picker (:2165-2236): the label with
- * an «upload» link at its end, then a row of tiles (four across for the
- * cover, 48px squares for the avatar). Today the row holds the current or
- * staged image, framed as the selected tile, with a remove control on it;
- * the creator's earlier uploads join the row with the image gallery
- * (BE-USER-12, FE-PAGE-08 Part B). Without an image, an empty tile opens the
- * picker. Staged until save.
- */
-function ImageSection({
-  label,
-  uploadLabel,
-  problem,
-  pickRef,
-  onPick,
-  onRemove,
-  removeLabel,
-  image,
-  imageAlt,
-  shape,
-}: {
-  label: string
-  uploadLabel: string
-  problem: 'type' | 'size' | undefined
-  pickRef: Ref<HTMLButtonElement>
-  onPick: (event: ChangeEvent<HTMLInputElement>) => void
-  onRemove: () => void
-  removeLabel: string
-  image: string | null
-  imageAlt: string
-  shape: 'cover' | 'avatar'
-}) {
-  const t = useTranslations('creatorPage.editProfile')
-  const input = useRef<HTMLInputElement | null>(null)
-  const headingId = useId()
-  const tile =
-    shape === 'cover'
-      ? 'relative h-14 overflow-hidden rounded-md border-2'
-      : 'relative size-12 overflow-hidden rounded-md border-2'
-
-  return (
-    <section aria-labelledby={headingId} className="grid gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <h3 id={headingId} className={FIELD_LABEL}>
-          {label}
-        </h3>
-        <input
-          ref={input}
-          type="file"
-          accept={PROFILE_IMAGE_TYPES.join(',')}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-          onChange={onPick}
-        />
-        <button
-          ref={pickRef}
-          type="button"
-          aria-describedby={headingId}
-          onClick={() => input.current?.click()}
-          className="rounded-sm text-label font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          {uploadLabel}
-        </button>
-      </div>
-      <div
-        className={
-          shape === 'cover'
-            ? 'grid grid-cols-4 gap-2'
-            : 'flex items-center gap-2.5'
-        }
-      >
-        {image ? (
-          <div className={cn(tile, 'border-primary')}>
-            <Image
-              src={image}
-              alt={imageAlt}
-              width={shape === 'cover' ? 240 : 96}
-              height={shape === 'cover' ? 112 : 96}
-              unoptimized
-              className="size-full object-cover"
-            />
-            <button
-              type="button"
-              onClick={onRemove}
-              aria-label={removeLabel}
-              aria-describedby={headingId}
-              title={removeLabel}
-              className="absolute end-1 top-1 flex size-5 items-center justify-center rounded-full bg-black/60 text-white transition-colors after:absolute after:-inset-0.5 hover:bg-destructive focus-visible:outline-2 focus-visible:outline-ring"
-            >
-              <XIcon aria-hidden className="size-3" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            aria-label={uploadLabel}
-            aria-describedby={headingId}
-            onClick={() => input.current?.click()}
-            className={cn(
-              tile,
-              'flex items-center justify-center border-dashed border-input text-muted-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring'
-            )}
-          >
-            <ImageIcon aria-hidden className="size-4" />
-          </button>
-        )}
-      </div>
-      {problem ? (
-        <p role="alert" className="text-label text-destructive">
-          {problem === 'type'
-            ? t('errors.imageType')
-            : t('errors.imageTooLarge')}
-        </p>
-      ) : null}
-    </section>
   )
 }

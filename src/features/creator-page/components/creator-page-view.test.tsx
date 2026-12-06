@@ -30,7 +30,9 @@ vi.mock('@/features/creator-page/server/goal-actions', () => goalActions)
 const profileActions = vi.hoisted(() => ({
   updateOwnAboutAction: vi.fn(),
   updateOwnCategoryAction: vi.fn(),
+  listOwnImagesAction: vi.fn(),
   uploadOwnImageAction: vi.fn(),
+  setOwnCurrentImageAction: vi.fn(),
   deleteOwnImageAction: vi.fn(),
 }))
 vi.mock('@/features/creator-page/server/profile-actions', () => profileActions)
@@ -1364,6 +1366,8 @@ describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:https://fellowa.test/preview')
     URL.revokeObjectURL = vi.fn()
+    // Empty galleries unless a test says otherwise (BE-USER-12).
+    profileActions.listOwnImagesAction.mockResolvedValue({ ok: true, data: [] })
   })
   afterEach(() => {
     Reflect.deleteProperty(URL, 'createObjectURL')
@@ -1494,13 +1498,44 @@ describe('edit-profile dialog on /me (FE-PAGE-07)', () => {
 
     expect(profileActions.uploadOwnImageAction).toHaveBeenCalledWith(
       4,
-      1,
+      'cover',
       expect.any(FormData)
     )
     expect(await dialog().findByRole('alert')).toHaveTextContent(
       'The image is larger than 10 MB.'
     )
     expect(publish.refresh).not.toHaveBeenCalled()
+  })
+
+  it('maps 409 USER_IMAGE_LIMIT_REACHED to the gallery cap message', async () => {
+    profileActions.uploadOwnImageAction.mockResolvedValue({
+      ok: false,
+      status: 409,
+      code: 'USER_IMAGE_LIMIT_REACHED',
+    })
+    const user = userEvent.setup()
+    renderPage('owner', own)
+    await user.click(
+      page().getByRole('button', { name: 'Change profile picture' })
+    )
+
+    const inputs = document.querySelectorAll<HTMLInputElement>(
+      '[role="dialog"] input[type="file"]'
+    )
+    await user.upload(
+      inputs[1]!,
+      new File([new Uint8Array([1, 2, 3])], 'me.png', { type: 'image/png' })
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(profileActions.uploadOwnImageAction).toHaveBeenCalledWith(
+      4,
+      'avatar',
+      expect.any(FormData)
+    )
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'This gallery already holds 5 images. Delete one before adding another.'
+    )
   })
 
   it('says a page address comes first on USER_ALIAS_REQUIRED', async () => {
@@ -1578,5 +1613,290 @@ describe('BE-USER-10 fields on the page (FE-PAGE-07)', () => {
     // The prototype's switch hides the counts on the page itself (:973).
     expect(page().queryByText(/1,200/)).toBeNull()
     expect(page().queryByText(/hidden from visitors/)).toBeNull()
+  })
+})
+
+describe('cover and avatar galleries in the edit-profile dialog (FE-PAGE-08 Part B)', () => {
+  const own = { ownPage: { isPublished: true }, categories: [] }
+  const dialog = () => within(screen.getByRole('dialog'))
+  const coverSection = () =>
+    within(dialog().getByRole('region', { name: 'Cover image' }))
+  const avatarSection = () =>
+    within(dialog().getByRole('region', { name: 'Profile picture' }))
+  /** `CreatorImageView` (BE-USER-12). */
+  const image = (id: number, kind: 'avatar' | 'cover', isCurrent = false) => ({
+    id,
+    kind,
+    url: `https://cdn.fellowa.test/${kind}/${id}.png`,
+    isCurrent,
+    createdAt: '2026-12-06T10:00:00.000Z',
+  })
+  // Newest first; 8 is the current cover.
+  const covers = [image(9, 'cover'), image(8, 'cover', true), image(7, 'cover')]
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:https://fellowa.test/preview')
+    URL.revokeObjectURL = vi.fn()
+    profileActions.listOwnImagesAction.mockImplementation(
+      async (_viewerId: number, kind: 'avatar' | 'cover') => ({
+        ok: true,
+        data: kind === 'cover' ? covers : [image(3, 'avatar', true)],
+      })
+    )
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(URL, 'createObjectURL')
+    Reflect.deleteProperty(URL, 'revokeObjectURL')
+  })
+
+  async function openCover() {
+    const user = userEvent.setup()
+    renderPage('owner', own)
+    await user.click(page().getByRole('button', { name: 'Edit cover' }))
+    await coverSection().findAllByRole('button', { name: /^Cover preview \d$/ })
+    return user
+  }
+
+  it('shows each gallery newest first, the current image selected', async () => {
+    await openCover()
+
+    const tiles = coverSection().getAllByRole('button', {
+      name: /^Cover preview \d$/,
+    })
+    expect(tiles.map((tile) => tile.querySelector('img')?.src)).toEqual([
+      'https://cdn.fellowa.test/cover/9.png',
+      'https://cdn.fellowa.test/cover/8.png',
+      'https://cdn.fellowa.test/cover/7.png',
+    ])
+    expect(tiles.map((tile) => tile.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ])
+    expect(
+      await avatarSection().findByRole('button', {
+        name: /^Profile picture preview \d$/,
+        pressed: true,
+      })
+    ).toBeVisible()
+    expect(profileActions.listOwnImagesAction).toHaveBeenCalledWith(4, 'cover')
+    expect(profileActions.listOwnImagesAction).toHaveBeenCalledWith(4, 'avatar')
+  })
+
+  it('stages a picked image and makes it current on save', async () => {
+    profileActions.setOwnCurrentImageAction.mockResolvedValue({
+      ok: true,
+      data: image(7, 'cover', true),
+    })
+    const user = await openCover()
+
+    const tiles = coverSection().getAllByRole('button', {
+      name: /^Cover preview \d$/,
+    })
+    await user.click(tiles[2]!)
+    expect(tiles[2]).toHaveAttribute('aria-pressed', 'true')
+    expect(tiles[1]).toHaveAttribute('aria-pressed', 'false')
+    expect(profileActions.setOwnCurrentImageAction).not.toHaveBeenCalled()
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      profileActions.setOwnCurrentImageAction
+    ).toHaveBeenCalledExactlyOnceWith(4, 7)
+    expect(profileActions.uploadOwnImageAction).not.toHaveBeenCalled()
+    expect(profileActions.deleteOwnImageAction).not.toHaveBeenCalled()
+    expect(publish.refresh).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('removes a tile at once and deletes the image on save', async () => {
+    profileActions.deleteOwnImageAction.mockResolvedValue({
+      ok: true,
+      data: null,
+    })
+    const user = await openCover()
+
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[1]!
+    )
+    // The current one went: nothing is selected, and nothing is sent yet.
+    const tiles = coverSection().getAllByRole('button', {
+      name: /^Cover preview \d$/,
+    })
+    expect(tiles).toHaveLength(2)
+    expect(
+      coverSection().queryByRole('button', {
+        name: /^Cover preview \d$/,
+        pressed: true,
+      })
+    ).toBeNull()
+    expect(profileActions.deleteOwnImageAction).not.toHaveBeenCalled()
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(profileActions.deleteOwnImageAction).toHaveBeenCalledExactlyOnceWith(
+      4,
+      8
+    )
+    expect(profileActions.setOwnCurrentImageAction).not.toHaveBeenCalled()
+    expect(publish.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('uploads a staged file, which becomes current', async () => {
+    profileActions.uploadOwnImageAction.mockResolvedValue({
+      ok: true,
+      data: image(10, 'cover', true),
+    })
+    const user = await openCover()
+
+    const input = document.querySelector<HTMLInputElement>(
+      '[role="dialog"] input[type="file"]'
+    )
+    await user.upload(
+      input!,
+      new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+    )
+    const tiles = coverSection().getAllByRole('button', {
+      name: /^Cover preview \d$/,
+    })
+    expect(tiles).toHaveLength(4)
+    expect(tiles[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(tiles[0]!.querySelector('img')?.src).toBe(
+      'blob:https://fellowa.test/preview'
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(profileActions.uploadOwnImageAction).toHaveBeenCalledExactlyOnceWith(
+      4,
+      'cover',
+      expect.any(FormData)
+    )
+    // The upload is current already: no switch is sent.
+    expect(profileActions.setOwnCurrentImageAction).not.toHaveBeenCalled()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(
+      'blob:https://fellowa.test/preview'
+    )
+  })
+
+  it('names each tile and its remove control by place', async () => {
+    await openCover()
+
+    expect(
+      coverSection().getByRole('button', { name: 'Cover preview 2' })
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      coverSection().getByRole('button', { name: 'Remove image 3' })
+    ).toBeVisible()
+  })
+
+  it('drops a file whose upload got no answer and re-reads the gallery', async () => {
+    profileActions.uploadOwnImageAction.mockResolvedValue({
+      ok: false,
+      isNetworkError: true,
+    })
+    const user = await openCover()
+    const reads = profileActions.listOwnImagesAction.mock.calls.length
+
+    await user.upload(
+      document.querySelector<HTMLInputElement>(
+        '[role="dialog"] input[type="file"]'
+      )!,
+      new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' })
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'The image was not saved. Try again.'
+    )
+    // A retry cannot send the same file twice.
+    expect(
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })
+    ).toHaveLength(3)
+    expect(
+      profileActions.listOwnImagesAction.mock.calls.length
+    ).toBeGreaterThan(reads)
+  })
+
+  it('offers no upload at 5 images until one is removed', async () => {
+    profileActions.listOwnImagesAction.mockImplementation(
+      async (_viewerId: number, kind: 'avatar' | 'cover') => ({
+        ok: true,
+        data:
+          kind === 'cover'
+            ? [5, 4, 3, 2, 1].map((id) => image(id, 'cover', id === 5))
+            : [],
+      })
+    )
+    const user = await openCover()
+
+    const upload = coverSection().getByRole('button', {
+      name: 'Upload your own image',
+    })
+    expect(upload).toHaveAttribute('aria-disabled', 'true')
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[4]!
+    )
+    expect(upload).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('discards picks and removals on cancel', async () => {
+    const user = await openCover()
+
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })[0]!
+    )
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[2]!
+    )
+    await user.click(dialog().getByRole('button', { name: 'Cancel' }))
+    await user.click(page().getByRole('button', { name: 'Edit cover' }))
+
+    const tiles = await coverSection().findAllByRole('button', {
+      name: /^Cover preview \d$/,
+    })
+    expect(tiles).toHaveLength(3)
+    expect(tiles[1]).toHaveAttribute('aria-pressed', 'true')
+    expect(profileActions.setOwnCurrentImageAction).not.toHaveBeenCalled()
+    expect(profileActions.deleteOwnImageAction).not.toHaveBeenCalled()
+  })
+
+  it('keeps what was saved and says so when a later step fails', async () => {
+    profileActions.deleteOwnImageAction.mockResolvedValue({
+      ok: true,
+      data: null,
+    })
+    profileActions.setOwnCurrentImageAction.mockResolvedValue({
+      ok: false,
+      status: 404,
+      code: 'USER_IMAGE_NOT_FOUND',
+    })
+    const user = await openCover()
+
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Cover preview \d$/ })[2]!
+    )
+    await user.click(
+      coverSection().getAllByRole('button', { name: /^Remove image \d$/ })[0]!
+    )
+    await user.click(dialog().getByRole('button', { name: 'Save changes' }))
+
+    expect(await dialog().findByRole('alert')).toHaveTextContent(
+      'This image no longer exists. Choose another.'
+    )
+    expect(profileActions.deleteOwnImageAction).toHaveBeenCalledWith(4, 9)
+    expect(profileActions.setOwnCurrentImageAction).toHaveBeenCalledWith(4, 7)
+    expect(publish.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('says when a gallery could not be read', async () => {
+    profileActions.listOwnImagesAction.mockResolvedValue({
+      ok: false,
+      status: 500,
+    })
+    const user = userEvent.setup()
+    renderPage('owner', own)
+    await user.click(page().getByRole('button', { name: 'Edit cover' }))
+
+    expect(await coverSection().findByRole('alert')).toHaveTextContent(
+      'Your images could not be loaded.'
+    )
   })
 })

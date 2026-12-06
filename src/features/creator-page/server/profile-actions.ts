@@ -3,19 +3,26 @@
 import { authorizedViewerToken } from '@/features/auth/server'
 import {
   deleteOwnImage,
+  getOwnImages,
   putOwnAbout,
   putOwnCategory,
+  setOwnCurrentImage,
   uploadOwnImage,
 } from '@/features/creator-page/api/creator-page-api'
 import { profileImageProblem } from '@/features/creator-page/lib/profile-image'
 import {
+  InvalidCreatorImageResponseError,
+  creatorImageIdSchema,
+  creatorImageKindSchema,
+} from '@/features/creator-page/schemas/creator-image'
+import {
   aboutPayloadSchema,
   categoryIdSchema,
-  profileImageTypeSchema,
 } from '@/features/creator-page/schemas/edit-profile'
 import type {
   AboutPayload,
-  ProfileImageType,
+  CreatorImage,
+  CreatorImageKind,
 } from '@/features/creator-page/types/creator-page'
 import { runApiAction, type ApiActionResult } from '@/lib/api/action-result'
 
@@ -25,7 +32,7 @@ const invalid = { ok: false, status: 400, code: 'INVALID_REQUEST' } as const
 const EXPOSE = { exposeMessages: true }
 
 /**
- * The owner's edit-profile dialog (FE-PAGE-07). Each action is the signed-in
+ * The owner's edit-profile dialog (FE-PAGE-07; galleries FE-PAGE-08). Each action is the signed-in
  * owner's: origin check, a validated session and the viewer id the page
  * rendered for (`authorizedViewerToken`); the input is re-checked before it
  * reaches the API.
@@ -66,16 +73,40 @@ export async function updateOwnCategoryAction(
   )
 }
 
-/** `form` carries one part, `image`, of an allowed type and size. */
+const asImageError = (error: unknown) =>
+  error instanceof InvalidCreatorImageResponseError
+    ? { code: 'INVALID_IMAGE_RESPONSE' }
+    : undefined
+
+/** The owner's avatar or cover gallery (BE-USER-12), newest first. */
+export async function listOwnImagesAction(
+  viewerId: number,
+  kind: CreatorImageKind
+): Promise<ApiActionResult<CreatorImage[]>> {
+  const parsedKind = creatorImageKindSchema.safeParse(kind)
+  if (!parsedKind.success) return invalid
+  const token = await authorizedViewerToken(viewerId)
+  if (!token.ok) return token
+  return runApiAction(
+    () => getOwnImages(token.data, parsedKind.data),
+    asImageError,
+    EXPOSE
+  )
+}
+
+/**
+ * Adds an image to a gallery; it becomes current. `form` carries one part,
+ * `image`, of an allowed type and size.
+ */
 export async function uploadOwnImageAction(
   viewerId: number,
-  type: ProfileImageType,
+  kind: CreatorImageKind,
   form: FormData
-): Promise<ApiActionResult<null>> {
-  const parsedType = profileImageTypeSchema.safeParse(type)
+): Promise<ApiActionResult<CreatorImage>> {
+  const parsedKind = creatorImageKindSchema.safeParse(kind)
   const image = form.get('image')
   if (
-    !parsedType.success ||
+    !parsedKind.success ||
     !(image instanceof File) ||
     profileImageProblem(image) !== null
   ) {
@@ -84,26 +115,40 @@ export async function uploadOwnImageAction(
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
   return runApiAction(
-    async () => {
-      await uploadOwnImage(token.data, parsedType.data, image)
-      return null
-    },
-    undefined,
+    () => uploadOwnImage(token.data, parsedKind.data, image),
+    asImageError,
     EXPOSE
   )
 }
 
+/** Makes a gallery image the current avatar or cover. */
+export async function setOwnCurrentImageAction(
+  viewerId: number,
+  id: number
+): Promise<ApiActionResult<CreatorImage>> {
+  const parsedId = creatorImageIdSchema.safeParse(id)
+  if (!parsedId.success) return invalid
+  const token = await authorizedViewerToken(viewerId)
+  if (!token.ok) return token
+  return runApiAction(
+    () => setOwnCurrentImage(token.data, parsedId.data),
+    asImageError,
+    EXPOSE
+  )
+}
+
+/** Deletes a gallery image (already gone counts as deleted). */
 export async function deleteOwnImageAction(
   viewerId: number,
-  type: ProfileImageType
+  id: number
 ): Promise<ApiActionResult<null>> {
-  const parsedType = profileImageTypeSchema.safeParse(type)
-  if (!parsedType.success) return invalid
+  const parsedId = creatorImageIdSchema.safeParse(id)
+  if (!parsedId.success) return invalid
   const token = await authorizedViewerToken(viewerId)
   if (!token.ok) return token
   return runApiAction(
     async () => {
-      await deleteOwnImage(token.data, parsedType.data)
+      await deleteOwnImage(token.data, parsedId.data)
       return null
     },
     undefined,

@@ -990,7 +990,7 @@
         },
         "partlySaved": "Your goal is saved, but its image isn't.",
         "title": "Set a goal",
-        "subtitle": "Like streamers and Patreon"
+        "subtitle": "Like streamers"
       },
       "defaultCategory": "Project funding",
       "supportLine": "Your one-time support goes straight towards this goal.",
@@ -1024,7 +1024,8 @@
         "previewAlt": "Profile picture preview",
         "upload": "Upload photo"
       },
-      "remove": "Remove image",
+      "tile": "{alt} {index}",
+      "removeTile": "Remove image {index}",
       "pageName": {
         "label": "Page name"
       },
@@ -1069,6 +1070,9 @@
         "imageTooLarge": "The image is larger than 10 MB.",
         "imageType": "Only JPG, PNG, WebP or GIF images are accepted.",
         "imageFailed": "The image was not saved. Try again.",
+        "imageLimit": "This gallery already holds 5 images. Delete one before adding another.",
+        "imageNotFound": "This image no longer exists. Choose another.",
+        "galleryFailed": "Your images could not be loaded.",
         "failed": "Your changes were not saved. Try again."
       },
       "partlySaved": "Some of your changes were saved; check the rest."

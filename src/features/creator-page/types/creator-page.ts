@@ -169,8 +169,22 @@ export type AboutLinkField =
   | 'telegramLink'
   | 'websiteLink'
 
-/** `ImageType` of `POST /user/image?type=`: `0` avatar, `1` cover. */
-export type ProfileImageType = 0 | 1
+/** A gallery's kind (`GET /user/images?kind=`, BE-USER-12). */
+export type CreatorImageKind = 'avatar' | 'cover'
+
+/**
+ * One image of the owner's avatar or cover gallery (BE-USER-12,
+ * `CreatorImageView`): every upload is kept, one per kind is current.
+ */
+export type CreatorImage = {
+  id: number
+  kind: CreatorImageKind
+  /** Absolute http(s) URL; anything else is dropped by the parser. */
+  url: string
+  isCurrent: boolean
+  /** ISO 8601. */
+  createdAt: string
+}
 
 /** A public category (`GET /landing/categories`, BE-LAND-07). */
 export type PageCategory = { id: number; title: string }
