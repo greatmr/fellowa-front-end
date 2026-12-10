@@ -84,13 +84,13 @@ export function PayoutHistoryTable({
                   <td className="px-4 py-3.5 font-mono font-medium text-foreground">
                     <bdi dir="ltr">#{payout.id}</bdi>
                   </td>
-                  <td className="numeric-price px-4 py-3.5 font-semibold whitespace-nowrap text-foreground">
+                  <td className="px-4 py-3.5 font-semibold text-foreground">
                     <Money amountToman={payout.amountToman} />
                   </td>
                   <td className="px-4 py-3.5 font-mono text-muted-foreground">
                     <bdi dir="ltr">...{payout.shebaLast4}</bdi>
                   </td>
-                  <td className="numeric px-4 py-3.5 whitespace-nowrap text-muted-foreground">
+                  <td className="numeric px-4 py-3.5 text-muted-foreground">
                     {format.dateTime(new Date(payout.requestedAt), {
                       dateStyle: 'short',
                       timeStyle: 'short',
