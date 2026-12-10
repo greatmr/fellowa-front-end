@@ -683,8 +683,8 @@
         "category": "Finance"
       },
       "payments": {
-        "title": "Payment history",
-        "category": "Finance"
+        "title": "Payments and memberships",
+        "category": "Monetization"
       },
       "settings": {
         "title": "Account settings",
@@ -1989,6 +1989,91 @@
       "failed": "Blocking failed. Try again.",
       "unblocked": "“{name}” was unblocked",
       "unblockFailed": "Unblocking failed. Try again."
+    }
+  },
+  "memberships": {
+    "title": "Payments and memberships",
+    "description": "Manage your active memberships and the receipts of your payments to creators.",
+    "discoverNew": "Discover new creators",
+    "discover": "Discover creators",
+    "tabs": {
+      "label": "Payments and memberships sections",
+      "overview": "Overview",
+      "memberships": "Active memberships",
+      "history": "Payment history"
+    },
+    "kpi": {
+      "monthlyTotal": "Monthly membership commitment",
+      "activeCount": "Active memberships",
+      "activeUnit": "pages",
+      "successful": "Successful transactions",
+      "successfulOf": "of {total} transactions"
+    },
+    "overview": {
+      "myMemberships": "My active memberships",
+      "manageAll": "Manage all ({count})",
+      "recent": "Latest transactions",
+      "viewAll": "View all ({count})"
+    },
+    "card": {
+      "active": "Active",
+      "tier": "{title} plan",
+      "perMonth": "/ month",
+      "nextRenewal": "Next renewal: <b>{date}</b>",
+      "cancel": "Cancel membership"
+    },
+    "empty": {
+      "noneTitle": "You are not a member of any page yet",
+      "noneBody": "Join your favourite creators' pages to get their exclusive posts and benefits.",
+      "noMatchTitle": "No membership matches this search",
+      "noMatchBody": "Search for another creator name or plan.",
+      "clearSearch": "Clear search"
+    },
+    "search": {
+      "memberships": "Search by creator name or plan title…",
+      "history": "Search by page, tracking code or date…",
+      "clear": "Clear search"
+    },
+    "history": {
+      "columns": {
+        "date": "Date",
+        "page": "Page",
+        "type": "Payment type",
+        "amount": "Amount",
+        "reference": "Tracking code",
+        "status": "Status"
+      },
+      "unknownPage": "Unknown",
+      "typeMembership": "Monthly membership",
+      "typeAll": "All types",
+      "typeFilter": "Payment type",
+      "statusAll": "All statuses",
+      "statusFilter": "Status",
+      "paid": "Successful",
+      "clear": "Clear",
+      "clearFilters": "Clear filters",
+      "copyReference": "Copy tracking code",
+      "copied": "Tracking code {reference} copied",
+      "copyFailed": "Could not copy the tracking code",
+      "emptyTitle": "No payment recorded yet",
+      "emptyBody": "Once you support creators or buy a membership, every receipt is kept here.",
+      "noMatchTitle": "No transaction matches these filters",
+      "noMatchBody": "Change the status filter, the payment type or the search."
+    },
+    "cancel": {
+      "title": "Cancel monthly membership",
+      "body": "Are you sure you want to cancel the automatic renewal of the <b>{tier}</b> plan on <b>{page}</b>?",
+      "thisCreator": "this creator",
+      "note": "Your access to members' content stays until the end of the current period ({date}).",
+      "confirm": "Confirm cancellation",
+      "done": "Membership of {page} cancelled; access remains until {date}.",
+      "failed": "The membership was not cancelled. Try again.",
+      "ended": "This membership's period has already ended."
+    },
+    "sessionExpired": "Your session has ended. Sign in again.",
+    "loadError": {
+      "title": "Payments and memberships could not be loaded",
+      "body": "Check the connection and try again."
     }
   }
 }
