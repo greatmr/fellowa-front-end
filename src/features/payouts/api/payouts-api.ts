@@ -1,0 +1,96 @@
+import 'server-only'
+
+import {
+  parsePaymentMethod,
+  parsePayout,
+  parsePayouts,
+  parseWithdrawalStatus,
+} from '@/features/payouts/schemas/payouts'
+import type {
+  PaymentMethod,
+  Payout,
+  UpdatePaymentPayload,
+  WithdrawalStatusResult,
+} from '@/features/payouts/types/payouts'
+import { apiGet, apiPost, apiPut, withBearer } from '@/lib/api/client'
+import { ApiError } from '@/lib/api/errors'
+
+/**
+ * `GET /payouts/withdrawals/status` (BE-PAY-08). 503
+ * `INTEGRATION_NOT_CONFIGURED` means the server has no minimum payout or hold
+ * period yet: the screen says payouts are unavailable instead of failing.
+ */
+export async function getWithdrawalStatus(
+  token: string
+): Promise<WithdrawalStatusResult> {
+  try {
+    return {
+      kind: 'ready',
+      status: parseWithdrawalStatus(
+        await apiGet<unknown>('/payouts/withdrawals/status', withBearer(token))
+      ),
+    }
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.status === 503 &&
+      error.code === 'INTEGRATION_NOT_CONFIGURED'
+    ) {
+      return { kind: 'unavailable' }
+    }
+    throw error
+  }
+}
+
+/** `GET /payouts/withdrawals`: the page's payouts, newest first, unpaginated. */
+export async function listWithdrawals(token: string): Promise<Payout[]> {
+  return parsePayouts(
+    await apiGet<unknown>('/payouts/withdrawals', withBearer(token))
+  )
+}
+
+/**
+ * `POST /payouts/withdrawals` with no body: the back-end takes the whole
+ * withdrawable balance. No amount ever comes from here.
+ */
+export async function requestWithdrawal(token: string): Promise<Payout> {
+  return parsePayout(
+    await apiPost<unknown, undefined>(
+      '/payouts/withdrawals',
+      undefined,
+      withBearer(token)
+    )
+  )
+}
+
+/** `GET /user/payment`; 404 `USER_PAYMENT_NOT_FOUND` is "none saved yet". */
+export async function getPaymentMethod(
+  token: string
+): Promise<PaymentMethod | null> {
+  try {
+    return parsePaymentMethod(
+      await apiGet<unknown>('/user/payment', withBearer(token))
+    )
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'USER_PAYMENT_NOT_FOUND') {
+      return null
+    }
+    throw error
+  }
+}
+
+/**
+ * `PUT /user/payment`. 409 `USER_PAYOUT_OPEN` while a payout is open (Q-76),
+ * 400 `USER_ALIAS_REQUIRED` without a page, 503 `INTEGRATION_NOT_CONFIGURED`
+ * without the server's encryption key. Every save clears `verifiedAt`.
+ */
+export async function updatePaymentMethod(
+  token: string,
+  payload: UpdatePaymentPayload
+): Promise<void> {
+  await apiPut<unknown, UpdatePaymentPayload>(
+    '/user/payment',
+    payload,
+    withBearer(token)
+  )
+}

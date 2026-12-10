@@ -1655,5 +1655,109 @@
       "joinTier": "Join <plan>{title}</plan> · {price}/month",
       "signIn": "Already a member? Sign in"
     }
+  },
+  "payouts": {
+    "title": "Earnings and payouts",
+    "description": "Earnings, sales and payments, fee transparency, and managing your bank account and rial payouts.",
+    "sessionExpired": "Your session ended. Sign in again.",
+    "pageRequired": "Payouts belong to your page, and your page starts with its address.",
+    "request": {
+      "action": "Request a payout",
+      "actionNeedsIban": "Request a payout (IBAN needed)",
+      "hintNeedsIban": "Verify your IBAN first",
+      "success": "Your payout request was submitted.",
+      "open": "Another payout request is being reviewed",
+      "methodRequired": "Verify your IBAN before requesting a payout",
+      "belowMinimum": "The minimum payout is {amount}",
+      "unavailable": "Payouts are unavailable right now.",
+      "failed": "The payout request was not submitted. Try again."
+    },
+    "tabs": {
+      "label": "Earnings and payouts sections",
+      "overview": "Overview and earnings",
+      "history": "Payout history",
+      "methods": "Bank account and IBAN"
+    },
+    "loadError": {
+      "title": "Reports did not load",
+      "body": "Check your internet connection and try again."
+    },
+    "unavailable": {
+      "title": "Payouts are unavailable right now",
+      "body": "The minimum payout and the earnings hold period are not configured on the server yet."
+    },
+    "kpi": {
+      "available": "Withdrawable balance",
+      "pending": "Awaiting payout"
+    },
+    "gate": {
+      "title": "Payout request status",
+      "ibanVerified": "IBAN verified",
+      "ibanSaved": "IBAN saved",
+      "ibanRequired": "IBAN verification needed",
+      "minimum": "Minimum: {amount}",
+      "noteBalance": "Withdrawable balance: {amount}",
+      "noteOpen": "A payout request is being reviewed; once it is paid you can request a new one.",
+      "noteMethod": "To request a payout, first check and verify your IBAN.",
+      "noteMinimum": "The minimum withdrawable amount is {amount}.",
+      "verifyIban": "Verify IBAN",
+      "withdraw": "Withdraw {amount}"
+    },
+    "history": {
+      "recent": "Latest payout requests",
+      "viewAll": "View all ({count, number})",
+      "columns": {
+        "id": "ID",
+        "amount": "Net amount",
+        "sheba": "Destination IBAN",
+        "date": "Requested",
+        "status": "Status",
+        "reference": "Bank reference"
+      },
+      "emptyTitle": "You have not requested a payout yet",
+      "emptyBody": "Once your IBAN is verified, you can move your withdrawable earnings to your bank account.",
+      "noMatchTitle": "Nothing matches",
+      "noMatchBody": "Change the status filter or the search.",
+      "clearFilters": "Clear filters",
+      "clear": "Clear",
+      "searchPlaceholder": "Search by ID, IBAN or bank reference…",
+      "clearSearch": "Clear search",
+      "statusFilter": "Status filter",
+      "statusAll": "All statuses"
+    },
+    "status": {
+      "paid": "Paid",
+      "approved": "Sent to PAYA",
+      "requested": "Awaiting review",
+      "rejected": "Rejected",
+      "on_hold": "On hold"
+    },
+    "iban": {
+      "title": "IBAN (Sheba)",
+      "subtitle": "Rial payout via PAYA",
+      "verified": "Verified",
+      "saved": "Saved",
+      "label": "IBAN (24 digits)",
+      "placeholder": "IR000000000000000000000000",
+      "holderLabel": "Account holder name",
+      "matched": "Match verified, in the name of: <strong>{name}</strong>",
+      "savedAs": "In the name of: <strong>{name}</strong>",
+      "save": "Save",
+      "saving": "Saving…",
+      "savedToast": "IBAN saved",
+      "formatError": "The IBAN must start with IR and have exactly 24 digits.",
+      "holderRequired": "Enter the account holder's name.",
+      "holderLength": "The account holder's name can be at most {max, number} characters.",
+      "payoutOpen": "While a payout request is open, the IBAN cannot be changed.",
+      "unavailable": "Saving an IBAN is unavailable right now.",
+      "aliasRequired": "Choose your page address before saving an IBAN.",
+      "saveFailed": "Could not save. Try again."
+    },
+    "guide": {
+      "title": "Rial payout rules and timing",
+      "subtitle": "Direct transfer through the PAYA and Shaparak cycles",
+      "minimum": "Minimum withdrawable amount",
+      "footer": "All payouts are made in rials, only to the verified IBAN in the account holder's name."
+    }
   }
 }
