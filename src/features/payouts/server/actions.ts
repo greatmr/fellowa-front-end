@@ -2,17 +2,24 @@
 
 import { authorizedViewerToken } from '@/features/auth/server'
 import {
+  getEarnings,
   getPaymentMethod,
   getWithdrawalStatus,
+  listEarnings,
   listWithdrawals,
   requestWithdrawal,
   updatePaymentMethod,
 } from '@/features/payouts/api/payouts-api'
 import {
+  earningsPageNumberSchema,
+  earningsPeriodSchema,
   InvalidPayoutsResponseError,
   updatePaymentPayloadSchema,
 } from '@/features/payouts/schemas/payouts'
 import type {
+  EarningsPage,
+  EarningsPeriod,
+  EarningsSummary,
   PaymentMethod,
   Payout,
   UpdatePaymentPayload,
@@ -76,4 +83,24 @@ export async function updatePaymentMethodAction(
     await updatePaymentMethod(token, parsed.data)
     return null
   })
+}
+
+export async function getEarningsAction(
+  viewerId: number,
+  period: EarningsPeriod
+): Promise<ApiActionResult<EarningsSummary>> {
+  const parsed = earningsPeriodSchema.safeParse(period)
+  if (!parsed.success)
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  return withToken(viewerId, (token) => getEarnings(token, parsed.data))
+}
+
+export async function listEarningsAction(
+  viewerId: number,
+  page: number
+): Promise<ApiActionResult<EarningsPage>> {
+  const parsed = earningsPageNumberSchema.safeParse(page)
+  if (!parsed.success)
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  return withToken(viewerId, (token) => listEarnings(token, parsed.data))
 }

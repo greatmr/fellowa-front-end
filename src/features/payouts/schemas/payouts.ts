@@ -1,8 +1,12 @@
 import { z } from 'zod'
 
 import {
+  EARNING_KINDS,
+  EARNINGS_PERIODS,
   PAYOUT_REFUSALS,
   PAYOUT_STATUSES,
+  type EarningsPage,
+  type EarningsSummary,
   type PaymentMethod,
   type Payout,
   type UpdatePaymentPayload,
@@ -128,3 +132,82 @@ export function parsePaymentMethod(value: unknown): PaymentMethod {
     verifiedAt: raw.verifiedAt,
   }
 }
+
+// ---- Earnings (BE-PAY-11) --------------------------------------------------
+
+const totalsShape = {
+  grossToman: integer,
+  platformFeeToman: integer,
+  gatewayFeeToman: integer,
+  netToman: integer,
+}
+
+const earningsSummarySchema = z.object({
+  timeZone: z.string().min(1),
+  month: z.object({
+    ...totalsShape,
+    count: integer,
+    startsAt: z.string(),
+    endsAt: z.string(),
+  }),
+  sources: z.array(
+    z.object({ ...totalsShape, count: integer, kind: z.enum(EARNING_KINDS) })
+  ),
+  mrrToman: integer,
+  activeMemberships: integer,
+  fees: z.object({
+    platformPercent: z.string().nullable(),
+    gatewayPercent: z.string().nullable(),
+    example: z.object(totalsShape).nullable(),
+  }),
+  series: z.object({
+    period: z.enum(EARNINGS_PERIODS),
+    buckets: z.array(
+      z.object({ startsAt: z.string(), grossToman: integer, count: integer })
+    ),
+  }),
+})
+
+const earningSchema = z.object({
+  id: z.number().int().positive(),
+  kind: z.enum(EARNING_KINDS),
+  buyer: z.object({ displayName: z.string(), alias: z.string().nullable() }),
+  tier: z.object({ id: z.number().int(), title: z.string() }).nullable(),
+  ...totalsShape,
+  verifiedAt: z.string(),
+})
+
+const earningsPageSchema = z.object({
+  items: z.array(earningSchema),
+  page: z.object({
+    count: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+    next: z.number().int().positive().nullable(),
+  }),
+})
+
+export function parseEarningsSummary(value: unknown): EarningsSummary {
+  const raw = parseEnvelope(earningsSummarySchema, value, invalid)
+  return {
+    timeZone: raw.timeZone,
+    month: raw.month,
+    sources: raw.sources,
+    mrrToman: raw.mrrToman,
+    activeMemberships: raw.activeMemberships,
+    fees: raw.fees,
+    series: raw.series,
+  }
+}
+
+export function parseEarningsPage(value: unknown): EarningsPage {
+  const raw = parseEnvelope(earningsPageSchema, value, invalid)
+  return {
+    items: raw.items,
+    total: raw.page.total,
+    nextPage: raw.page.next,
+  }
+}
+
+/** The server action re-checks what reaches the query string. */
+export const earningsPeriodSchema = z.enum(EARNINGS_PERIODS)
+export const earningsPageNumberSchema = z.number().int().positive().safe()

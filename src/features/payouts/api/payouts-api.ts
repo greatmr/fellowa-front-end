@@ -1,12 +1,17 @@
 import 'server-only'
 
 import {
+  parseEarningsPage,
+  parseEarningsSummary,
   parsePaymentMethod,
   parsePayout,
   parsePayouts,
   parseWithdrawalStatus,
 } from '@/features/payouts/schemas/payouts'
 import type {
+  EarningsPage,
+  EarningsPeriod,
+  EarningsSummary,
   PaymentMethod,
   Payout,
   UpdatePaymentPayload,
@@ -92,5 +97,35 @@ export async function updatePaymentMethod(
     '/user/payment',
     payload,
     withBearer(token)
+  )
+}
+
+/**
+ * `GET /payouts/earnings` (BE-PAY-11): this month's totals and sources, MRR,
+ * the fees and a series by `period`. The bucket count is the back-end's
+ * default (day 7, week 4, month 6), as many as the design's chart shows.
+ */
+export async function getEarnings(
+  token: string,
+  period: EarningsPeriod
+): Promise<EarningsSummary> {
+  return parseEarningsSummary(
+    await apiGet<unknown>('/payouts/earnings', {
+      ...withBearer(token),
+      params: { period },
+    })
+  )
+}
+
+/** `GET /payouts/earnings/payments`: paid payments, newest first, 20 a page. */
+export async function listEarnings(
+  token: string,
+  page: number
+): Promise<EarningsPage> {
+  return parseEarningsPage(
+    await apiGet<unknown>('/payouts/earnings/payments', {
+      ...withBearer(token),
+      params: { page },
+    })
   )
 }

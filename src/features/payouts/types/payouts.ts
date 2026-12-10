@@ -68,3 +68,65 @@ export type UpdatePaymentPayload = {
   ibanNumber: string
   holderName: string
 }
+
+// ---- Earnings (BE-PAY-11: `earnings.service.ts`) ---------------------------
+
+/** `EARNINGS_PERIODS` (`dto/earnings-query.dto.ts`). */
+export const EARNINGS_PERIODS = ['day', 'week', 'month'] as const
+export type EarningsPeriod = (typeof EARNINGS_PERIODS)[number]
+
+/** `EARNING_KINDS`, in the back-end's order. */
+export const EARNING_KINDS = ['purchase', 'renewal', 'upgrade'] as const
+export type EarningKind = (typeof EARNING_KINDS)[number]
+
+/** `EarningsTotals`: integer Toman summed by the back-end, and a count. */
+export type EarningsTotals = {
+  grossToman: number
+  platformFeeToman: number
+  gatewayFeeToman: number
+  netToman: number
+  count: number
+}
+
+/** `EarningsSummary` (`GET /payouts/earnings`), the fields this page shows. */
+export type EarningsSummary = {
+  /** `"Asia/Tehran"`: the zone every bucket boundary is drawn in. */
+  timeZone: string
+  month: EarningsTotals & { startsAt: string; endsAt: string }
+  /** Always the three kinds, in `EARNING_KINDS` order, zeros included. */
+  sources: (EarningsTotals & { kind: EarningKind })[]
+  mrrToman: number
+  activeMemberships: number
+  fees: {
+    /** Decimal strings as configured (`"10"`, `"1.5"`); `null` when unset (O-1). */
+    platformPercent: string | null
+    gatewayPercent: string | null
+    /** The split of a 100,000 Toman payment; `null` unless both rates are set. */
+    example: Omit<EarningsTotals, 'count'> | null
+  }
+  series: {
+    period: EarningsPeriod
+    /** Oldest first, ending with the bucket that holds now; empty ones as zeros. */
+    buckets: { startsAt: string; grossToman: number; count: number }[]
+  }
+}
+
+/** `EarningView` (`GET /payouts/earnings/payments`): no email, phone or buyer id. */
+export type Earning = {
+  id: number
+  kind: EarningKind
+  buyer: { displayName: string; alias: string | null }
+  tier: { id: number; title: string } | null
+  grossToman: number
+  platformFeeToman: number
+  gatewayFeeToman: number
+  netToman: number
+  verifiedAt: string
+}
+
+export type EarningsPage = {
+  items: Earning[]
+  total: number
+  /** The next page number, or `null` on the last page. */
+  nextPage: number | null
+}

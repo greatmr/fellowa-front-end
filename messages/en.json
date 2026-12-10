@@ -1676,7 +1676,8 @@
       "label": "Earnings and payouts sections",
       "overview": "Overview and earnings",
       "history": "Payout history",
-      "methods": "Bank account and IBAN"
+      "methods": "Bank account and IBAN",
+      "sales": "Sales and payments"
     },
     "loadError": {
       "title": "Reports did not load",
@@ -1688,7 +1689,9 @@
     },
     "kpi": {
       "available": "Withdrawable balance",
-      "pending": "Awaiting payout"
+      "pending": "Awaiting payout",
+      "gross": "Gross this month",
+      "mrr": "Recurring revenue (MRR)"
     },
     "gate": {
       "title": "Payout request status",
@@ -1698,7 +1701,7 @@
       "minimum": "Minimum: {amount}",
       "noteBalance": "Withdrawable balance: {amount}",
       "noteOpen": "A payout request is being reviewed; once it is paid you can request a new one.",
-      "noteMethod": "To request a payout, first check and verify your IBAN.",
+      "noteMethod": "To request a payout, first save your IBAN.",
       "noteMinimum": "The minimum withdrawable amount is {amount}.",
       "withdraw": "Withdraw {amount}"
     },
@@ -1757,6 +1760,83 @@
       "subtitle": "Direct transfer through the PAYA and Shaparak cycles",
       "minimum": "Minimum withdrawable amount",
       "footer": "All payouts are made in rials, only to the verified IBAN in the account holder's name."
+    },
+    "kinds": {
+      "purchase": "New membership",
+      "renewal": "Renewal",
+      "upgrade": "Plan upgrade"
+    },
+    "chart": {
+      "title": "Earnings trend",
+      "subtitle": "Compare earnings across periods",
+      "periodLabel": "Chart period",
+      "periods": {
+        "day": "Daily",
+        "week": "Weekly",
+        "month": "Monthly"
+      },
+      "bar": "{label}: {amount}"
+    },
+    "sources": {
+      "title": "Earnings by source",
+      "subtitle": "Each earning method's share this month",
+      "percent": "{value, number}%",
+      "total": "Total earnings this month"
+    },
+    "fees": {
+      "title": "Fee transparency",
+      "example": "Example: a payment of {amount}",
+      "gross": "Gross",
+      "platform": "Platform fee ({percent}%)",
+      "gateway": "Gateway fee ({percent}%)",
+      "net": "Net paid to you",
+      "deduction": "− {amount}",
+      "unavailable": "Fee rates are not configured on the server yet."
+    },
+    "empty": {
+      "title": "No earnings yet",
+      "body": "Share your page link with your audience to get your first membership or support.",
+      "action": "Copy page link",
+      "copied": "Your page link was copied",
+      "copyFailed": "The link was not copied. Copy it from the address bar."
+    },
+    "sales": {
+      "totalSub": "from {count, number} successful orders",
+      "kindSub": "{count, number} transactions",
+      "searchPlaceholder": "Search by buyer name, username, item title or ID…",
+      "filterLabel": "Type:",
+      "all": "All transactions ({count, number})",
+      "columns": {
+        "buyer": "Buyer",
+        "kind": "Type",
+        "item": "Item / service",
+        "amount": "Amount paid",
+        "date": "Date",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "success": "Successful",
+      "receipt": "Receipt",
+      "noMatchTitle": "No transaction matches this filter",
+      "noMatchBody": "Change the search or the type filter.",
+      "loadMore": "Show more",
+      "loadingMore": "Loading…",
+      "loadMoreFailed": "The rest of the list did not load."
+    },
+    "receipt": {
+      "title": "Digital receipt",
+      "subtitle": "Order ID {id}",
+      "paid": "Payment successful",
+      "item": "Item / service",
+      "kind": "Payment type",
+      "date": "Date",
+      "gross": "Gross amount",
+      "platformFee": "Platform fee",
+      "gatewayFee": "Gateway fee",
+      "net": "Net received",
+      "copyId": "Copy receipt ID",
+      "idCopied": "Receipt ID copied",
+      "copyFailed": "The ID was not copied."
     }
   }
 }

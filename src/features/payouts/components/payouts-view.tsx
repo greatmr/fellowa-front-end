@@ -1,15 +1,15 @@
 'use client'
 
-import { Clock, CreditCard } from 'lucide-react'
+import { Clock, CreditCard, TrendingUp } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { Money, useFormatMoney } from '@/components/common/money'
-import { WalletIcon } from '@/components/icons/app-icons'
+import { ReportsIcon, WalletIcon } from '@/components/icons/app-icons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -17,32 +17,43 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   payoutKeys,
+  useEarningsListQuery,
+  useEarningsQuery,
   usePaymentMethodQuery,
   useRequestWithdrawalMutation,
   useWithdrawalStatusQuery,
   useWithdrawalsQuery,
 } from '@/features/payouts/api/payouts-hooks'
+import {
+  EarningsChartCard,
+  EarningsSourcesCard,
+  FeeTransparencyCard,
+} from '@/features/payouts/components/earnings-cards'
 import { IbanCard } from '@/features/payouts/components/iban-card'
 import { PayoutHistoryTab } from '@/features/payouts/components/payout-history-tab'
 import {
   PayoutHistoryEmpty,
   PayoutHistoryTable,
 } from '@/features/payouts/components/payout-history-table'
+import { SalesTab } from '@/features/payouts/components/sales-tab'
 import { SettlementGuideCard } from '@/features/payouts/components/settlement-guide-card'
 import {
   PAYOUT_REFUSALS,
+  type EarningsPeriod,
+  type EarningsSummary,
   type PaymentMethod,
   type Payout,
   type PayoutRefusal,
   type WithdrawalStatus,
   type WithdrawalStatusResult,
 } from '@/features/payouts/types/payouts'
+import { CopyLinkButton } from '@/features/creator-page'
 import { AliasRequiredNotice } from '@/features/tiers'
 import type { ApiError } from '@/lib/api/errors'
-import { isOneOf } from '@/lib/utils'
+import { cn, isOneOf } from '@/lib/utils'
 
-/** The design's tabs less «فروش و پرداخت‌ها»: no back-end route (FQ-43). */
-const TABS = ['overview', 'history', 'methods'] as const
+/** The design's four tabs, in its order. */
+const TABS = ['overview', 'sales', 'history', 'methods'] as const
 type Tab = (typeof TABS)[number]
 
 /** Rows in the overview's history preview (`PayoutsView.tsx:923`). */
@@ -76,27 +87,43 @@ function refusalMessage(
 }
 
 /**
- * Reports (FE-PAYOUT-01 Part A; presentation `PayoutsView.tsx` @ `cfc9734`):
- * balance, payout request, payout history and the bank account. Everything
- * here is the back-end's: `GET /payouts/withdrawals/status` decides the
- * balance and whether a request would be refused, and a request sends no
- * amount. Not built (FQ-43, FQ-44): the sales tab, gross-this-month and MRR,
- * the income chart and sources, the fee card, CSV export and the receipt.
+ * Reports (FE-PAYOUT-01; presentation `PayoutsView.tsx` @ `cfc9734`):
+ * earnings, sales, payout request and history, and the bank account.
+ * Everything here is the back-end's: `GET /payouts/withdrawals/status`
+ * decides the balance and whether a request would be refused (a request
+ * sends no amount), and `GET /payouts/earnings` sums every earnings figure.
+ * Not built: CSV export (FQ-44 (d)).
  */
-export function PayoutsView({ viewerId }: { viewerId: number }) {
+export function PayoutsView({
+  viewerId,
+  pageUrl,
+}: {
+  viewerId: number
+  /** The page's username link to copy; `null` when it cannot be built. */
+  pageUrl: string | null
+}) {
   const t = useTranslations('payouts')
   const tCommon = useTranslations('common')
   const formatMoney = useFormatMoney()
   const format = useFormatter()
   const [tab, setTab] = useState<Tab>('overview')
+  const [period, setPeriod] = useState<EarningsPeriod>('month')
 
   const statusQuery = useWithdrawalStatusQuery(viewerId)
   const listQuery = useWithdrawalsQuery(viewerId)
   const methodQuery = usePaymentMethodQuery(viewerId)
   const request = useRequestWithdrawalMutation(viewerId)
   const queryClient = useQueryClient()
+  const earningsQuery = useEarningsQuery(viewerId, period)
+  const salesQuery = useEarningsListQuery(viewerId)
 
-  const queries = [statusQuery, listQuery, methodQuery]
+  const queries = [
+    statusQuery,
+    listQuery,
+    methodQuery,
+    earningsQuery,
+    salesQuery,
+  ]
   const result = statusQuery.data
   const status = result?.kind === 'ready' ? result.status : null
   const minimumPayoutToman = status?.minimumPayoutToman ?? null
@@ -149,7 +176,9 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
     methodQuery.isError ||
     !result ||
     !listQuery.data ||
-    methodQuery.data === undefined
+    methodQuery.data === undefined ||
+    !earningsQuery.data ||
+    !salesQuery.data
   ) {
     body = (
       <ErrorState
@@ -173,18 +202,65 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
   } else {
     const payouts = listQuery.data
     const method = methodQuery.data
+    const earnings = earningsQuery.data
+    const sales = salesQuery.data.pages
+    // The design's page-wide empty state (`:633-641`) where it is true: the
+    // page has never been paid. History and the bank account stay reachable.
+    const noIncome = (sales[0]?.total ?? 0) === 0
+    const noIncomeState = (
+      <EmptyState
+        icon={<CreditCard strokeWidth={1.5} />}
+        title={t('empty.title')}
+        description={t('empty.body')}
+        action={
+          <CopyLinkButton
+            url={pageUrl}
+            label={t('empty.action')}
+            variant="default"
+            messages={{
+              copied: t('empty.copied'),
+              failed: t('empty.copyFailed'),
+            }}
+          />
+        }
+      />
+    )
     body = (
       <>
         <TabsContent value="overview">
-          <Overview
-            result={result}
-            payouts={payouts}
-            method={method}
-            viewerId={viewerId}
-            requesting={request.isPending}
-            onRequest={requestPayout}
-            onTab={setTab}
-          />
+          {noIncome ? (
+            noIncomeState
+          ) : (
+            <Overview
+              result={result}
+              earnings={earnings}
+              period={period}
+              onPeriod={setPeriod}
+              periodLoading={earningsQuery.isPlaceholderData}
+              payouts={payouts}
+              method={method}
+              viewerId={viewerId}
+              requesting={request.isPending}
+              onRequest={requestPayout}
+              onTab={setTab}
+            />
+          )}
+        </TabsContent>
+        <TabsContent value="sales">
+          {noIncome ? (
+            noIncomeState
+          ) : (
+            <SalesTab
+              earnings={earnings}
+              items={sales.flatMap((page) => page.items)}
+              total={sales[0]?.total ?? 0}
+              hasMore={salesQuery.hasNextPage}
+              loadingMore={salesQuery.isFetchingNextPage}
+              loadMoreFailed={salesQuery.isFetchNextPageError}
+              onLoadMore={() => void salesQuery.fetchNextPage()}
+              onHistory={() => setTab('history')}
+            />
+          )}
         </TabsContent>
         <TabsContent value="history">
           <PayoutHistoryTab payouts={payouts} />
@@ -198,6 +274,14 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
       </>
     )
   }
+
+  /** The design's counts: payments on «فروش», payouts on «تاریخچه». */
+  const tabCount = (value: Tab): number | null =>
+    value === 'sales'
+      ? (salesQuery.data?.pages[0]?.total ?? null)
+      : value === 'history'
+        ? (listQuery.data?.length ?? null)
+        : null
 
   const needsIban = status !== null && !status.hasPayoutMethod
   const requestHint = status
@@ -254,14 +338,14 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
             <TabsTrigger
               key={value}
               value={value}
-              className="group relative flex-none gap-2 rounded-none border-0 px-4 py-2.5 text-body font-normal text-muted-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:text-foreground data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-foreground"
+              className="group relative flex-none gap-2 rounded-none border-0 px-4 py-2.5 text-body font-normal text-muted-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-foreground"
             >
               {t(`tabs.${value}`)}
-              {value === 'history' && listQuery.data ? (
+              {tabCount(value) === null ? null : (
                 <span className="rounded-sm bg-ink-900/4 px-1.5 py-0.5 text-caption font-semibold text-ink-500 group-data-[state=active]:bg-ink-900/8 group-data-[state=active]:text-foreground dark:bg-white/6 dark:text-ink-400 dark:group-data-[state=active]:bg-white/12">
-                  {format.number(listQuery.data.length)}
+                  {format.number(tabCount(value) ?? 0)}
                 </span>
-              ) : null}
+              )}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -293,6 +377,10 @@ function gateNote(
 
 function Overview({
   result,
+  earnings,
+  period,
+  onPeriod,
+  periodLoading,
   payouts,
   method,
   viewerId,
@@ -301,6 +389,10 @@ function Overview({
   onTab,
 }: {
   result: WithdrawalStatusResult
+  earnings: EarningsSummary
+  period: EarningsPeriod
+  onPeriod: (period: EarningsPeriod) => void
+  periodLoading: boolean
   payouts: readonly Payout[]
   method: PaymentMethod | null
   viewerId: number
@@ -312,16 +404,17 @@ function Overview({
 
   return (
     <div className="space-y-5">
+      <Kpis
+        earnings={earnings}
+        status={result.kind === 'ready' ? result.status : null}
+      />
       {result.kind === 'ready' ? (
-        <>
-          <Kpis status={result.status} />
-          <GateCard
-            status={result.status}
-            method={method}
-            requesting={requesting}
-            onRequest={onRequest}
-          />
-        </>
+        <GateCard
+          status={result.status}
+          method={method}
+          requesting={requesting}
+          onRequest={onRequest}
+        />
       ) : (
         <EmptyState
           icon={<CreditCard strokeWidth={1.5} />}
@@ -329,6 +422,18 @@ function Overview({
           description={t('unavailable.body')}
         />
       )}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]">
+        <EarningsChartCard
+          earnings={earnings}
+          period={period}
+          onPeriod={onPeriod}
+          loading={periodLoading}
+        />
+        <EarningsSourcesCard earnings={earnings} />
+      </div>
+
+      <FeeTransparencyCard fees={earnings.fees} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
@@ -367,53 +472,113 @@ function Overview({
 }
 
 /**
- * Two of the design's four KPIs (`PayoutsView.tsx:650-710`). «درآمد ناخالص
- * این ماه» and «MRR» need an earnings route that does not exist (FQ-43), so
- * the row is two columns at every width rather than four with two holes.
+ * The design's four KPIs (`PayoutsView.tsx:650-710`), in its order. Gross
+ * and MRR come from `GET /payouts/earnings`; the withdrawable balance and the
+ * open payout from the withdrawal status, so the header button and these
+ * cards read one answer. While the server has no payout settings (503) those
+ * two are not shown — never as a zero — and the row is the other two.
  */
-function Kpis({ status }: { status: WithdrawalStatus }) {
+function Kpis({
+  earnings,
+  status,
+}: {
+  earnings: EarningsSummary
+  status: WithdrawalStatus | null
+}) {
   const t = useTranslations('payouts.kpi')
+  const neutralIcon =
+    'bg-ink-900/4 text-muted-foreground dark:bg-white/6 dark:text-ink-300'
 
   return (
-    <div className="grid grid-cols-2 gap-3.5">
-      <Card className="gap-0 border-brand-600/35 bg-brand-50/25 p-4 dark:border-brand-400/35 dark:bg-brand-500/5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-label font-medium text-brand-700 dark:text-brand-300">
-            {t('available')}
-          </p>
-          <div
-            className="flex size-7 items-center justify-center rounded-sm bg-brand-600/10 text-brand-600 dark:bg-brand-400/15 dark:text-brand-300"
-            aria-hidden
-          >
-            <WalletIcon className="size-3.5" />
-          </div>
-        </div>
-        <p className="numeric-price mt-2 text-title-sm font-bold text-brand-700 dark:text-brand-200">
-          <Money
-            amountToman={status.balance}
-            unitClassName="text-label font-medium text-brand-600/75 dark:text-brand-300/75"
-          />
-        </p>
-      </Card>
-
-      <Card className="gap-0 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-label text-muted-foreground">{t('pending')}</p>
-          <div
-            className="flex size-7 items-center justify-center rounded-sm bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"
-            aria-hidden
-          >
-            <Clock className="size-3.5" />
-          </div>
-        </div>
-        <p className="numeric-price mt-2 text-title-sm font-bold text-amber-700 dark:text-amber-300">
-          <Money
-            amountToman={status.openPayout?.amountToman ?? 0}
-            unitClassName="text-label font-medium text-muted-foreground"
-          />
-        </p>
-      </Card>
+    <div
+      className={
+        status
+          ? 'grid grid-cols-2 gap-3.5 lg:grid-cols-4'
+          : 'grid grid-cols-2 gap-3.5'
+      }
+    >
+      <KpiCard
+        label={t('gross')}
+        icon={<ReportsIcon className="size-3.5" />}
+        iconClassName={neutralIcon}
+        amountToman={earnings.month.grossToman}
+      />
+      {status ? (
+        <KpiCard
+          label={t('available')}
+          icon={<WalletIcon className="size-3.5" />}
+          iconClassName="bg-brand-600/10 text-brand-600 dark:bg-brand-400/15 dark:text-brand-300"
+          amountToman={status.balance}
+          className="border-brand-600/35 bg-brand-50/25 dark:border-brand-400/35 dark:bg-brand-500/5"
+          labelClassName="font-medium text-brand-700 dark:text-brand-300"
+          valueClassName="text-brand-700 dark:text-brand-200"
+          unitClassName="text-brand-600/75 dark:text-brand-300/75"
+        />
+      ) : null}
+      <KpiCard
+        label={t('mrr')}
+        icon={<TrendingUp className="size-3.5" />}
+        iconClassName={neutralIcon}
+        amountToman={earnings.mrrToman}
+      />
+      {status ? (
+        <KpiCard
+          label={t('pending')}
+          icon={<Clock className="size-3.5" />}
+          iconClassName="bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"
+          amountToman={status.openPayout?.amountToman ?? 0}
+          valueClassName="text-amber-700 dark:text-amber-300"
+        />
+      ) : null}
     </div>
+  )
+}
+
+function KpiCard({
+  label,
+  icon,
+  iconClassName,
+  amountToman,
+  className,
+  labelClassName = 'text-muted-foreground',
+  valueClassName = 'text-foreground',
+  unitClassName = 'text-muted-foreground',
+}: {
+  label: string
+  icon: ReactNode
+  iconClassName: string
+  amountToman: number
+  className?: string
+  labelClassName?: string
+  valueClassName?: string
+  unitClassName?: string
+}) {
+  return (
+    <Card className={cn('gap-0 p-4', className)}>
+      <div className="flex items-center justify-between gap-2">
+        <p className={cn('text-label', labelClassName)}>{label}</p>
+        <div
+          className={cn(
+            'flex size-7 items-center justify-center rounded-sm',
+            iconClassName
+          )}
+          aria-hidden
+        >
+          {icon}
+        </div>
+      </div>
+      <p
+        className={cn(
+          'numeric-price mt-2 text-title-sm font-bold',
+          valueClassName
+        )}
+      >
+        <Money
+          amountToman={amountToman}
+          unitClassName={cn('text-label font-medium', unitClassName)}
+        />
+      </p>
+    </Card>
   )
 }
 
