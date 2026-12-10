@@ -5,6 +5,8 @@ import { getSession } from '@/features/auth/server/session'
 import { PayoutsView } from '@/features/payouts/components/payouts-view'
 import { redirect } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
+import { env } from '@/lib/env'
+import { usernameLink } from '@/lib/username-link'
 
 export default async function Page({
   params,
@@ -20,7 +22,14 @@ export default async function Page({
   }
   return (
     <PageContainer width="wide">
-      <PayoutsView viewerId={session.user.id} />
+      <PayoutsView
+        viewerId={session.user.id}
+        pageUrl={
+          session.user.alias
+            ? usernameLink(env.NEXT_PUBLIC_APP_URL, session.user.alias).url
+            : null
+        }
+      />
     </PageContainer>
   )
 }

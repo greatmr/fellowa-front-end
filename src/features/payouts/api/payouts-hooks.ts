@@ -1,15 +1,26 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
+  getEarningsAction,
   getPaymentMethodAction,
   getWithdrawalStatusAction,
+  listEarningsAction,
   listWithdrawalsAction,
   requestWithdrawalAction,
   updatePaymentMethodAction,
 } from '@/features/payouts/server/actions'
 import type {
+  EarningsPage,
+  EarningsPeriod,
+  EarningsSummary,
   PaymentMethod,
   Payout,
   UpdatePaymentPayload,
@@ -23,6 +34,10 @@ export const payoutKeys = {
   status: (viewerId: number) => ['payouts', 'status', viewerId] as const,
   list: (viewerId: number) => ['payouts', 'list', viewerId] as const,
   method: (viewerId: number) => ['payouts', 'method', viewerId] as const,
+  earnings: (viewerId: number, period: EarningsPeriod) =>
+    ['payouts', 'earnings', viewerId, period] as const,
+  earningsList: (viewerId: number) =>
+    ['payouts', 'earnings-list', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
     ['payouts', 'mutation', name, viewerId] as const,
 }
@@ -88,5 +103,36 @@ export function useUpdatePaymentMethodMutation(viewerId: number) {
           queryKey: payoutKeys.status(viewerId),
         }),
       ]),
+  })
+}
+
+/**
+ * The earnings summary for one chart period. Switching the period keeps the
+ * previous answer on screen until the new one arrives, so the page does not
+ * fall back to its skeleton.
+ */
+export function useEarningsQuery(viewerId: number, period: EarningsPeriod) {
+  return useQuery<EarningsSummary, ApiError>({
+    queryKey: payoutKeys.earnings(viewerId, period),
+    queryFn: async () =>
+      unwrapApiActionResult(await getEarningsAction(viewerId, period)),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Paid payments, page by page ("load more"), newest first. */
+export function useEarningsListQuery(viewerId: number) {
+  return useInfiniteQuery<
+    EarningsPage,
+    ApiError,
+    { pages: EarningsPage[] },
+    ReturnType<typeof payoutKeys.earningsList>,
+    number
+  >({
+    queryKey: payoutKeys.earningsList(viewerId),
+    queryFn: async ({ pageParam }) =>
+      unwrapApiActionResult(await listEarningsAction(viewerId, pageParam)),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage ?? undefined,
   })
 }
