@@ -24,7 +24,7 @@ export const payoutKeys = {
   list: (viewerId: number) => ['payouts', 'list', viewerId] as const,
   method: (viewerId: number) => ['payouts', 'method', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
-    ['payouts', name, viewerId] as const,
+    ['payouts', 'mutation', name, viewerId] as const,
 }
 
 export function useWithdrawalStatusQuery(viewerId: number) {

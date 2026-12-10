@@ -41,11 +41,11 @@ function saveErrorMessage(error: ApiError, t: Translate): string {
 
 /**
  * The IBAN card (presentation `renderIbanCard`, `PayoutsView.tsx:311-384`).
- * Saves through `PUT /user/payment`. Not as designed, pending FQ-44: the
- * national-id field is the account holder's name (the API stores that, not a
- * national id — (a)), and there is no inquiry: the button saves, and
- * "verified" is shown only when a back-office process set `verifiedAt` (Q-75,
- * (b)). The full IBAN is never shown: only the back-end's masked string.
+ * Saves through `PUT /user/payment`. Owner, FQ-44 (a)/(b): the national-id
+ * field is the account holder's name (what the API stores), and there is no
+ * inquiry — the button saves, and "verified" shows only when a back-office
+ * process set `verifiedAt` (Q-75). The full IBAN is never shown: only the
+ * back-end's masked string.
  */
 export function IbanCard({
   viewerId,
@@ -127,10 +127,11 @@ export function IbanCard({
             id="payout-iban"
             type="text"
             dir="ltr"
-            maxLength={26}
+            maxLength={34}
             autoComplete="off"
             placeholder={t('iban.placeholder')}
             aria-invalid={errors.iban ? true : undefined}
+            aria-describedby={errors.iban ? 'payout-iban-error' : undefined}
             disabled={mutation.isPending}
             className="font-mono"
             {...form.register('iban')}
@@ -149,6 +150,11 @@ export function IbanCard({
             type="text"
             autoComplete="name"
             aria-invalid={errors.holderName ? true : undefined}
+            aria-describedby={
+              errors.holderName && !errors.iban
+                ? 'payout-iban-error'
+                : undefined
+            }
             disabled={mutation.isPending}
             {...form.register('holderName')}
           />
@@ -156,6 +162,7 @@ export function IbanCard({
 
         {error ? (
           <p
+            id="payout-iban-error"
             role="alert"
             className="rounded-md bg-red-50 px-3 py-2 text-label leading-5 font-medium text-red-600 dark:bg-red-500/10 dark:text-red-400"
           >

@@ -2,6 +2,7 @@
 
 import { Clock, CreditCard } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -15,6 +16,7 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
+  payoutKeys,
   usePaymentMethodQuery,
   useRequestWithdrawalMutation,
   useWithdrawalStatusQuery,
@@ -92,6 +94,7 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
   const listQuery = useWithdrawalsQuery(viewerId)
   const methodQuery = usePaymentMethodQuery(viewerId)
   const request = useRequestWithdrawalMutation(viewerId)
+  const queryClient = useQueryClient()
 
   const queries = [statusQuery, listQuery, methodQuery]
   const result = statusQuery.data
@@ -110,6 +113,11 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
       if (status.refusal === 'PAYOUTS_BELOW_MINIMUM') toast.error(message)
       else toast.info(message)
       if (status.refusal === 'PAYOUTS_METHOD_REQUIRED') setTab('methods')
+      // The cached refusal may be stale (a payout settled meanwhile): the
+      // next click reads the server's answer.
+      void queryClient.invalidateQueries({
+        queryKey: payoutKeys.status(viewerId),
+      })
       return
     }
     request.mutate(undefined, {
@@ -150,6 +158,7 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
         action={
           <Button
             type="button"
+            disabled={queries.some((query) => query.isFetching)}
             onClick={() => {
               for (const query of queries) {
                 if (query.isError) void query.refetch()
@@ -191,6 +200,11 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
   }
 
   const needsIban = status !== null && !status.hasPayoutMethod
+  const requestHint = status
+    ? needsIban
+      ? t('request.hintNeedsIban')
+      : gateNote(status, t, formatMoney)
+    : null
 
   return (
     <div>
@@ -211,17 +225,17 @@ export function PayoutsView({ viewerId }: { viewerId: number }) {
             variant={canRequest ? 'default' : 'dark'}
             disabled={!status || request.isPending}
             aria-disabled={status !== null && !canRequest ? true : undefined}
-            title={
-              status
-                ? needsIban
-                  ? t('request.hintNeedsIban')
-                  : gateNote(status, t, formatMoney)
-                : undefined
-            }
+            aria-describedby={requestHint ? 'payout-request-hint' : undefined}
+            title={requestHint ?? undefined}
             onClick={requestPayout}
           >
             {needsIban ? t('request.actionNeedsIban') : t('request.action')}
           </Button>
+          {requestHint ? (
+            <span id="payout-request-hint" className="sr-only">
+              {requestHint}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -306,7 +320,6 @@ function Overview({
             method={method}
             requesting={requesting}
             onRequest={onRequest}
-            onVerify={() => onTab('methods')}
           />
         </>
       ) : (
@@ -408,20 +421,19 @@ function Kpis({ status }: { status: WithdrawalStatus }) {
  * The request gate (`PayoutsView.tsx:712-752`), from the status alone. The
  * IBAN badge: «شبا تاییدشده» only with `verifiedAt` (set by back-office);
  * a saved, unverified IBAN — enough to request (Q-75) — reads «شبا ثبت‌شده»;
- * none reads the design's «نیازمند تایید شبا». Pending FQ-44 (b).
+ * none reads the design's «نیازمند تایید شبا». The design's «تایید شماره
+ * شبا» button is dropped (owner, FQ-44 (b), Q-75): there is no inquiry.
  */
 function GateCard({
   status,
   method,
   requesting,
   onRequest,
-  onVerify,
 }: {
   status: WithdrawalStatus
   method: PaymentMethod | null
   requesting: boolean
   onRequest: () => void
-  onVerify: () => void
 }) {
   const t = useTranslations('payouts')
   const formatMoney = useFormatMoney()
@@ -452,13 +464,7 @@ function GateCard({
         </p>
       </div>
 
-      {!status.hasPayoutMethod ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button type="button" size="sm" onClick={onVerify}>
-            {t('gate.verifyIban')}
-          </Button>
-        </div>
-      ) : status.refusal === null ? (
+      {status.refusal === null ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             type="button"

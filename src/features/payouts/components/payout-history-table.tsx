@@ -11,7 +11,7 @@ import type { Payout, PayoutStatus } from '@/features/payouts/types/payouts'
 
 /**
  * Badge tones from the prototype (`PayoutsView.tsx:227-235`). `on_hold` has
- * no design label or tone: a neutral badge until the owner answers FQ-44 (c).
+ * no design label: «معلق», neutral (owner, FQ-44 (c)).
  */
 const STATUS_TONE = {
   paid: 'money',
@@ -30,7 +30,8 @@ export function PayoutStatusBadge({ status }: { status: PayoutStatus }) {
  * The payout table (presentation `renderHistoryTable`, `PayoutsView.tsx:429`).
  * `header` is the overview's compact title row; `empty` is what shows when
  * `rows` is empty — the caller knows whether that is "none yet" or "no match".
- * The prototype's row checkboxes (bulk CSV export) are not built: FQ-44 (d).
+ * The prototype's row checkboxes (bulk CSV export) are out: no CSV export
+ * in Phase 1 (owner, FQ-44 (d)).
  */
 export function PayoutHistoryTable({
   rows,

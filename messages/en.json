@@ -1700,7 +1700,6 @@
       "noteOpen": "A payout request is being reviewed; once it is paid you can request a new one.",
       "noteMethod": "To request a payout, first check and verify your IBAN.",
       "noteMinimum": "The minimum withdrawable amount is {amount}.",
-      "verifyIban": "Verify IBAN",
       "withdraw": "Withdraw {amount}"
     },
     "history": {
