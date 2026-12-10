@@ -7,3 +7,5 @@ export {
 export type { PostRequiredTier } from '@/features/tiers/types/tier'
 export { MAX_TIER_COVER_BYTES } from '@/features/tiers/lib/cover-limits'
 export { AliasRequiredNotice } from '@/features/tiers/components/alias-required-notice'
+export { useTiersQuery } from '@/features/tiers/api/tier-hooks'
+export type { Tier } from '@/features/tiers/types/tier'
