@@ -3,20 +3,48 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
-const inputVariants = cva(
-  'flex h-10 w-full min-w-0 rounded-md border px-3 py-1 text-base transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
+/**
+ * Surface, focus and error of a text field, shared by `Input` and `Textarea`
+ * (presentation `ui/Input` `INPUT_FOCUS_CLASS` / `INPUT_ERROR_CLASS` @
+ * cfc9734, FE-FND-13): an ink hairline, a brand border with a 1px inset ring
+ * on focus, red for an invalid value (`aria-invalid`, which `FormControl`
+ * sets). Palette values, not semantic tokens, because `surface="light"` must
+ * keep its light colours inside a dark page.
+ */
+const fieldVariants = cva(
+  'border placeholder:font-normal placeholder:text-ink-400 disabled:cursor-not-allowed',
   {
     variants: {
+      surface: {
+        auto: 'border-ink-900/15 bg-card text-ink-900 focus-visible:border-brand-600 focus-visible:ring-1 focus-visible:ring-brand-600 focus-visible:ring-inset disabled:bg-ink-100/80 disabled:text-ink-500 aria-invalid:border-red-500 aria-invalid:focus-visible:border-red-500 aria-invalid:focus-visible:ring-red-500 dark:border-white/15 dark:text-white dark:focus-visible:border-brand-500 dark:focus-visible:ring-brand-500 dark:disabled:bg-white/6 dark:disabled:text-ink-400 dark:aria-invalid:border-red-500/80 dark:aria-invalid:focus-visible:border-red-500 dark:aria-invalid:focus-visible:ring-red-500',
+        /** Light in both themes: the auth frame's form column. */
+        light:
+          'border-ink-900/15 bg-white text-ink-900 focus-visible:border-brand-600 focus-visible:ring-1 focus-visible:ring-brand-600 focus-visible:ring-inset disabled:bg-ink-100/80 disabled:text-ink-500 aria-invalid:border-red-500 aria-invalid:focus-visible:border-red-500 aria-invalid:focus-visible:ring-red-500',
+      },
+    },
+    defaultVariants: { surface: 'auto' },
+  }
+)
+
+const inputVariants = cva(
+  'flex w-full min-w-0 rounded-md px-3.5 font-medium transition-colors outline-none selection:bg-primary selection:text-primary-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground',
+  {
+    variants: {
+      /** Presentation `inputSize`: 44px, or 40px for compact rows. */
+      inputSize: {
+        default: 'h-11 text-body',
+        sm: 'h-10 text-body-sm',
+      },
       variant: {
-        default: 'border-input bg-transparent shadow-xs',
+        default: '',
         // Presentation `CompleteAccountScreen` @ 01fb04d: a muted well with no
         // edge that turns to the card surface on focus. Dark keeps a hairline
         // so the well is not lost on the card.
         filled:
-          'border-transparent bg-muted focus-visible:bg-card dark:not-aria-invalid:not-focus-visible:border-input',
+          'border-transparent bg-muted focus-visible:bg-card dark:border-transparent dark:not-aria-invalid:not-focus-visible:border-input',
       },
     },
-    defaultVariants: { variant: 'default' },
+    defaultVariants: { inputSize: 'default', variant: 'default' },
   }
 )
 
@@ -36,10 +64,13 @@ function Input({
   className,
   type,
   variant = 'default',
+  inputSize = 'default',
+  surface = 'auto',
   dir,
   ...props
 }: Omit<React.ComponentProps<'input'>, 'dir'> &
-  VariantProps<typeof inputVariants> & { dir?: ControlDirection }) {
+  VariantProps<typeof inputVariants> &
+  VariantProps<typeof fieldVariants> & { dir?: ControlDirection }) {
   return (
     <input
       type={type}
@@ -48,10 +79,10 @@ function Input({
       }
       data-slot="input"
       data-variant={variant}
+      data-size={inputSize}
       className={cn(
-        inputVariants({ variant }),
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+        fieldVariants({ surface }),
+        inputVariants({ inputSize, variant }),
         className
       )}
       {...props}
@@ -59,4 +90,4 @@ function Input({
   )
 }
 
-export { Input, inputVariants }
+export { fieldVariants, Input, inputVariants }

@@ -18,7 +18,7 @@ Lookup tables for porting a file from `../presentation/src`. Procedure: skill `p
 | `bg-ink-900/5`, `hover:bg-ink-900/5`, `dark:hover:bg-white/5` | `bg-accent` / `hover:bg-accent` |
 | `bg-red-600`, `#F75C5C` destructive action | `bg-destructive text-destructive-foreground` (`text-destructive` for error text) |
 | `bg-money-500` with white text | `bg-success text-success-foreground` (money-500 fails AA with white) |
-| `focus:ring-brand-500/40`, `focus:border-ink-950` | the primitive's own focus style (`ring-ring/50`); do not restyle focus per screen |
+| `focus:ring-brand-500/40`, `focus:border-ink-950` | the primitive's own focus style (fields: brand border + 1px inset ring, FE-FND-13); do not restyle focus per screen |
 | status tints (`bg-violet-50 text-violet-700 …`) | `<Badge variant="violet">` etc., or palette utilities for decoration |
 | `emerald-*`, `blue-*`, `rose-*`, `sky-*`, `pink-*` | the nearest brand family: `money`, `brand`, `red` (`FQ-8`) |
 | any other hex | stop: add or map a token in `tailwind.config.ts`, log the drift in the ledger |

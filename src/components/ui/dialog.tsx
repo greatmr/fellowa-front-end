@@ -54,9 +54,12 @@ function DialogContent({
   children,
   showCloseButton = true,
   closeLabel,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** Brand delta: lets a shell (`ui/app-dialog.tsx`) restyle the backdrop. */
+  overlayClassName?: string
   /** Accessible name of the close button; pass t("common.close"). Brand delta: the registry hardcodes English "Close". */
   closeLabel: string
 }) {
@@ -66,7 +69,7 @@ function DialogContent({
   // and scrolls a body `div` (`min-h-0 flex-1 overflow-y-auto`).
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

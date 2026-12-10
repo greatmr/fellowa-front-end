@@ -10,8 +10,8 @@ import { cn } from '@/lib/utils'
  * An input with a prefix or suffix (a unit, a domain, an icon) in the
  * registry's `input-group` shape. The addon is a flex sibling of the input,
  * not an overlay, so typed text can never run under it, in either direction.
- * Brand deltas: logical `inline-start`/`inline-end` padding, `h-10` as
- * `Input`, no block (top/bottom) addons, `InputGroupText`/`Button`/`Textarea`
+ * Brand deltas: logical `inline-start`/`inline-end` padding, height,
+ * surface, focus and error as `Input` (FE-FND-13), no block (top/bottom) addons, `InputGroupText`/`Button`/`Textarea`
  * not vendored until a caller needs them.
  *
  * Direction: put `dir` on the **group**, never on the input, so the addon's
@@ -29,13 +29,14 @@ function InputGroup({
       role="group"
       dir={dir}
       className={cn(
-        'group/input-group relative flex h-10 w-full min-w-0 items-center rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none',
+        'group/input-group relative flex h-11 w-full min-w-0 items-center rounded-md border border-ink-900/15 bg-card transition-colors outline-none dark:border-white/15',
         'has-[>[data-align=inline-start]]:[&>input]:ps-2',
         'has-[>[data-align=inline-end]]:[&>input]:pe-2',
         // `>input`, not the registry's `[data-slot=input-group-control]`:
         // `FormControl` replaces the input's `data-slot` with its own.
-        'has-[>input:focus-visible]:border-ring has-[>input:focus-visible]:ring-[3px] has-[>input:focus-visible]:ring-ring/50',
-        'has-[>input[aria-invalid=true]]:border-destructive has-[>input[aria-invalid=true]]:ring-destructive/20',
+        'has-[>input:focus-visible]:border-brand-600 has-[>input:focus-visible]:ring-1 has-[>input:focus-visible]:ring-brand-600 has-[>input:focus-visible]:ring-inset dark:has-[>input:focus-visible]:border-brand-500 dark:has-[>input:focus-visible]:ring-brand-500',
+        // Invalid wins over focus: the focused selectors carry the extra pseudo-class.
+        'has-[>input[aria-invalid=true]]:border-red-500 has-[>input[aria-invalid=true]:focus-visible]:border-red-500 has-[>input[aria-invalid=true]:focus-visible]:ring-red-500 dark:has-[>input[aria-invalid=true]]:border-red-500/80 dark:has-[>input[aria-invalid=true]:focus-visible]:border-red-500 dark:has-[>input[aria-invalid=true]:focus-visible]:ring-red-500',
         'has-[>input:disabled]:opacity-50',
         className
       )}
@@ -88,7 +89,7 @@ function InputGroupInput({
     <Input
       data-slot="input-group-control"
       className={cn(
-        'h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:opacity-100 dark:bg-transparent',
+        'h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:bg-transparent disabled:opacity-100 dark:bg-transparent dark:disabled:bg-transparent',
         className
       )}
       {...props}
