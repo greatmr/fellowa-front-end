@@ -1838,5 +1838,157 @@
       "idCopied": "Receipt ID copied",
       "copyFailed": "The ID was not copied."
     }
+  },
+  "audience": {
+    "title": "Audience",
+    "description": "View, search and keep in touch with members, paying supporters and followers of your page.",
+    "pageRequired": "Your audience belongs to your page, and your page starts with its address.",
+    "sessionExpired": "Your session ended. Sign in again.",
+    "loadError": {
+      "title": "Audience did not load",
+      "body": "Check your internet connection and try again."
+    },
+    "tabs": {
+      "label": "Audience sections",
+      "relationship": "Members and relationships",
+      "blocked": "Blocked users"
+    },
+    "member": {
+      "unnamed": "Unnamed user",
+      "pickOption": "{name} (@{alias})"
+    },
+    "kpi": {
+      "paying": "Paying supporters",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "payingSub": "Active memberships",
+      "ltv": "Total audience value (LTV)",
+      "ltvSub": "Net income from every payment",
+      "churn": "Member churn",
+      "churnValue": "{rate}%",
+      "churnSub": "{lapsed} of {base} memberships",
+      "average": "Average value per supporter",
+      "averageSub": "Average paid, in Toman"
+    },
+    "search": {
+      "placeholder": "Search name, username or plan…",
+      "clear": "Clear"
+    },
+    "filters": {
+      "button": "Filters",
+      "chipsLabel": "Quick filter",
+      "clear": "Clear filters",
+      "cleared": "All filters cleared"
+    },
+    "chips": {
+      "all": "All members",
+      "paid": "Paid members",
+      "free": "Free members",
+      "active": "Active payment",
+      "cancelled": "Cancelled",
+      "newThisMonth": "New this month"
+    },
+    "plan": {
+      "label": "Plan",
+      "all": "All plans",
+      "none": "No plan"
+    },
+    "sort": {
+      "label": "Sort",
+      "ltv": "Highest LTV",
+      "price": "Highest monthly pledge",
+      "newest": "Newest members",
+      "expiry": "Expiring soonest"
+    },
+    "showing": "Showing {shown} of {total}",
+    "columns": {
+      "user": "User",
+      "plan": "Current plan",
+      "amount": "Membership price",
+      "ltv": "Total value (LTV)",
+      "joined": "Joined",
+      "actions": "Actions"
+    },
+    "perMonth": "/ month",
+    "status": {
+      "active": "{tier} plan",
+      "cancelled": "{tier} plan — cancelled",
+      "expired": "{tier} plan — expired",
+      "follower": "Free member",
+      "blocked": "Blocked"
+    },
+    "rowMenu": {
+      "block": "Block user",
+      "unblock": "Unblock"
+    },
+    "empty": {
+      "title": "No one has joined your page yet",
+      "body": "Publish your page and share your profile link; new supporters and members will appear in this table."
+    },
+    "noMatch": {
+      "title": "No supporters or members found",
+      "body": "Nothing matches the current filters. Clear them to see the full list."
+    },
+    "loadMore": "Show more",
+    "loadingMore": "Loading…",
+    "loadMoreFailed": "The rest of the list did not load.",
+    "filterDialog": {
+      "title": "Advanced audience filters",
+      "subtitle": "Filter members and supporters by membership status and plan.",
+      "memberType": "Audience type",
+      "paid": "Paid members",
+      "free": "Free members",
+      "status": "Membership status",
+      "statusAll": "All statuses",
+      "statusActive": "Active payment",
+      "statusCancelled": "Cancelled",
+      "statusFollower": "Free member",
+      "tiers": "Tiers and plans",
+      "tiersAll": "All plans",
+      "noTier": "No plan",
+      "joined": "Joined",
+      "joinedAnytime": "Any time",
+      "joinedThisMonth": "This month",
+      "reset": "Clear filters",
+      "resetDone": "Filters reset",
+      "apply": "Apply filters",
+      "applied": "Filters applied"
+    },
+    "blocked": {
+      "count": "Blocked users",
+      "last": "Latest block",
+      "lastNone": "Nothing recorded yet",
+      "searchPlaceholder": "Search blocked users by name, username or reason...",
+      "clearSearch": "Clear search",
+      "action": "Block a user",
+      "columns": {
+        "user": "Blocked user",
+        "reason": "Reason",
+        "date": "Blocked on",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "badge": "Blocked",
+      "accessUntil": "Access until {date}",
+      "unblock": "Unblock",
+      "emptyTitle": "No blocked users",
+      "emptyBody": "If someone causes trouble, block them here or from the menu beside their name in the members list.",
+      "noMatchTitle": "No user matches this search",
+      "noMatchBody": "Clear the search to see the full list."
+    },
+    "block": {
+      "confirmTitle": "Confirm block",
+      "confirm": "Block user",
+      "addTitle": "Block a user",
+      "pick": "Choose from your audience",
+      "add": "Add to blocked",
+      "reason": "Reason for blocking (optional)",
+      "reasonPlaceholderConfirm": "Write the reason for your records…",
+      "reasonPlaceholderAdd": "For example: spam messages or abusive behaviour...",
+      "done": "“{name}” was added to your blocked users",
+      "notEligible": "This person no longer follows you or holds a membership, so they cannot be blocked.",
+      "failed": "Blocking failed. Try again.",
+      "unblocked": "“{name}” was unblocked",
+      "unblockFailed": "Unblocking failed. Try again."
+    }
   }
 }
