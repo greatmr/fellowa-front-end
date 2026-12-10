@@ -1859,13 +1859,13 @@
     },
     "kpi": {
       "paying": "کل حامیان پرداخت‌کننده",
-      "people": "{count} نفر",
+      "people": "{count, number} نفر",
       "payingSub": "اشتراک فعال",
       "ltv": "ارزش کل مخاطبان (LTV)",
       "ltvSub": "مجموع درآمد خالص از همه پرداخت‌ها",
       "churn": "نرخ ریزش اعضا",
       "churnValue": "{rate}٪",
-      "churnSub": "{lapsed} از {base} عضو اشتراکی",
+      "churnSub": "{lapsed, number} از {base, number} عضو اشتراکی",
       "average": "میانگین ارزش هر حامی",
       "averageSub": "میانگین پرداختی به تومان"
     },
@@ -1899,7 +1899,7 @@
       "newest": "جدیدترین اعضا",
       "expiry": "نزدیک‌ترین انقضا"
     },
-    "showing": "نمایش {shown} از {total} مخاطب",
+    "showing": "نمایش {shown, number} از {total, number} مخاطب",
     "columns": {
       "user": "کاربر",
       "plan": "پلن فعلی",

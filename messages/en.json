@@ -1865,7 +1865,7 @@
       "ltvSub": "Net income from every payment",
       "churn": "Member churn",
       "churnValue": "{rate}%",
-      "churnSub": "{lapsed} of {base} memberships",
+      "churnSub": "{lapsed, number} of {base, number} memberships",
       "average": "Average value per supporter",
       "averageSub": "Average paid, in Toman"
     },
@@ -1899,7 +1899,7 @@
       "newest": "Newest members",
       "expiry": "Expiring soonest"
     },
-    "showing": "Showing {shown} of {total}",
+    "showing": "Showing {shown, number} of {total, number}",
     "columns": {
       "user": "User",
       "plan": "Current plan",

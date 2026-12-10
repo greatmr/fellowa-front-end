@@ -68,7 +68,7 @@ export function BlockedTab({
       </div>
     )
   }
-  if (allQuery.isError || listQuery.isError) {
+  if (!allQuery.data || !listQuery.data) {
     return (
       <ErrorState
         title={tAudience('loadError.title')}
@@ -304,7 +304,7 @@ function BlockedRow({
           size="sm"
           disabled={unblocking}
           onClick={() => onUnblock(row.member)}
-          className="hover:text-money-800 h-8 px-2.5 text-label text-money-700 dark:text-money-300"
+          className="h-8 px-2.5 text-label text-money-700 dark:text-money-300"
         >
           <Unlock className="size-3.5" aria-hidden />
           {t('unblock')}

@@ -70,6 +70,7 @@ function BlockDialogFrame({
   onSubmit,
   submitLabel,
   submitDisabled,
+  pending,
   children,
 }: {
   open: boolean
@@ -79,11 +80,13 @@ function BlockDialogFrame({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   submitLabel: string
   submitDisabled: boolean
+  /** While the request runs the dialog stays open, so its answer is for it. */
+  pending: boolean
   children: ReactNode
 }) {
   const tCommon = useTranslations('common')
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
       <DialogContent
         closeLabel={tCommon('close')}
         aria-describedby={undefined}
@@ -105,7 +108,12 @@ function BlockDialogFrame({
             {children}
           </div>
           <DialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3.5">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pending}
+              onClick={onClose}
+            >
               {tCommon('cancel')}
             </Button>
             <Button
@@ -185,6 +193,7 @@ export function BlockConfirmDialog({
       icon={<Ban className="size-4" />}
       submitLabel={t('confirm')}
       submitDisabled={pending}
+      pending={pending}
       onSubmit={(event) => {
         event.preventDefault()
         if (member) submit(member, reason, close)
@@ -192,7 +201,7 @@ export function BlockConfirmDialog({
     >
       {member ? (
         <>
-          <div className="rounded-md border border-red-500/20 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-950/20">
+          <div className="rounded-md border border-red-500/20 bg-red-50/60 p-3 dark:border-red-500/30 dark:bg-red-500/10">
             <MemberIdentity
               member={member}
               avatarClassName="size-10 rounded-md"
@@ -234,8 +243,10 @@ export function AddBlockDialog({
   const [reason, setReason] = useState('')
 
   // The design preselects the first person (`:424-428`).
-  const selected =
-    candidates.find((m) => String(m.id) === pickedId) ?? candidates[0] ?? null
+  // A pick that left the list (a refetch) clears rather than falling back.
+  const selected = pickedId
+    ? (candidates.find((m) => String(m.id) === pickedId) ?? null)
+    : (candidates[0] ?? null)
 
   function close() {
     setPickedId('')
@@ -251,6 +262,7 @@ export function AddBlockDialog({
       icon={<UserPlus className="size-4" />}
       submitLabel={t('block.add')}
       submitDisabled={pending || selected === null}
+      pending={pending}
       onSubmit={(event) => {
         event.preventDefault()
         if (selected) submit(selected, reason, close)

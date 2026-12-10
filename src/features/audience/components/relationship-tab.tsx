@@ -110,7 +110,9 @@ export function RelationshipTab({
   if (summaryQuery.isPending || listQuery.isPending) {
     return <RelationshipSkeleton />
   }
-  if (summaryQuery.isError || listQuery.isError) {
+  // Only a failed first read is the error screen; a failed "load more" or
+  // background refetch keeps the rows and says so inline.
+  if (!summaryQuery.data || !listQuery.data) {
     return (
       <ErrorState
         title={t('loadError.title')}
@@ -472,7 +474,7 @@ function AudienceTable({
               className={cn(
                 'transition-colors',
                 row.blocked
-                  ? 'bg-red-50/30 dark:bg-red-950/10'
+                  ? 'bg-red-50/30 dark:bg-red-500/10'
                   : 'hover:bg-muted/50'
               )}
             >
