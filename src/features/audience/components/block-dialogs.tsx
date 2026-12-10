@@ -5,13 +5,8 @@ import { useTranslations } from 'next-intl'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
+import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -86,48 +81,35 @@ function BlockDialogFrame({
 }) {
   const tCommon = useTranslations('common')
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && !pending && onClose()}>
-      <DialogContent
-        closeLabel={tCommon('close')}
-        aria-describedby={undefined}
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
-      >
-        <form onSubmit={onSubmit} className="flex min-h-0 flex-col">
-          <div className="flex items-center gap-2.5 border-b px-5 py-4 pe-12">
-            <div
-              aria-hidden
-              className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-red-500"
-            >
-              {icon}
-            </div>
-            <DialogTitle className="truncate text-body-lg font-bold">
-              {title}
-            </DialogTitle>
-          </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-            {children}
-          </div>
-          <DialogFooter className="flex-row justify-end gap-2 border-t px-5 py-3.5">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={onClose}
-            >
-              {tCommon('cancel')}
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              disabled={submitDisabled}
-            >
-              <Ban className="size-3.5" aria-hidden />
-              {submitLabel}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <AppDialog
+      open={open}
+      onClose={() => !pending && onClose()}
+      closeLabel={tCommon('close')}
+      size="sm"
+      title={title}
+      icon={icon}
+      iconClassName="text-red-500"
+      onSubmit={onSubmit}
+      bodyClassName="space-y-4"
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={onClose}
+          >
+            {tCommon('cancel')}
+          </Button>
+          <Button type="submit" variant="destructive" disabled={submitDisabled}>
+            <Ban className="size-3.5" aria-hidden />
+            {submitLabel}
+          </Button>
+        </>
+      }
+    >
+      {children}
+    </AppDialog>
   )
 }
 

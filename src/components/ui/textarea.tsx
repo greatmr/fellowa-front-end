@@ -1,9 +1,13 @@
 import * as React from 'react'
 
-import type { ControlDirection } from '@/components/ui/input'
+import { fieldVariants, type ControlDirection } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
-/** `dir`: leave it out to follow the page; see {@link ControlDirection}. */
+/**
+ * Presentation `ui/Textarea` @ cfc9734 (FE-FND-13): the field surface, focus
+ * and error of `Input`, 13px on a 24px line, fixed size from `rows`.
+ * `dir`: leave it out to follow the page; see {@link ControlDirection}.
+ */
 function Textarea({
   className,
   ...props
@@ -12,9 +16,8 @@ function Textarea({
     <textarea
       data-slot="textarea"
       className={cn(
-        'flex field-sizing-content min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm',
-        'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
-        'aria-invalid:border-destructive aria-invalid:ring-destructive/20',
+        fieldVariants({ surface: 'auto' }),
+        'flex w-full resize-none rounded-md px-4 py-3 text-body-sm leading-6 transition-colors outline-none',
         className
       )}
       {...props}
