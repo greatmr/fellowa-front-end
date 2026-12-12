@@ -150,11 +150,22 @@ export function CreatorPostList({
       </div>
 
       {shown.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 px-6 py-12 text-center shadow-none">
-          <p className="text-body font-semibold text-foreground">
+        <Card className="flex flex-col items-center gap-0 px-6 py-12 text-center shadow-none">
+          <span className="flex size-11 items-center justify-center rounded-md bg-ink-900/5 text-muted-foreground dark:bg-white/6">
+            <SearchIcon className="size-5" />
+          </span>
+          <p className="mt-3.5 text-[0.90625rem] font-bold text-foreground">
             {t('posts.emptyFiltered')}
           </p>
-          <Button variant="outline" size="sm" onClick={showAll}>
+          <p className="mt-1 max-w-xs text-label leading-relaxed text-muted-foreground">
+            {t('posts.emptyFilteredHint')}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={showAll}
+          >
             {t('posts.showAll')}
           </Button>
         </Card>

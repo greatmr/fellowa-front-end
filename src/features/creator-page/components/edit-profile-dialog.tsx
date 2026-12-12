@@ -1,25 +1,18 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { LoaderCircleIcon, UserIcon, XIcon } from 'lucide-react'
+import { LoaderCircleIcon, UserIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { FormAlert, type FormFailure } from '@/components/common/form-alert'
+import { AppDialog } from '@/components/ui/app-dialog'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -78,7 +71,7 @@ import { cn } from '@/lib/utils'
 import { ImageGalleryField } from './image-gallery-field'
 
 /** Where a trigger opens the dialog: `top` is the page name. */
-export type EditProfileSection = 'top' | 'cover' | 'avatar' | 'about'
+export type EditProfileSection = 'top' | 'cover' | 'avatar' | 'about' | 'links'
 
 type SaveStep = 'about' | 'category' | 'image'
 
@@ -194,6 +187,7 @@ export function EditProfileDialog({
   const avatarTarget = useRef<HTMLButtonElement | null>(null)
   const topTarget = useRef<HTMLInputElement | null>(null)
   const aboutTarget = useRef<HTMLTextAreaElement | null>(null)
+  const linksTarget = useRef<HTMLInputElement | null>(null)
 
   // A staged image's preview URL lives as long as it is staged.
   const coverPreview = drafts.cover.upload?.preview ?? null
@@ -385,92 +379,230 @@ export function EditProfileDialog({
   }
 
   return (
-    <Dialog
+    <AppDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!next && !saving) onClose()
+      onClose={() => {
+        if (!saving) onClose()
       }}
-    >
-      <DialogContent
-        closeLabel={tCommon('close')}
-        showCloseButton={false}
-        // The prototype's modal has no description line.
-        aria-describedby={undefined}
-        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-md border-input bg-card p-0 shadow-panel sm:max-w-xl"
-        onOpenAutoFocus={(event) => {
-          const element = {
-            top: topTarget,
-            cover: coverTarget,
-            avatar: avatarTarget,
-            about: aboutTarget,
-          }[section].current
-          if (!element) return
-          event.preventDefault()
-          element.focus({ preventScroll: true })
-          element.scrollIntoView({
-            block: section === 'top' ? 'nearest' : 'center',
-          })
-        }}
-      >
-        <DialogHeader className="flex-row items-center justify-between gap-3 border-b px-5 py-4 text-start">
-          {/* 15.5px: the prototype's modal title (:2145). */}
-          <DialogTitle className="flex items-center gap-2 text-[0.96875rem] font-bold">
-            <UserIcon aria-hidden className="size-4.5 text-link" />
-            {t('title')}
-          </DialogTitle>
-          <DialogClose
+      closeLabel={tCommon('close')}
+      closeOnBackdrop={!saving}
+      closeOnEscape={!saving}
+      size="lg"
+      title={t('title')}
+      icon={<UserIcon aria-hidden className="size-4 text-link" />}
+      noValidate
+      onSubmit={(event) => void form.handleSubmit(save)(event)}
+      onOpenAutoFocus={(event) => {
+        const element = {
+          top: topTarget,
+          cover: coverTarget,
+          avatar: avatarTarget,
+          about: aboutTarget,
+          links: linksTarget,
+        }[section].current
+        if (!element) return
+        event.preventDefault()
+        element.focus({ preventScroll: true })
+        element.scrollIntoView({
+          block: section === 'top' ? 'nearest' : 'center',
+        })
+      }}
+      footer={
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
             disabled={saving}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none"
+            onClick={onClose}
           >
-            <XIcon aria-hidden className="size-4" />
-            <span className="sr-only">{tCommon('close')}</span>
-          </DialogClose>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form
-            onSubmit={(event) => void form.handleSubmit(save)(event)}
-            noValidate
-            aria-busy={saving}
-            // The form scrolls, its footer last, as designed (:2160-2163).
-            className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-5"
-          >
-            <fieldset disabled={saving} className="grid min-w-0 gap-5">
-              <ImageGalleryField
-                label={t('cover.label')}
-                uploadLabel={t('cover.upload')}
-                imageAlt={t('cover.previewAlt')}
-                shape="cover"
-                pickRef={coverTarget}
-                {...galleryField('cover')}
+            {t('cancel')}
+          </Button>
+          <Button type="submit" size="sm" className="px-5" disabled={saving}>
+            {saving ? (
+              <LoaderCircleIcon
+                aria-hidden
+                className="animate-spin motion-reduce:animate-none"
               />
+            ) : null}
+            {saving ? t('saving') : t('save')}
+          </Button>
+        </>
+      }
+    >
+      <Form {...form}>
+        <fieldset disabled={saving} className="grid min-w-0 gap-5">
+          <ImageGalleryField
+            label={t('cover.label')}
+            optionalLabel={t('optional')}
+            uploadLabel={t('cover.upload')}
+            imageAlt={t('cover.previewAlt')}
+            shape="cover"
+            pickRef={coverTarget}
+            {...galleryField('cover')}
+          />
 
-              <ImageGalleryField
-                label={t('avatar.label')}
-                uploadLabel={t('avatar.upload')}
-                imageAlt={t('avatar.previewAlt')}
-                shape="avatar"
-                pickRef={avatarTarget}
-                {...galleryField('avatar')}
-              />
+          <ImageGalleryField
+            label={t('avatar.label')}
+            optionalLabel={t('optional')}
+            uploadLabel={t('avatar.upload')}
+            imageAlt={t('avatar.previewAlt')}
+            shape="avatar"
+            pickRef={avatarTarget}
+            {...galleryField('avatar')}
+          />
 
-              <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="pageName"
+              render={({ field }) => (
+                <FormItem className="gap-1.5">
+                  <FormLabel className={FIELD_LABEL}>
+                    {t('pageName.label')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      ref={(element) => {
+                        field.ref(element)
+                        topTarget.current = element
+                      }}
+                      autoComplete="off"
+                      className={FIELD_TEXT}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="categoryId"
+              render={({ field }) => (
+                <FormItem className="gap-1.5">
+                  {categories.length === 0 ? (
+                    // Nothing to pick: a heading, not a label for nothing.
+                    <>
+                      <p className={FIELD_LABEL}>{t('category.label')}</p>
+                      <p className="text-label text-muted-foreground">
+                        {t('category.unavailable')}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <FormLabel className={FIELD_LABEL}>
+                        {t('category.label')}
+                      </FormLabel>
+                      {/* A picker, not the prototype's text field: the
+                              contract takes a category id (FE-PAGE-07). */}
+                      <Select
+                        name={field.name}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={saving}
+                      >
+                        <FormControl>
+                          <SelectTrigger
+                            ref={field.ref}
+                            className="h-10 w-full text-body-sm"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {categories.map((item) => (
+                            <SelectItem key={item.id} value={String(item.id)}>
+                              {item.title}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </>
+                  )}
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <FormField
+            control={form.control}
+            name="bio"
+            render={({ field }) => (
+              <FormItem className="gap-1.5">
+                <FormLabel className={FIELD_LABEL}>{t('bio.label')}</FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={2}
+                    placeholder={t('bio.placeholder')}
+                    className={cn(
+                      FIELD_TEXT,
+                      'field-sizing-fixed resize-none leading-relaxed'
+                    )}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="aboutText"
+            render={({ field }) => (
+              <FormItem className="gap-1.5">
+                <FormLabel className={FIELD_LABEL}>
+                  {t('aboutText.label')}
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    ref={(element) => {
+                      field.ref(element)
+                      aboutTarget.current = element
+                    }}
+                    rows={4}
+                    placeholder={t('aboutText.placeholder')}
+                    className={cn(
+                      FIELD_TEXT,
+                      'field-sizing-fixed resize-none leading-relaxed'
+                    )}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid gap-3 border-t pt-4">
+            <h3 className="text-body-sm font-bold text-foreground">
+              {t('links.title')}
+            </h3>
+            {/* Placeholders only, as designed; each field is named for
+                    assistive technology. */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {LINK_FIELDS_SHOWN.map(([name, kind], position) => (
                 <FormField
+                  key={name}
                   control={form.control}
-                  name="pageName"
+                  name={name}
                   render={({ field }) => (
                     <FormItem className="gap-1.5">
-                      <FormLabel className={FIELD_LABEL}>
-                        {t('pageName.label')}
-                      </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
                           ref={(element) => {
                             field.ref(element)
-                            topTarget.current = element
+                            if (position === 0) linksTarget.current = element
                           }}
+                          type="url"
+                          dir="ltr"
+                          inputMode="url"
                           autoComplete="off"
+                          aria-label={tLinks(kind)}
+                          placeholder={t(`links.placeholder.${kind}`)}
                           className={FIELD_TEXT}
                         />
                       </FormControl>
@@ -478,199 +610,33 @@ export function EditProfileDialog({
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="categoryId"
-                  render={({ field }) => (
-                    <FormItem className="gap-1.5">
-                      {categories.length === 0 ? (
-                        // Nothing to pick: a heading, not a label for nothing.
-                        <>
-                          <p className={FIELD_LABEL}>{t('category.label')}</p>
-                          <p className="text-label text-muted-foreground">
-                            {t('category.unavailable')}
-                          </p>
-                        </>
-                      ) : (
-                        <>
-                          <FormLabel className={FIELD_LABEL}>
-                            {t('category.label')}
-                          </FormLabel>
-                          {/* A picker, not the prototype's text field: the
-                              contract takes a category id (FE-PAGE-07). */}
-                          <Select
-                            name={field.name}
-                            value={field.value}
-                            onValueChange={field.onChange}
-                            disabled={saving}
-                          >
-                            <FormControl>
-                              <SelectTrigger
-                                ref={field.ref}
-                                className="h-10 w-full text-body-sm"
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {categories.map((item) => (
-                                <SelectItem
-                                  key={item.id}
-                                  value={String(item.id)}
-                                >
-                                  {item.title}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </>
-                      )}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="bio"
-                render={({ field }) => (
-                  <FormItem className="gap-1.5">
-                    <FormLabel className={FIELD_LABEL}>
-                      {t('bio.label')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={2}
-                        className={cn(
-                          FIELD_TEXT,
-                          'field-sizing-fixed resize-none leading-relaxed'
-                        )}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="aboutText"
-                render={({ field }) => (
-                  <FormItem className="gap-1.5">
-                    <FormLabel className={FIELD_LABEL}>
-                      {t('aboutText.label')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        ref={(element) => {
-                          field.ref(element)
-                          aboutTarget.current = element
-                        }}
-                        rows={4}
-                        className={cn(
-                          FIELD_TEXT,
-                          'field-sizing-fixed resize-none leading-relaxed'
-                        )}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid gap-3 border-t pt-4">
-                <h3 className="text-body-sm font-bold text-foreground">
-                  {t('links.title')}
-                </h3>
-                {/* Placeholders only, as designed; each field is named for
-                    assistive technology. */}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {LINK_FIELDS_SHOWN.map(([name, kind]) => (
-                    <FormField
-                      key={name}
-                      control={form.control}
-                      name={name}
-                      render={({ field }) => (
-                        <FormItem className="gap-1.5">
-                          <FormControl>
-                            <Input
-                              {...field}
-                              type="url"
-                              dir="ltr"
-                              inputMode="url"
-                              autoComplete="off"
-                              aria-label={tLinks(kind)}
-                              placeholder={t(`links.placeholder.${kind}`)}
-                              className={FIELD_TEXT}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t pt-4">
-                <FormField
-                  control={form.control}
-                  name="showPublicStats"
-                  render={({ field }) => (
-                    <FormItem className="flex items-center justify-between gap-4 rounded-md border bg-muted/70 px-3.5 py-3 dark:bg-white/3">
-                      <div className="grid min-w-0 gap-0.5 text-start">
-                        <FormLabel className="text-body-sm font-semibold text-foreground">
-                          {t('stats.label')}
-                        </FormLabel>
-                        <FormDescription className="text-caption leading-relaxed">
-                          {t('stats.hint')}
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </fieldset>
-
-            {failure ? <FormAlert failure={failure} className="mt-4" /> : null}
-
-            <div className="mt-5 flex items-center justify-end gap-2.5 border-t pt-4">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={saving}
-                onClick={onClose}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="px-5"
-                disabled={saving}
-              >
-                {saving ? (
-                  <LoaderCircleIcon
-                    aria-hidden
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                ) : null}
-                {saving ? t('saving') : t('save')}
-              </Button>
+              ))}
             </div>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+          </div>
+
+          <div className="border-t pt-4">
+            <FormField
+              control={form.control}
+              name="showPublicStats"
+              render={({ field }) => (
+                <FormItem className="flex items-center justify-between gap-4 rounded-md border bg-muted/70 px-3.5 py-3 dark:bg-white/3">
+                  <FormLabel className="text-body-sm font-semibold text-foreground">
+                    {t('stats.label')}
+                  </FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
+          </div>
+        </fieldset>
+
+        {failure ? <FormAlert failure={failure} className="mt-4" /> : null}
+      </Form>
+    </AppDialog>
   )
 }

@@ -12,8 +12,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '@/components/ui/input-group'
-import { goalProgressPercent } from '@/features/creator-page/schemas/goal'
-import type { CreatorGoal } from '@/features/creator-page/types/creator-page'
 import { digitsOnly } from '@/lib/digits'
 import { cn } from '@/lib/utils'
 
@@ -28,11 +26,11 @@ const NAMED_FROM = 5_000
 
 /**
  * The one-time support card «حمایت آزاد» (FQ-39; presentation
- * `CreatorProfileView` :1914-2119 @ af4966f), for visitors only: the page
+ * `CreatorProfileView` :1914-2119 @ cfc9734), for visitors only: the page
  * renders it for no owner. Sticky beside the content from `lg` (`inShell`:
- * below the studio shell's header as well). The header names the page's
- * visible goal while it is not reached (`goal`), the amount field (digits
- * only, Toman) shows the amount through the one money helper (the prototype
+ * below the studio shell's header as well). The header's line is always the
+ * one-time-support subtitle (the goal-linked line is gone, `a5d2b6b`), the
+ * amount field (digits only, Toman) shows the amount through the one money helper (the prototype
  * spells it in words), and the preset chips fill it. The pay button names
  * the amount from 5,000 Toman. Charging is deferred: the button stays
  * disabled with "coming soon" (FQ-39), and the amount is sent nowhere and
@@ -42,11 +40,9 @@ const NAMED_FROM = 5_000
  */
 export function SupportCard({
   name,
-  goal = null,
   inShell = false,
 }: {
   name: string
-  goal?: CreatorGoal | null
   inShell?: boolean
 }) {
   const t = useTranslations('creatorPage.supportCard')
@@ -55,11 +51,6 @@ export function SupportCard({
   const ids = useId()
   const [digits, setDigits] = useState('')
   const amount = digits === '' ? null : Number(digits)
-  // The goal this support goes to, while it is visible and not reached.
-  const openGoal =
-    goal !== null && goal.isVisible && goal.raisedAmount < goal.targetAmount
-      ? goal
-      : null
 
   return (
     <div className={cn('lg:sticky', inShell ? 'lg:top-32' : 'lg:top-18')}>
@@ -72,21 +63,9 @@ export function SupportCard({
             <h2 className="text-body-lg font-bold text-foreground">
               {t('title')}
             </h2>
-            {openGoal ? (
-              <p
-                className="numeric-price mt-0.5 truncate text-caption font-medium text-brand-700 dark:text-brand-300"
-                title={t('goalTitle', { title: openGoal.title })}
-              >
-                {t('goalSubtitle', {
-                  title: openGoal.title,
-                  percent: format.number(goalProgressPercent(openGoal)),
-                })}
-              </p>
-            ) : (
-              <p className="text-caption text-muted-foreground">
-                {t('subtitle')}
-              </p>
-            )}
+            <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">
+              {t('subtitle')}
+            </p>
           </div>
         </div>
 

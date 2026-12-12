@@ -31,6 +31,7 @@ const FIELD_LABEL = 'text-label font-semibold text-foreground'
  */
 export function ImageGalleryField({
   label,
+  optionalLabel,
   uploadLabel,
   imageAlt,
   shape,
@@ -45,6 +46,8 @@ export function ImageGalleryField({
   onRemove,
 }: {
   label: string
+  /** The «(اختیاری)» note after the label. */
+  optionalLabel: string
   uploadLabel: string
   imageAlt: string
   shape: 'cover' | 'avatar'
@@ -69,10 +72,13 @@ export function ImageGalleryField({
   }
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-2">
+    <section aria-labelledby={headingId} className="grid gap-2.5 border-b pb-5">
       <div className="flex items-center justify-between gap-3">
         <h3 id={headingId} className={FIELD_LABEL}>
-          {label}
+          {label}{' '}
+          <span className="font-normal text-muted-foreground">
+            {optionalLabel}
+          </span>
         </h3>
         <input
           ref={input}

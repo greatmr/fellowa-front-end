@@ -59,7 +59,10 @@ import {
   YoutubeIcon,
 } from '@/features/creator-page/components/social-icons'
 import { SupportCard } from '@/features/creator-page/components/support-card'
-import { TierShowcase } from '@/features/creator-page/components/tier-showcase'
+import {
+  TierManagementBar,
+  TierShowcase,
+} from '@/features/creator-page/components/tier-showcase'
 import type {
   CreatorPageData,
   CreatorPageViewer,
@@ -238,9 +241,7 @@ export function CreatorPageView({
       ) : (
         <>
           {goal ? <GoalCard goal={goal} /> : null}
-          {showSupport ? (
-            <SupportCard name={name} goal={goal} inShell={inShell} />
-          ) : null}
+          {showSupport ? <SupportCard name={name} inShell={inShell} /> : null}
         </>
       )}
     </aside>
@@ -313,10 +314,15 @@ export function CreatorPageView({
         ) : null}
 
         <div id={HERO_ID}>
-          <div className="relative h-48 overflow-hidden rounded-md border sm:h-60">
+          <div className="relative h-48 overflow-hidden rounded-md sm:h-60">
             <div
               aria-hidden
-              className="absolute inset-0 bg-cover-brand bg-cover bg-center"
+              className={cn(
+                'absolute inset-0 bg-cover bg-center',
+                profile.coverUrl
+                  ? 'bg-ink-100 dark:bg-ink-800'
+                  : 'bg-cover-brand'
+              )}
               style={
                 profile.coverUrl
                   ? {
@@ -373,7 +379,7 @@ export function CreatorPageView({
                     size="icon-sm"
                     aria-label={t('editAvatar')}
                     title={t('editAvatar')}
-                    className="absolute -end-1 -bottom-1 size-8 rounded-md border border-white/25 bg-ink-900/90 text-white shadow-sm hover:bg-primary hover:text-white [&_svg]:size-3.5"
+                    className="absolute -end-1 -bottom-1 size-8 rounded-md border border-white/25 bg-ink-900/90 text-white shadow-sm hover:bg-ink-800 hover:text-white [&_svg]:size-3.5"
                   >
                     <CameraIcon aria-hidden />
                   </EditProfileButton>,
@@ -456,12 +462,16 @@ export function CreatorPageView({
                   ) : null}
                 </div>
 
-                {showStats ? (
+                {/* Followers follow the switch, posts are always shown
+                    (`3bb7720`); the member count has no contract (FQ-40). */}
+                {showStats || posts !== null ? (
                   <dl className="flex shrink-0 items-center gap-7 border-t pt-4 sm:gap-9 md:border-t-0 md:pt-0">
-                    <Stat
-                      label={t('stats.followers')}
-                      value={format.number(profile.followerCount)}
-                    />
+                    {showStats ? (
+                      <Stat
+                        label={t('stats.followers')}
+                        value={format.number(profile.followerCount)}
+                      />
+                    ) : null}
                     {posts === null ? null : (
                       <Stat
                         label={t('stats.posts')}
@@ -551,6 +561,14 @@ export function CreatorPageView({
                           icon={<PostsIcon className="size-6" />}
                           title={t('posts.emptyTitle')}
                           body={t('posts.emptyBody')}
+                          action={
+                            <FollowFirstPostButton
+                              creatorId={profile.id}
+                              viewer={viewer}
+                              following={following}
+                              preview={isOwner}
+                            />
+                          }
                         />
                       )}
                     />
@@ -578,20 +596,6 @@ export function CreatorPageView({
                     <p className="mt-2 max-w-lg text-body-sm leading-relaxed text-muted-foreground">
                       {t('tiersIntro', { name })}
                     </p>
-                    {ownerOr(
-                      <Button
-                        asChild
-                        variant="outline"
-                        size="sm"
-                        className={cn('mt-4', SMALL_ICONS)}
-                      >
-                        <Link href="/tiers">
-                          <PenLineIcon aria-hidden />
-                          {t('manageTiers')}
-                        </Link>
-                      </Button>,
-                      null
-                    )}
                   </div>
                   {tiers === null ? (
                     <ErrorState title={t('tiersUnavailable')} />
@@ -600,7 +604,7 @@ export function CreatorPageView({
                       <ShowcaseEmpty
                         tile
                         icon={<PlansIcon className="size-6" />}
-                        title={t('emptyTiers.title')}
+                        title={t('emptyTiers.ownerTitle')}
                         body={t('emptyTiers.ownerBody')}
                         action={
                           <Button
@@ -645,6 +649,25 @@ export function CreatorPageView({
                         </p>
                       )}
                       <TierShowcase
+                        footer={ownerOr(
+                          <TierManagementBar>
+                            <p className="text-[0.78125rem] text-ink-600 dark:text-ink-300">
+                              {t('tiersBarHint')}
+                            </p>
+                            <Button
+                              asChild
+                              variant="dark"
+                              size="sm"
+                              className={cn('shrink-0', SMALL_ICONS)}
+                            >
+                              <Link href="/tiers">
+                                <PenLineIcon aria-hidden />
+                                {t('manageTiers')}
+                              </Link>
+                            </Button>
+                          </TierManagementBar>,
+                          null
+                        )}
                         cards={tiers.map((tier) => (
                           <TierCard
                             key={tier.id}
@@ -720,9 +743,23 @@ export function CreatorPageView({
                           })}
                         </ul>
                       ) : (
-                        <p className="mt-2 text-label text-muted-foreground">
-                          {ownerOr(t('ownerNoLinks'), t('noLinks'))}
-                        </p>
+                        ownerOr(
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-ink-900/12 bg-ink-50/50 px-4 py-3 dark:border-white/12 dark:bg-white/2">
+                            <p className="text-label text-muted-foreground">
+                              {t('ownerNoLinks')}
+                            </p>
+                            <EditProfileButton
+                              section="links"
+                              size="sm"
+                              variant="outline"
+                            >
+                              {t('addLinks')}
+                            </EditProfileButton>
+                          </div>,
+                          <p className="mt-2 text-label text-muted-foreground">
+                            {t('noLinks')}
+                          </p>
+                        )
                       )}
                     </div>
                   </Card>
@@ -931,15 +968,6 @@ function OwnerBar({
           324), which pushed the page sideways. */}
       <div className="flex flex-wrap items-center gap-2">
         <OwnerPreviewToggle />
-        <EditProfileButton
-          section="top"
-          size="sm"
-          variant="outline"
-          className={SMALL_ICONS}
-        >
-          <PenLineIcon aria-hidden />
-          {t('editPage')}
-        </EditProfileButton>
         {unpublished ? (
           <PublishPageProvider viewerId={creatorId}>
             <PublishButton
@@ -949,7 +977,7 @@ function OwnerBar({
             />
           </PublishPageProvider>
         ) : (
-          <Button asChild size="sm" className={SMALL_ICONS}>
+          <Button asChild size="sm" variant="dark" className={SMALL_ICONS}>
             <Link href="/posts/new">
               <EditPostIcon />
               {tPanel('newPost')}
@@ -1006,6 +1034,45 @@ function CreatorActions({
         {t('join')}
       </OpenTabButton>
     </>
+  )
+}
+
+/**
+ * The visitor's follow button in the posts tab's empty state (presentation
+ * `CreatorProfileView` :1494-1512 @ cfc9734): dark «follow to hear about the
+ * first post», an outline with a check once following. As the header's
+ * Follow: anonymous signs in and comes back, and the owner previewing the
+ * page sees it disabled (the backend refuses following oneself).
+ */
+function FollowFirstPostButton({
+  creatorId,
+  viewer,
+  following,
+  preview,
+}: {
+  creatorId: number
+  viewer: CreatorPageViewer
+  following: boolean
+  preview: boolean
+}) {
+  const t = useTranslations('creatorPage.posts')
+
+  return preview ? (
+    <Button variant="dark" size="sm" className="mt-5" disabled>
+      {t('followFirst')}
+    </Button>
+  ) : viewer === 'anonymous' ? (
+    <Button asChild variant="dark" size="sm" className="mt-5">
+      <Link href={signInHref(creatorId)}>{t('followFirst')}</Link>
+    </Button>
+  ) : (
+    <FollowButton
+      creatorId={creatorId}
+      following={following}
+      followLabel={t('followFirst')}
+      followingLabel={t('followingFirst')}
+      className="mt-5"
+    />
   )
 }
 

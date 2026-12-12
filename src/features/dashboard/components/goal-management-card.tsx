@@ -13,7 +13,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type CreatorGoal, goalProgressPercent } from '@/features/creator-page'
 import { useDashboardGoal } from '@/features/dashboard/components/dashboard-goal-provider'
 import { GoalIllustration } from '@/features/dashboard/components/goal-illustration'
-import { GOAL_IDEAS } from '@/features/dashboard/lib/goal-ideas'
 import { OWN_PAGE_PATH } from '@/features/dashboard/lib/public-address'
 import { Link } from '@/i18n/navigation'
 
@@ -23,8 +22,8 @@ const DARK_ACTION = 'gap-1.5 text-label font-semibold shadow-xs'
 /**
  * The goal card (FQ-38; presentation `DashboardView` :518-767 @ af4966f):
  * header with the status chip and the create/edit action, then the goal
- * shown to visitors, or the empty state with the illustration and the
- * quick-start ideas that prefill the goal dialog. A goal hidden from
+ * shown to visitors, or the empty state with the illustration (the design
+ * dropped the quick-start ideas in `4492070`). A goal hidden from
  * visitors counts as not set, as the prototype's inactive goal does; the
  * action then edits it. Not shown, by rule or contract: the remaining amount
  * (client-side money arithmetic), the category and the supporter count (no
@@ -230,11 +229,10 @@ function ActiveGoal({
   )
 }
 
-/** No goal shown to visitors: illustration, copy, ideas and the action. */
+/** No goal shown to visitors: illustration, copy and the action. */
 function EmptyGoal() {
   const t = useTranslations('panel.dashboard.goal')
   const { ready, openGoalDialog } = useDashboardGoal()
-  const ideasId = useId()
 
   return (
     <div className="relative mt-5 overflow-hidden rounded-2xl border border-ink-900/10 from-brand-50/50 via-card to-violet-50/30 p-6 shadow-xs sm:p-7 ltr:bg-linear-to-bl rtl:bg-linear-to-br dark:border-white/10 dark:from-brand-900/20 dark:to-violet-900/20">
@@ -265,42 +263,6 @@ function EmptyGoal() {
           <p className="mt-1.5 max-w-xl text-label leading-relaxed text-ink-600 dark:text-ink-300">
             {t('empty.body')}
           </p>
-
-          <div className="mt-4 pt-1">
-            <span
-              id={ideasId}
-              className="mb-2 block text-caption font-medium text-muted-foreground"
-            >
-              {t('empty.ideasLabel')}
-            </span>
-            <div
-              role="group"
-              aria-labelledby={ideasId}
-              className="flex flex-wrap items-center justify-center gap-2 lg:justify-start"
-            >
-              {GOAL_IDEAS.map((idea) => {
-                const title = t(`ideas.${idea.id}.title`)
-                return (
-                  <button
-                    key={idea.id}
-                    type="button"
-                    disabled={!ready}
-                    onClick={() =>
-                      openGoalDialog({
-                        title,
-                        description: t(`ideas.${idea.id}.description`),
-                        image: idea.image,
-                      })
-                    }
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink-900/10 bg-card px-3 py-1 text-label text-ink-700 shadow-2xs transition-all outline-none hover:scale-102 hover:border-brand-500 hover:bg-brand-50/50 hover:text-brand-600 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 motion-reduce:hover:scale-100 dark:border-white/10 dark:bg-ink-800 dark:text-ink-200 dark:hover:border-brand-400 dark:hover:text-brand-300"
-                  >
-                    <span aria-hidden>{idea.emoji}</span>
-                    <span>{title}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
             <Button
