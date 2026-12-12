@@ -24,6 +24,13 @@ export type Tier = {
    * memberships in their period, so it is "seats taken", not members.
    */
   seatsTaken: number
+  /**
+   * Owner-only count of the posts linked to this tier through
+   * `post_tier_access`, soft-deleted ones excluded (BE-TIER-08; integer, `0`
+   * when none). Optional because a server older than BE-TIER-08 does not send
+   * it: the UI then says nothing about posts, never "0".
+   */
+  postCount?: number
 }
 
 /**

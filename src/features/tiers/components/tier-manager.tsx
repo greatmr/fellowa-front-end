@@ -17,10 +17,7 @@ import { TierBuilder } from '@/features/tiers/components/tier-builder'
 import { TierCard } from '@/features/tiers/components/tier-card'
 import { TierDeleteDialog } from '@/features/tiers/components/tier-delete-dialog'
 import { TierEmptyState } from '@/features/tiers/components/tier-empty-state'
-import {
-  TierGuideDialog,
-  type GuideResult,
-} from '@/features/tiers/components/tier-guide-dialog'
+import { TierGuideDialog } from '@/features/tiers/components/tier-guide-dialog'
 import {
   draftFromTier,
   emptyTierDraft,
@@ -31,7 +28,7 @@ import type { Tier } from '@/features/tiers/types/tier'
 type Builder = { key: number; saved: Tier | null; draft: TierDraft }
 
 /**
- * The tiers page (presentation `TiersView` @ d843c3b): the list or its
+ * The tiers page (presentation `TiersView` @ cfc9734): the list or its
  * empty state, the full-page builder in place of the list while open, the
  * setup guide and the delete dialog.
  */
@@ -42,6 +39,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
   const tiers = useTiersQuery(viewerId)
   const roles = useTierRolesQuery(viewerId)
   const remove = useDeleteTierMutation(viewerId)
+  const empty = tiers.isSuccess && tiers.data.length === 0
   const [builder, setBuilder] = useState<Builder | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Tier | null>(null)
@@ -58,18 +56,10 @@ export function TierManager({ viewerId }: { viewerId: number }) {
     setGuideOpen(true)
   }
 
-  function finishGuide(result: GuideResult) {
+  /** The design opens the builder only when there is no plan yet. */
+  function finishGuide() {
     setGuideOpen(false)
-    openBuilder(null, {
-      ...emptyTierDraft(),
-      title: result.title,
-      description: result.description,
-      price: String(result.price),
-      benefits: result.benefits.map((benefit, index) => ({
-        key: `guide-${index}`,
-        ...benefit,
-      })),
-    })
+    if (empty) openBuilder(null, emptyTierDraft())
   }
 
   function confirmDelete() {
@@ -86,7 +76,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
 
   const deleteDialog = (
     <TierDeleteDialog
-      title={deleteTarget?.title ?? null}
+      tier={deleteTarget}
       pending={remove.isPending}
       failed={remove.isError}
       onConfirm={confirmDelete}
@@ -133,12 +123,15 @@ export function TierManager({ viewerId }: { viewerId: number }) {
             <Sparkles aria-hidden />
             {t('openGuide')}
           </Button>
+          {/* No plans yet: the primary call to action opens the guide. */}
           <Button
             type="button"
-            onClick={() => openBuilder(null, emptyTierDraft())}
+            onClick={() =>
+              empty ? openGuide() : openBuilder(null, emptyTierDraft())
+            }
           >
             <Plus aria-hidden strokeWidth={2.5} />
-            {t('create')}
+            {empty ? t('createFirst') : t('create')}
           </Button>
         </div>
       </div>
@@ -157,10 +150,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
           }
         />
       ) : tiers.data.length === 0 ? (
-        <TierEmptyState
-          onStartGuide={openGuide}
-          onCreate={() => openBuilder(null, emptyTierDraft())}
-        />
+        <TierEmptyState onStartGuide={openGuide} />
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {tiers.data.map((tier) => (
@@ -183,7 +173,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
       <TierGuideDialog
         key={openings}
         open={guideOpen}
-        roles={roles}
+        hasTiers={!empty}
         onFinish={finishGuide}
         onClose={() => setGuideOpen(false)}
       />

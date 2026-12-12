@@ -79,6 +79,8 @@ const rawTierSchema = z.object({
   benefits: z.array(rawBenefitSchema),
   // Owner-only, on `GET /tire` (BE-TIER-06).
   seatsTaken: z.number().int().nonnegative().safe(),
+  // Owner-only, on `GET /tire` (BE-TIER-08); absent from an older server.
+  postCount: z.number().int().nonnegative().safe().optional(),
 })
 const roleSchema = z.object({
   id,
@@ -153,6 +155,7 @@ export function parseTierList(value: unknown): Tier[] {
       roleId: benefit.roleId,
     })),
     seatsTaken: row.seatsTaken,
+    postCount: row.postCount,
   }))
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { Check, Edit3, MessageCircle, Users } from 'lucide-react'
+import { Check, Edit3, MessageCircle } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { Money } from '@/components/common/money'
@@ -17,7 +17,7 @@ type Props = {
 }
 
 /**
- * A tier in the owner's list (presentation `TiersView` grid @ d843c3b). The
+ * A tier in the owner's list (presentation `TiersView` grid @ cfc9734). The
  * cover is `GET /tire`'s `cover.url` (BE-TIER-07); no image when there is none.
  */
 export function TierCard({ tier, onEdit }: Props) {
@@ -81,19 +81,34 @@ export function TierCard({ tier, onEdit }: Props) {
           </ul>
         ) : null}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-label text-muted-foreground">
+            <span className="numeric">
+              {t('card.benefits', {
+                count: tier.benefits.length,
+                formatted: format.number(tier.benefits.length),
+              })}
+            </span>
             {/* Owner-only (BE-TIER-06): pending and active seats, not members. */}
-            <p className="numeric flex items-center gap-1.5 text-label text-muted-foreground">
-              <Users aria-hidden className="size-3.5" />
-              {tier.capacity === null
-                ? t('card.seatsTaken', {
-                    count: format.number(tier.seatsTaken),
-                  })
-                : t('card.seatsOfCapacity', {
-                    count: format.number(tier.seatsTaken),
-                    capacity: format.number(tier.capacity),
-                  })}
-            </p>
+            {tier.seatsTaken > 0 ? (
+              <span className="numeric text-caption">
+                {'· '}
+                {tier.capacity === null
+                  ? t('card.members', { count: format.number(tier.seatsTaken) })
+                  : t('card.membersOfCapacity', {
+                      count: format.number(tier.seatsTaken),
+                      capacity: format.number(tier.capacity),
+                    })}
+              </span>
+            ) : null}
+            {/* Owner-only (BE-TIER-08); nothing when the server does not send it. */}
+            {tier.postCount === undefined ? null : (
+              <span className="numeric text-caption">
+                {'· '}
+                {tier.postCount > 0
+                  ? t('card.posts', { count: format.number(tier.postCount) })
+                  : t('card.noPosts')}
+              </span>
+            )}
             {tier.chatEnabled ? (
               <Badge variant="neutral" className="rounded-sm px-2 text-micro">
                 <MessageCircle aria-hidden />

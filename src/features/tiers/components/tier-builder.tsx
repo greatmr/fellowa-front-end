@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Check,
+  Coins,
   Edit3,
   ImageIcon,
   Plus,
@@ -252,16 +253,20 @@ export function TierBuilder({
         <div className="flex min-w-0 items-center gap-3">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onClose}
             disabled={pending}
+            className="gap-1.5 px-3 text-ink-700 hover:text-ink-900 dark:text-ink-200 dark:hover:text-foreground"
           >
-            <ArrowLeft aria-hidden className="rtl:rotate-180" />
-            {t('back')}
+            <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
+            <span>{t('back')}</span>
           </Button>
-          <span aria-hidden className="h-4 w-px bg-border" />
-          <h1 dir="auto" className="min-w-0 truncate text-title-sm font-bold">
+          <span aria-hidden className="h-5 w-px bg-border" />
+          <h1
+            dir="auto"
+            className="min-w-0 truncate text-title-sm font-bold sm:text-[1.25rem]"
+          >
             {saved ? t('editTitle', { title: saved.title }) : t('createTitle')}
           </h1>
         </div>
@@ -291,11 +296,13 @@ export function TierBuilder({
         >
           <fieldset disabled={pending} className="min-w-0 space-y-6">
             <Card className="gap-0 p-6 sm:p-7">
-              <SectionHeading
-                title={t('detailsTitle')}
-                hint={t('detailsHint')}
-              />
-              <div className="mt-6 space-y-6 border-t pt-4">
+              <div className="mb-5 border-b pb-4">
+                <SectionHeading
+                  title={t('detailsTitle')}
+                  hint={t('detailsHint')}
+                />
+              </div>
+              <div className="space-y-6">
                 <Field
                   id={`${ids}-name`}
                   label={t('name')}
@@ -324,74 +331,6 @@ export function TierBuilder({
                     max={MAX_TIER_TITLE}
                   />
                 </Field>
-
-                <div className="border-t pt-6">
-                  <Field
-                    id={`${ids}-price`}
-                    label={t('price')}
-                    required={t('required')}
-                    aside={t('priceMinimumHint', {
-                      amount: formatMoney(MIN_TIER_PRICE_TOMAN),
-                    })}
-                    error={
-                      has('price')
-                        ? t('errors.price')
-                        : belowMinimum || has('priceMinimum')
-                          ? t('errors.priceMinimum', {
-                              amount: formatMoney(MIN_TIER_PRICE_TOMAN),
-                            })
-                          : null
-                    }
-                    errorTone={
-                      has('price') || has('priceMinimum') ? 'error' : 'warning'
-                    }
-                  >
-                    <InputGroup>
-                      <InputGroupInput
-                        id={`${ids}-price`}
-                        value={draft.price}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder={format.number(MIN_TIER_PRICE_TOMAN)}
-                        aria-invalid={has('price') || has('priceMinimum')}
-                        className="numeric-price font-semibold"
-                        onChange={(event) => changePrice(event.target.value)}
-                      />
-                      <InputGroupAddon
-                        align="inline-end"
-                        aria-hidden
-                        className="pe-3.5"
-                      >
-                        {t('priceUnit')}
-                      </InputGroupAddon>
-                    </InputGroup>
-                  </Field>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="me-1 text-caption text-muted-foreground">
-                      {t('priceShortcuts')}
-                    </span>
-                    {TIER_PRICE_SHORTCUTS.map((amount) => {
-                      const selected = price === amount
-                      return (
-                        <button
-                          key={amount}
-                          type="button"
-                          aria-pressed={selected}
-                          aria-label={formatMoney(amount)}
-                          onClick={() => changePrice(String(amount))}
-                          className={cn(
-                            'btn-tactile rounded-sm border px-2.5 py-1 text-caption font-semibold',
-                            selected
-                              ? 'border-inverse bg-inverse text-inverse-foreground'
-                              : 'border-input bg-card text-foreground hover:bg-accent'
-                          )}
-                        >
-                          {format.number(amount, { notation: 'compact' })}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
 
                 <div className="border-t pt-6">
                   <Field
@@ -495,6 +434,88 @@ export function TierBuilder({
                   <p className="mt-2.5 text-caption text-muted-foreground">
                     {t('coverSizeHint', { size: maxCoverSize })}
                   </p>
+                </div>
+              </div>
+            </Card>
+
+            <Card className="gap-0 overflow-hidden border-ink-900/15 bg-linear-to-b from-ink-50/50 to-card p-0 dark:border-white/15 dark:from-white/[0.03]">
+              <div className="flex items-center gap-3 border-b bg-card/80 px-6 py-4 sm:px-7">
+                <span
+                  aria-hidden
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md border border-brand-600/20 bg-brand-50 text-brand-700 dark:border-brand-400/25 dark:bg-brand-500/15 dark:text-brand-300"
+                >
+                  <Coins className="size-4" strokeWidth={2} />
+                </span>
+                <SectionHeading
+                  title={t('pricingTitle')}
+                  hint={t('pricingHint')}
+                />
+              </div>
+              <div className="p-6 sm:p-7">
+                <Field
+                  id={`${ids}-price`}
+                  label={t('price')}
+                  required={t('required')}
+                  aside={t('priceMinimumHint', {
+                    amount: formatMoney(MIN_TIER_PRICE_TOMAN),
+                  })}
+                  error={
+                    has('price')
+                      ? t('errors.price')
+                      : belowMinimum || has('priceMinimum')
+                        ? t('errors.priceMinimum', {
+                            amount: formatMoney(MIN_TIER_PRICE_TOMAN),
+                          })
+                        : null
+                  }
+                  errorTone={
+                    has('price') || has('priceMinimum') ? 'error' : 'warning'
+                  }
+                >
+                  <InputGroup>
+                    <InputGroupInput
+                      id={`${ids}-price`}
+                      value={draft.price}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder={format.number(MIN_TIER_PRICE_TOMAN)}
+                      aria-invalid={has('price') || has('priceMinimum')}
+                      className="numeric-price font-semibold"
+                      onChange={(event) => changePrice(event.target.value)}
+                    />
+                    <InputGroupAddon
+                      align="inline-end"
+                      aria-hidden
+                      className="pe-3.5"
+                    >
+                      {t('priceUnit')}
+                    </InputGroupAddon>
+                  </InputGroup>
+                </Field>
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="me-1 text-caption text-muted-foreground">
+                    {t('priceShortcuts')}
+                  </span>
+                  {TIER_PRICE_SHORTCUTS.map((amount) => {
+                    const selected = price === amount
+                    return (
+                      <button
+                        key={amount}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={formatMoney(amount)}
+                        onClick={() => changePrice(String(amount))}
+                        className={cn(
+                          'btn-tactile rounded-sm border px-2.5 py-1 text-caption font-semibold',
+                          selected
+                            ? 'border-inverse bg-inverse text-inverse-foreground'
+                            : 'border-input bg-card text-foreground hover:bg-accent'
+                        )}
+                      >
+                        {format.number(amount, { notation: 'compact' })}
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             </Card>
