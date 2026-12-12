@@ -831,23 +831,8 @@
           "badge": "For studios and equipment upgrades",
           "title": "You have not set a studio funding goal yet",
           "body": "Like top streamers and creators, set a goal for upgrading your equipment (such as a gaming monitor, a sound card or a microphone) so supporters can help your studio grow with one-time support.",
-          "ideasLabel": "Ideas to get started quickly:",
           "create": "Set your first funding goal",
           "illustrationDonation": "+50,000 donation"
-        },
-        "ideas": {
-          "mic": {
-            "title": "Buy a studio podcast microphone",
-            "description": "To record our podcasts with a warm, clear sound, we need a professional studio microphone."
-          },
-          "monitor": {
-            "title": "Buy a professional gaming and design monitor",
-            "description": "For live game streams and design work at 144 Hz with accurate colours, we need a professional monitor."
-          },
-          "camera": {
-            "title": "A 4K streaming camera and lens",
-            "description": "To improve picture quality in our videos and live streams, we need this camera."
-          }
         }
       }
     },
@@ -930,17 +915,20 @@
       "joinTier": "Join <plan>{title}</plan> · {price}/month",
       "searchLabel": "Search posts",
       "searchPlaceholder": "Search posts…",
-      "emptyFiltered": "No post matches this filter or search",
-      "emptyOwnerTitle": "You haven't published a post on your page yet",
-      "emptyOwnerBody": "Publish a first piece, a work or a welcome note so visitors get to know your style.",
-      "emptyTitle": "No posts on this page yet",
+      "emptyFiltered": "No post matches these criteria",
+      "emptyOwnerTitle": "You haven't published a post yet",
+      "emptyOwnerBody": "Publish your first post (a welcome note or a sample of your work) to introduce visitors to your page.",
+      "emptyTitle": "This page doesn't have a post yet",
       "emptyBody": "Follow this creator to hear as soon as the first post is out.",
-      "createFirst": "Create your first post",
+      "createFirst": "Write your first post",
       "create": "New post",
       "copyPostLink": "Copy post link",
       "postLinkCopied": "Post link copied",
       "postLinkFailed": "Couldn't copy the post link.",
-      "lockedContent": "Locked content"
+      "lockedContent": "Locked content",
+      "followFirst": "Follow to hear about the first post",
+      "followingFirst": "You're following this page",
+      "emptyFilteredHint": "Change the access filter or search for something else."
     },
     "tiersHeading": "Choose a membership tier",
     "tiersIntro": "Joining any tier opens the exclusive content and supports {name} directly.",
@@ -961,15 +949,13 @@
     },
     "supportCard": {
       "title": "One-time support",
-      "subtitle": "Any amount, no membership needed",
+      "subtitle": "One-time support with any amount, no tier membership needed",
       "amountLabel": "Amount to support {name}",
       "placeholder": "e.g. {example}",
       "unit": "Toman",
       "presets": "Suggested amounts",
       "pay": "Pay and support",
       "comingSoon": "One-time support payments are coming soon.",
-      "goalSubtitle": "Towards the goal: {title} ({percent}%)",
-      "goalTitle": "Towards the active goal: {title}",
       "payAmount": "Pay {amount}"
     },
     "sideColumnLabel": "Goal and support",
@@ -981,20 +967,18 @@
       "percent": "{percent}% complete",
       "ofTarget": "of <target></target>",
       "reached": "Goal reached",
-      "emptyTitle": "No active goal",
-      "emptyBody": "Set a goal for new gear or your next project so supporters can help complete it with one-time support.",
-      "create": "Create a new goal",
+      "emptyTitle": "You don't have an active goal yet",
+      "emptyBody": "Set a goal for new gear or your next project so supporters can share in completing it with one-time support.",
+      "create": "Set a goal",
       "unavailable": "Your goal couldn't be loaded.",
       "dialog": {
-        "visibleLabel": "Show the goal on your public page",
-        "visibleHint": "The card shows above the one-time support section.",
         "titleLabel": "Goal title",
-        "titlePlaceholder": "e.g. A gaming monitor for better streams",
-        "descriptionLabel": "The story behind the goal",
-        "descriptionPlaceholder": "Explain how this goal will improve what you make or stream...",
+        "titlePlaceholder": "e.g. A gaming monitor",
+        "descriptionLabel": "Goal description for your fans",
+        "descriptionPlaceholder": "Explain how this goal will improve what you make or do...",
         "targetLabel": "Goal amount (Toman)",
-        "raisedLabel": "Raised so far (Toman)",
-        "save": "Save and activate goal",
+        "raisedLabel": "Raised so far",
+        "save": "Save and activate",
         "saving": "Saving…",
         "cancel": "Cancel",
         "delete": "Delete goal",
@@ -1019,27 +1003,25 @@
           "titleLength": "The title is at most {max, number} characters.",
           "descriptionLength": "The description is at most {max, number} characters.",
           "targetRequired": "Enter the goal amount.",
-          "targetRange": "The goal amount must be between 1 and {max}.",
-          "raisedRange": "The amount raised is at most {max}."
+          "targetRange": "The goal amount is at most {max}.",
+          "raisedRange": "The amount raised is at most {max}.",
+          "targetTooLow": "The goal amount must be at least {min}"
         },
         "image": {
-          "label": "Framed goal image",
-          "presets": "Preset images",
-          "preset": {
-            "monitor": "Gaming monitor",
-            "mic": "Studio microphone",
-            "camera": "Camera and lens",
-            "pc": "PC and parts"
-          },
-          "upload": "Upload your own",
+          "label": "Goal image",
+          "optional": "(optional)",
+          "upload": "Upload goal image",
+          "change": "Change goal image",
           "remove": "Remove image",
           "previewAlt": "Goal image preview"
         },
         "partlySaved": "Your goal is saved, but its image isn't.",
-        "title": "Set a goal",
-        "subtitle": "Like streamers"
+        "titleNew": "Set a goal",
+        "titleEdit": "Edit your goal",
+        "raisedHint": "This amount is calculated automatically from recorded support",
+        "completed": "Your goal is complete!"
       },
-      "defaultCategory": "Project funding",
+      "defaultCategory": "Active goal",
       "supportLine": "Your one-time support goes straight towards this goal.",
       "reachedLine": "This goal is reached; you can still support with a one-time amount."
     },
@@ -1050,7 +1032,7 @@
     "bioMore": "Read more",
     "bioLess": "Show less",
     "contactLinks": "Contact links",
-    "ownerNoLinks": "You haven't added your social links yet. Add them from Edit page.",
+    "ownerNoLinks": "You haven't added your social links yet.",
     "preview": {
       "asVisitor": "Visitor view",
       "backToOwner": "Back to owner view"
@@ -1064,12 +1046,12 @@
       "cover": {
         "label": "Cover image",
         "previewAlt": "Cover preview",
-        "upload": "Upload your own image"
+        "upload": "Upload cover image"
       },
       "avatar": {
         "label": "Profile picture",
         "previewAlt": "Profile picture preview",
-        "upload": "Upload photo"
+        "upload": "Upload profile picture"
       },
       "tile": "{alt} {index}",
       "removeTile": "Remove image {index}",
@@ -1081,10 +1063,12 @@
         "unavailable": "Categories could not be loaded. Try again later."
       },
       "bio": {
-        "label": "Short bio (under the page name)"
+        "label": "Short bio",
+        "placeholder": "Write one short sentence about yourself and your page..."
       },
       "aboutText": {
-        "label": "Full About text"
+        "label": "Full bio",
+        "placeholder": "Write about your journey, your experience and what supporters get on this page..."
       },
       "links": {
         "title": "Contact links",
@@ -1097,8 +1081,7 @@
         }
       },
       "stats": {
-        "label": "Show page stats on the public page",
-        "hint": "Show the follower and post counts at the top of your public page."
+        "label": "Show page stats on the public page"
       },
       "cancel": "Cancel",
       "save": "Save changes",
@@ -1122,7 +1105,8 @@
         "galleryFailed": "Your images could not be loaded.",
         "failed": "Your changes were not saved. Try again."
       },
-      "partlySaved": "Some of your changes were saved; check the rest."
+      "partlySaved": "Some of your changes were saved; check the rest.",
+      "optional": "(optional)"
     },
     "join": "Join",
     "joinOrSupport": "Join / Support",
@@ -1140,10 +1124,11 @@
     "editTier": "Edit this tier",
     "emptyTiers": {
       "title": "No membership tier yet",
-      "ownerBody": "To start a steady monthly income, create your first membership tier under Tiers.",
-      "visitorBody": "This creator hasn't set up a membership tier yet. You can support them once from the Posts tab.",
-      "create": "Create your first tier",
-      "toPosts": "See posts and one-time support"
+      "ownerBody": "With monthly tiers, supporters can join your page and get exclusive perks.",
+      "visitorBody": "Monthly membership isn't available on this page right now, but you can support them once from the Posts tab.",
+      "create": "Create your first membership tier",
+      "toPosts": "See posts and one-time support",
+      "ownerTitle": "You haven't created a membership tier yet"
     },
     "tierShowcase": {
       "previous": "Previous tiers",
@@ -1151,7 +1136,9 @@
       "page": "Tiers page {page}",
       "range": "{from} to {to} of {total} tiers"
     },
-    "noLinks": "This page has no external links."
+    "noLinks": "This page has no external links.",
+    "tiersBarHint": "Go to Tiers to add a new tier or change a price.",
+    "addLinks": "Add social links"
   },
   "settings": {
     "account": {

@@ -11,6 +11,14 @@ import { httpUrlOrNull } from '@/lib/url'
 export const GOAL_TITLE_MAX = 80
 export const GOAL_DESCRIPTION_MAX = 500
 export const GOAL_AMOUNT_MAX = 2_000_000_000
+/**
+ * The smallest target `PUT /user/goal` accepts, integer Toman (BE-USER-13,
+ * `GOAL_TARGET_MIN` in `creator-goal.entity.ts`; 1 to 99,999 answers 400
+ * `USER_GOAL_TARGET_TOO_LOW`). Mirrors the back-end value: change both.
+ */
+export const GOAL_TARGET_MIN = 100_000
+/** The error code `PUT /user/goal` answers for a target under the minimum. */
+export const GOAL_TARGET_TOO_LOW_CODE = 'USER_GOAL_TARGET_TOO_LOW'
 
 export class InvalidGoalResponseError extends Error {
   constructor() {
@@ -76,6 +84,7 @@ export type GoalFormMessages = {
   titleLength: string
   descriptionLength: string
   targetRequired: string
+  targetTooLow: string
   targetRange: string
   raisedRange: string
 }
@@ -102,6 +111,23 @@ function amountField(
 }
 
 /**
+ * Digits typed in the target field: required, at least `GOAL_TARGET_MIN`,
+ * at most `GOAL_AMOUNT_MAX` (comparisons only, no arithmetic).
+ */
+function targetField(messages: GoalFormMessages) {
+  return z
+    .string()
+    .regex(/^\d*$/, messages.targetRange)
+    .refine((value) => value !== '', { message: messages.targetRequired })
+    .refine((value) => value === '' || Number(value) >= GOAL_TARGET_MIN, {
+      message: messages.targetTooLow,
+    })
+    .refine((value) => value === '' || Number(value) <= GOAL_AMOUNT_MAX, {
+      message: messages.targetRange,
+    })
+}
+
+/**
  * The goal form's schema (`UpdateGoalDto` limits), with its messages
  * translated by the caller. It validates what was typed and keeps its shape
  * (amounts stay digit strings); `goalPayloadFromForm` then builds the
@@ -118,10 +144,7 @@ export function createGoalFormSchema(messages: GoalFormMessages) {
       .string()
       .trim()
       .max(GOAL_DESCRIPTION_MAX, messages.descriptionLength),
-    targetAmount: amountField(null, 1, {
-      required: messages.targetRequired,
-      range: messages.targetRange,
-    }),
+    targetAmount: targetField(messages),
     raisedAmount: amountField(0, 0, { range: messages.raisedRange }),
     isVisible: z.boolean(),
   })

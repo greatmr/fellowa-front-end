@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { setFollowingAction } from '@/features/creator-page/server/actions'
 import { useRouter } from '@/i18n/navigation'
+import { cn } from '@/lib/utils'
 
 /**
  * Follow / Unfollow for a signed-in visitor (FE-PAGE-02). `following` is the
@@ -18,9 +19,17 @@ import { useRouter } from '@/i18n/navigation'
 export function FollowButton({
   creatorId,
   following,
+  followLabel,
+  followingLabel,
+  className,
 }: {
   creatorId: number
   following: boolean
+  /** The idle label; the header's «دنبال کردن» when left out. */
+  followLabel?: string
+  /** The label once following; the header's «دنبال‌شده» when left out. */
+  followingLabel?: string
+  className?: string
 }) {
   const t = useTranslations('creatorPage')
   const router = useRouter()
@@ -49,17 +58,17 @@ export function FollowButton({
     <Button
       variant={shown ? 'outline' : 'dark'}
       size="sm"
-      className="min-w-28 [&_svg]:size-3.5"
+      className={cn('[&_svg]:size-3.5', className ?? 'min-w-28')}
       disabled={pending}
       onClick={toggle}
     >
       {shown ? (
         <>
           <CheckIcon aria-hidden className="text-link" />
-          {t('following')}
+          {followingLabel ?? t('following')}
         </>
       ) : (
-        t('follow')
+        (followLabel ?? t('follow'))
       )}
     </Button>
   )

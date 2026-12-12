@@ -48,6 +48,13 @@ type AppDialogProps = {
   noBodyPadding?: boolean
   /** Wraps body and footer in a `<form>`, so a footer submit button submits. */
   onSubmit?: (event: React.FormEvent<HTMLFormElement>) => void
+  /** Turns the form's native validation off, for a form that validates itself. */
+  noValidate?: boolean
+  /**
+   * Runs when the dialog opens, before the default focus on the body's first
+   * control; `event.preventDefault()` keeps the default from running.
+   */
+  onOpenAutoFocus?: (event: Event) => void
   closeOnBackdrop?: boolean
   closeOnEscape?: boolean
   className?: string
@@ -80,6 +87,8 @@ function AppDialog({
   scrollAreaClassName,
   noBodyPadding = false,
   onSubmit,
+  noValidate = false,
+  onOpenAutoFocus,
   closeOnBackdrop = true,
   closeOnEscape = true,
   className,
@@ -122,6 +131,8 @@ function AppDialog({
         // Focus the first control of the body, not the header's close button
         // that comes first in the DOM; fall back to Radix's default.
         onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event)
+          if (event.defaultPrevented) return
           const first = bodyRef.current?.querySelector<HTMLElement>(
             'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])'
           )
@@ -193,7 +204,11 @@ function AppDialog({
           <DialogTitle className="sr-only">{ariaLabel}</DialogTitle>
         )}
         {onSubmit ? (
-          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+          <form
+            onSubmit={onSubmit}
+            noValidate={noValidate}
+            className="flex min-h-0 flex-1 flex-col"
+          >
             {content}
           </form>
         ) : (

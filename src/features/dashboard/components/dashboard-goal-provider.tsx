@@ -5,7 +5,6 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import {
   type CreatorGoal,
   GoalDialog,
-  type GoalIdea,
   useOwnGoalQuery,
 } from '@/features/creator-page'
 
@@ -18,8 +17,8 @@ type DashboardGoal = {
    * the dialog, so a save never replaces a goal the creator was not shown.
    */
   ready: boolean
-  /** Opens the one goal dialog on the goal, or as a new goal from an idea. */
-  openGoalDialog: (idea?: GoalIdea) => void
+  /** Opens the one goal dialog, on the goal or to create one. */
+  openGoalDialog: () => void
 }
 
 const DashboardGoalContext = createContext<DashboardGoal | null>(null)
@@ -29,9 +28,7 @@ const DashboardGoalContext = createContext<DashboardGoal | null>(null)
  * @ af4966f): one `GET /user/goal` cache entry, the same the owner's page
  * uses, read by the welcome card's goal step and the goal card, and the one
  * goal dialog both open. Saving or deleting updates the cache, so the step
- * and the card follow at once. An idea opens the dialog as a new goal; saving
- * it replaces the page's one goal (`PUT /user/goal`), hidden or not, as the
- * prototype's preset does.
+ * and the card follow at once.
  */
 export function DashboardGoalProvider({
   viewerId,
@@ -58,10 +55,8 @@ export function DashboardGoalProvider({
   // A counter, so each opening mounts a fresh form.
   const [opened, setOpened] = useState(0)
   const [open, setOpen] = useState(false)
-  const [idea, setIdea] = useState<GoalIdea | null>(null)
 
-  function openGoalDialog(next?: GoalIdea) {
-    setIdea(next ?? null)
+  function openGoalDialog() {
     setOpened((count) => count + 1)
     setOpen(true)
   }
@@ -76,9 +71,7 @@ export function DashboardGoalProvider({
         <GoalDialog
           key={opened}
           viewerId={viewerId}
-          // An idea is always a new goal, never an edit of a hidden one.
-          goal={idea ? null : (query.data ?? null)}
-          idea={idea}
+          goal={query.data ?? null}
           open={open}
           onClose={() => setOpen(false)}
         />

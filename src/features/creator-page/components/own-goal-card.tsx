@@ -133,7 +133,7 @@ export function OwnGoalAsVisitor({
   return (
     <>
       {goal ? <GoalCard goal={goal} /> : null}
-      <SupportCard name={supportName} goal={goal} inShell={inShell} />
+      <SupportCard name={supportName} inShell={inShell} />
     </>
   )
 }

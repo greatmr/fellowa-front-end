@@ -2,7 +2,7 @@
 
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { type ReactNode, useEffect, useState } from 'react'
+import { createContext, type ReactNode, use, useEffect, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -13,6 +13,31 @@ function visibleFor(width: number) {
   return 1
 }
 
+/** How many cards the row shows now: the owner's bar below is as wide. */
+const ShownCountContext = createContext(3)
+
+/**
+ * The owner's management bar under the tier cards (presentation
+ * `CreatorProfileView` :1394-1417 @ cfc9734): as wide as the cards above
+ * (one, two or three) and stacked and centred under a single card. Pass it
+ * as `footer` of {@link TierShowcase}.
+ */
+export function TierManagementBar({ children }: { children: ReactNode }) {
+  const shown = use(ShownCountContext)
+  return (
+    <div
+      className={cn(
+        'mx-auto flex w-full flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-900/10 bg-card px-4 py-3 dark:border-white/10',
+        shown === 1 && 'max-w-[22.5rem] flex-col text-center',
+        shown === 2 && 'max-w-[46.25rem]',
+        shown >= 3 && 'max-w-5xl'
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
 /**
  * The Tiers tab's centred row of tier cards (presentation
  * `CreatorProfileView` :1148-1428 @ af4966f): one, two or three cards at the
@@ -21,7 +46,14 @@ function visibleFor(width: number) {
  * the prototype does, until the window's width is known. The carets point
  * the way the row moves in either direction (`rtl:` mirrors them).
  */
-export function TierShowcase({ cards }: { cards: ReactNode[] }) {
+export function TierShowcase({
+  cards,
+  footer = null,
+}: {
+  cards: ReactNode[]
+  /** Under the row and its carousel controls (the owner's bar). */
+  footer?: ReactNode
+}) {
   const t = useTranslations('creatorPage.tierShowcase')
   const format = useFormatter()
   const [visible, setVisible] = useState(3)
@@ -145,6 +177,9 @@ export function TierShowcase({ cards }: { cards: ReactNode[] }) {
           </span>
           {phoneCaret('next', start >= maxIndex, next)}
         </div>
+      ) : null}
+      {footer ? (
+        <ShownCountContext value={shown.length}>{footer}</ShownCountContext>
       ) : null}
     </div>
   )
