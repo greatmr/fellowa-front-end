@@ -140,7 +140,7 @@ const ON_COVER =
  * Where it differs from the prototype, by decision or contract: the support
  * card is for visitors only (FQ-39); no member count, likes, comments,
  * bookmarks, single-post purchase, yearly billing, «محبوب‌ترین» or tier
- * hint (no contract, FQ-40); joining waits for checkout (FE-PAY-01, FQ-32);
+ * hint (no contract, FQ-40); joining enters the plan checkout (FE-PAY-01);
  * the stats switch hides the counts from everyone, as designed (FQ-42 a).
  */
 export function CreatorPageView({
@@ -638,16 +638,6 @@ export function CreatorPageView({
                     )
                   ) : (
                     <div className="grid gap-5">
-                      {ownerOr(
-                        null,
-                        // Joining waits for checkout (FE-PAY-01, FQ-32 item 6).
-                        <p
-                          id="creator-join-soon"
-                          className="text-center text-label text-muted-foreground"
-                        >
-                          {t('comingSoon')}
-                        </p>
-                      )}
                       <TierShowcase
                         footer={ownerOr(
                           <TierManagementBar>
@@ -683,7 +673,12 @@ export function CreatorPageView({
                                   {t('editTier')}
                                 </Link>
                               </Button>,
-                              <JoinTierButton />
+                              <JoinTierButton
+                                creatorId={profile.id}
+                                tierId={tier.id}
+                                viewer={viewer}
+                                preview={isOwner}
+                              />
                             )}
                           />
                         ))}
@@ -999,7 +994,7 @@ function signInHref(creatorId: number) {
 /**
  * The visitor's Follow and «join» (presentation :881-921): Follow is dark,
  * and once following an outline with a check; «join» opens the Tiers tab,
- * where joining waits for checkout (FE-PAY-01). Anonymous → Follow signs in
+ * where each plan's join button starts its checkout (FE-PAY-01). Anonymous → Follow signs in
  * and comes back. `preview`: the owner previewing as a visitor (FE-PAGE-06)
  * sees Follow disabled, since the backend refuses following oneself.
  */
@@ -1077,19 +1072,45 @@ function FollowFirstPostButton({
 }
 
 /**
- * Join stays disabled for every visitor until checkout exists (FE-PAY-01,
- * FQ-32 item 6). The design's universal «عضویت», dark.
+ * The design's universal «عضویت», dark, on a tier card (FE-PAY-01). A signed-in
+ * visitor enters the plan's checkout; an anonymous one signs in and comes
+ * back to this page. The owner previewing the page sees it disabled: one
+ * shared self-interaction guard (the backend refuses a purchase on one's own
+ * page, `PAYOUTS_OWN_TIER`, and the checkout shows the self notice).
  */
-function JoinTierButton() {
+function JoinTierButton({
+  creatorId,
+  tierId,
+  viewer,
+  preview,
+}: {
+  creatorId: number
+  tierId: number
+  viewer: CreatorPageViewer
+  preview: boolean
+}) {
   const t = useTranslations('creatorPage')
+  if (preview) {
+    return (
+      <Button variant="dark" className="w-full py-2.5" disabled>
+        {t('join')}
+      </Button>
+    )
+  }
   return (
-    <Button
-      variant="dark"
-      className="w-full py-2.5"
-      disabled
-      aria-describedby="creator-join-soon"
-    >
-      {t('join')}
+    <Button asChild variant="dark" className="w-full py-2.5">
+      <Link
+        href={
+          viewer === 'anonymous'
+            ? signInHref(creatorId)
+            : {
+                pathname: '/checkout',
+                query: { creator: String(creatorId), tier: String(tierId) },
+              }
+        }
+      >
+        {t('join')}
+      </Link>
     </Button>
   )
 }

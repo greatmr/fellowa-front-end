@@ -902,7 +902,6 @@
   "creatorPage": {
     "unnamed": "Unnamed creator",
     "follow": "Follow",
-    "comingSoon": "Joining a tier opens soon.",
     "editPage": "Edit page",
     "tabs": {
       "posts": "Posts",
@@ -2112,6 +2111,54 @@
     "loadError": {
       "title": "Payments and memberships could not be loaded",
       "body": "Check the connection and try again."
+    }
+  },
+  "checkout": {
+    "self": {
+      "title": "You can't support your own page",
+      "body": "This page belongs to your account; joining and supporting your own page is not possible.",
+      "back": "Back to the page"
+    },
+    "empty": {
+      "title": "Nothing selected to pay for",
+      "body": "To continue, first choose a membership plan on a creator's page.",
+      "discover": "Discover creators"
+    },
+    "itemTitle": "Monthly membership in the \"{tier}\" plan",
+    "amountDue": "Amount due",
+    "terms": "By paying you accept Fellowa's cancellation and refund terms. A membership can be cancelled at any time.",
+    "pay": "Pay with Zarinpal",
+    "connecting": "Connecting to the Zarinpal payment gateway…",
+    "errors": {
+      "alreadyMember": "You are already a member of this page.",
+      "paymentPending": "Your earlier payment is still being checked; do not pay again.",
+      "tierFull": "This plan is full.",
+      "tierUnavailable": "This plan is no longer available.",
+      "blocked": "You cannot join this page.",
+      "ownTier": "You cannot join a plan on your own page.",
+      "notConfigured": "Payment is not available right now.",
+      "session": "Your session has expired; sign in again.",
+      "generic": "Starting the payment failed."
+    },
+    "result": {
+      "verifying": "Checking the payment result…",
+      "loadFailed": "The payment result could not be read.",
+      "recheck": "Check again",
+      "paid": "Payment completed successfully",
+      "accessActive": "Your access to {name}'s content is now active.",
+      "trackingCode": "Zarinpal tracking code",
+      "amountPaid": "Amount paid",
+      "viewContent": "View content",
+      "cancelled": "The payment was cancelled and nothing was charged.",
+      "failed": "The payment did not go through.",
+      "unknown": "There is no result to show.",
+      "flagged": "Your payment is under review",
+      "flaggedBody": "Do not pay again; the result will be shown after the review.",
+      "pending": "Your payment is being confirmed",
+      "pendingBody": "Do not pay again; you could be charged twice.",
+      "unconfirmed": "Your payment is not confirmed yet",
+      "unconfirmedBody": "Do not pay again; your membership activates once it is confirmed.",
+      "viewMemberships": "View memberships"
     }
   }
 }

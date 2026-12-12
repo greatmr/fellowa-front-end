@@ -151,3 +151,48 @@ export async function loadCreatorPage(
     throw error
   }
 }
+
+/** What the checkout shows of the page being joined (FE-PAY-01). */
+export type CheckoutTarget = {
+  creator: Pick<CreatorProfile, 'id' | 'alias' | 'pageName' | 'avatarUrl'> & {
+    /** `fellowa.ir/<alias>`; `null` without a username. */
+    address: string | null
+  }
+  tier: CreatorTier
+}
+
+/**
+ * The public page and one of its on-sale tiers, for the checkout. `null` for
+ * an id that is not canonical, an unpublished page or a tier the page does
+ * not list (archived and stopped tiers are not on the public list, Q-22).
+ * The price shown is the public tier's; the charge is read again from the
+ * tier by the backend.
+ */
+export async function loadCheckoutTarget(
+  rawCreatorId: string,
+  tierId: number
+): Promise<CheckoutTarget | null> {
+  const id = creatorIdSchema.safeParse(rawCreatorId)
+  if (!id.success) return null
+  try {
+    const [profile, tiers] = await Promise.all([
+      getCreatorProfile(id.data),
+      getCreatorTiers(id.data),
+    ])
+    const tier = tiers.find((candidate) => candidate.id === tierId)
+    if (!tier) return null
+    return {
+      creator: {
+        id: profile.id,
+        alias: profile.alias,
+        pageName: profile.pageName,
+        avatarUrl: profile.avatarUrl,
+        address: pageAddress(profile.alias),
+      },
+      tier,
+    }
+  } catch (error) {
+    if (isNotFound(error)) return null
+    throw error
+  }
+}
