@@ -2,6 +2,7 @@
 
 import {
   Ban,
+  Eye,
   MoreVertical,
   RotateCcw,
   SlidersHorizontal,
@@ -23,6 +24,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
@@ -44,6 +46,7 @@ import {
   type TierOption,
 } from '@/features/audience/components/audience-filter-dialog'
 import { MemberIdentity } from '@/features/audience/components/member-identity'
+import { PlanBadge } from '@/features/audience/components/plan-badge'
 import { useDebouncedValue } from '@/features/audience/hooks/use-debounced-value'
 import {
   activeChip,
@@ -70,19 +73,22 @@ import { cn, isOneOf } from '@/lib/utils'
  * (`GET /subscription/audience`, `/audience/summary`); nothing is summed or
  * filtered here. Not built: the email column and email search (FQ-45 (a)),
  * row selection and the broadcast message, CSV export, the benefits button
- * and gift (features off), the contact detail modal and "private message"
- * (the front-end has no chat screen yet).
+ * and gift (features off) and "private message" (the front-end has no chat
+ * screen yet). The contact detail dialog is `member-detail-dialog.tsx`,
+ * opened from the row menu and a click on the person (FE-AUD-02).
  */
 export function RelationshipTab({
   viewerId,
   tiers,
   onBlock,
   onUnblock,
+  onDetails,
 }: {
   viewerId: number
   tiers: readonly TierOption[]
   onBlock: (member: Identity) => void
   onUnblock: (member: Identity) => void
+  onDetails: (row: AudienceMember) => void
 }) {
   const t = useTranslations('audience')
   const tCommon = useTranslations('common')
@@ -288,7 +294,12 @@ export function RelationshipTab({
         aria-busy={listQuery.isPlaceholderData}
       >
         {rows.length > 0 ? (
-          <AudienceTable rows={rows} onBlock={onBlock} onUnblock={onUnblock} />
+          <AudienceTable
+            rows={rows}
+            onBlock={onBlock}
+            onUnblock={onUnblock}
+            onDetails={onDetails}
+          />
         ) : filtered ? (
           <TableNote
             icon={<SearchIcon className="size-9" />}
@@ -417,27 +428,16 @@ function Kpi({
   )
 }
 
-/** The plan badge (`relTagBadge`, `:979-988`): tier and status in one. */
-function PlanBadge({ row }: { row: AudienceMember }) {
-  const t = useTranslations('audience.status')
-  if (row.status === 'follower' || row.tier === null) {
-    return <Badge variant="neutral">{t('follower')}</Badge>
-  }
-  return (
-    <Badge variant={row.status === 'active' ? 'violet' : 'red'}>
-      {t(row.status, { tier: row.tier.title })}
-    </Badge>
-  )
-}
-
 function AudienceTable({
   rows,
   onBlock,
   onUnblock,
+  onDetails,
 }: {
   rows: readonly AudienceMember[]
   onBlock: (member: Identity) => void
   onUnblock: (member: Identity) => void
+  onDetails: (row: AudienceMember) => void
 }) {
   const t = useTranslations('audience')
   const format = useFormatter()
@@ -479,14 +479,21 @@ function AudienceTable({
               )}
             >
               <td className="px-4 py-3.5">
-                <MemberIdentity
-                  member={row.member}
-                  badge={
-                    row.blocked ? (
-                      <Badge variant="red">{t('status.blocked')}</Badge>
-                    ) : null
-                  }
-                />
+                <button
+                  type="button"
+                  onClick={() => onDetails(row)}
+                  className="group cursor-pointer text-start"
+                >
+                  <MemberIdentity
+                    member={row.member}
+                    nameClassName="transition-colors group-hover:text-brand-600 dark:group-hover:text-brand-400"
+                    badge={
+                      row.blocked ? (
+                        <Badge variant="red">{t('status.blocked')}</Badge>
+                      ) : null
+                    }
+                  />
+                </button>
               </td>
               <td className="px-4 py-3.5">
                 <PlanBadge row={row} />
@@ -509,7 +516,12 @@ function AudienceTable({
                 })}
               </td>
               <td className="px-4 py-3.5">
-                <RowMenu row={row} onBlock={onBlock} onUnblock={onUnblock} />
+                <RowMenu
+                  row={row}
+                  onBlock={onBlock}
+                  onUnblock={onUnblock}
+                  onDetails={onDetails}
+                />
               </td>
             </tr>
           ))}
@@ -520,22 +532,23 @@ function AudienceTable({
 }
 
 /**
- * The row menu (`:2514-2606`), with what the back-end can do: unblock a
- * blocked person, block someone who can be blocked (Q-25). A lapsed member
- * who no longer follows cannot be blocked (FQ-46 (b)) and gets no menu.
+ * The row menu (`:2514-2606`), with what the back-end can do: the contact
+ * details, then unblock a blocked person or block someone who can be blocked
+ * (Q-25). A lapsed member who no longer follows cannot be blocked (FQ-46 (b))
+ * and is offered the details only.
  */
 function RowMenu({
   row,
   onBlock,
   onUnblock,
+  onDetails,
 }: {
   row: AudienceMember
   onBlock: (member: Identity) => void
   onUnblock: (member: Identity) => void
+  onDetails: (row: AudienceMember) => void
 }) {
   const t = useTranslations('audience')
-  // Keeps the row's height when there is nothing to offer.
-  if (!row.blocked && !canBlock(row)) return <div className="size-9" />
 
   return (
     <DropdownMenu>
@@ -552,6 +565,14 @@ function RowMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem
+          onSelect={() => onDetails(row)}
+          className="text-label font-medium"
+        >
+          <Eye className="size-3.5 text-ink-500" aria-hidden />
+          {t('rowMenu.details')}
+        </DropdownMenuItem>
+        {row.blocked || canBlock(row) ? <DropdownMenuSeparator /> : null}
         {row.blocked ? (
           <DropdownMenuItem
             onSelect={() => onUnblock(row.member)}
@@ -560,7 +581,7 @@ function RowMenu({
             <Unlock className="size-3.5 text-money-600" aria-hidden />
             {t('rowMenu.unblock')}
           </DropdownMenuItem>
-        ) : (
+        ) : canBlock(row) ? (
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => onBlock(row.member)}
@@ -569,7 +590,7 @@ function RowMenu({
             <Ban className="size-3.5" aria-hidden />
             {t('rowMenu.block')}
           </DropdownMenuItem>
-        )}
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

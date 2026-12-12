@@ -15,12 +15,14 @@ import {
   BlockConfirmDialog,
 } from '@/features/audience/components/block-dialogs'
 import { BlockedTab } from '@/features/audience/components/blocked-tab'
+import { MemberDetailDialog } from '@/features/audience/components/member-detail-dialog'
 import { useMemberName } from '@/features/audience/components/member-identity'
 import { RelationshipTab } from '@/features/audience/components/relationship-tab'
 import { canBlock } from '@/features/audience/lib/can-block'
 import { MAX_PAGE_SIZE } from '@/features/audience/schemas/audience'
 import type {
   AudienceFilters,
+  AudienceMember,
   MemberIdentity as Identity,
 } from '@/features/audience/types/audience'
 import { AliasRequiredNotice, useTiersQuery } from '@/features/tiers'
@@ -82,6 +84,7 @@ function AudienceTabs({ viewerId }: { viewerId: number }) {
   const [tab, setTab] = useState<Tab>('relationship')
   const [confirmMember, setConfirmMember] = useState<Identity | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [detailRow, setDetailRow] = useState<AudienceMember | null>(null)
 
   const everyone = useAudienceListQuery(viewerId, EVERYONE, MAX_PAGE_SIZE)
   const blocked = useBlockedListQuery(viewerId, '')
@@ -97,6 +100,14 @@ function AudienceTabs({ viewerId }: { viewerId: number }) {
   const candidates = (everyone.data?.pages[0]?.items ?? [])
     .filter(canBlock)
     .map((row) => row.member)
+
+  // The reason lives on the blocked list, not on the audience row; only its
+  // first page is read here.
+  const detailBlockReason = detailRow
+    ? blocked.data?.pages[0]?.items.find(
+        (item) => item.member.id === detailRow.member.id
+      )?.reason
+    : undefined
 
   function unblockMember(member: Identity) {
     if (unblock.isPending) return
@@ -164,6 +175,7 @@ function AudienceTabs({ viewerId }: { viewerId: number }) {
           tiers={tiers}
           onBlock={setConfirmMember}
           onUnblock={unblockMember}
+          onDetails={setDetailRow}
         />
       </TabsContent>
       <TabsContent value="blocked">
@@ -175,6 +187,13 @@ function AudienceTabs({ viewerId }: { viewerId: number }) {
         />
       </TabsContent>
 
+      <MemberDetailDialog
+        row={detailRow}
+        blockReason={detailBlockReason}
+        onClose={() => setDetailRow(null)}
+        onBlock={setConfirmMember}
+        onUnblock={unblockMember}
+      />
       <BlockConfirmDialog
         viewerId={viewerId}
         member={confirmMember}
