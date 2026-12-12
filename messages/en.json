@@ -482,26 +482,45 @@
     "create": "Create new tier",
     "openGuide": "Tier setup guide",
     "guide": {
-      "title": "Setting up your first membership tier",
+      "ariaLabel": "Membership tier setup guide",
+      "close": "Close the guide",
       "step": "Step {step} of {total}",
-      "perksTitle": "Choose what you offer",
-      "perksBody": "Start with a few benefits you are excited to make yourself.",
-      "perksLabel": "Suggested benefits (select to add):",
-      "pickOne": "Select at least one option",
-      "previewBadge": "Preview",
-      "readyBadge": "Ready to create",
-      "priceTitle": "Suggested tiers and pricing",
-      "priceBody": "You can change tiers and amounts as you like. Starting with one tier is the simplest way to begin.",
+      "offerTitle": "Choose what you offer",
+      "offerBody": "The best way to start is with a few simple, appealing benefits, things you enjoy making yourself. Exclusive content attracts new members, and interactive features keep the membership valuable for current supporters.",
+      "perksTitle": "What benefits can I offer?",
+      "perks": {
+        "content": {
+          "title": "Extra and exclusive content",
+          "body": "such as fuller cuts of videos, learning files and special episodes."
+        },
+        "behindScenes": {
+          "title": "Behind the scenes and process",
+          "body": "such as early sketches, personal notes or unedited videos."
+        },
+        "chat": {
+          "title": "Access to a members-only chat",
+          "body": "with topics and discussions just for your supporters."
+        },
+        "polls": {
+          "title": "Polls and a vote for members",
+          "body": "to take part directly in choosing topics and give quick feedback."
+        },
+        "earlyAccess": {
+          "title": "Early access",
+          "body": "to new work, news, events and updates on your projects."
+        }
+      },
+      "tiersTitle": "Membership tiers and pricing",
+      "tiersBody": "How many tiers you have and what each costs is entirely up to you. Starting with one tier is the simplest path, and over time you can add higher tiers with more benefits to grow your income.",
       "howManyTitle": "How many tiers should I have?",
-      "howManyBody": "The simplest start is a single tier. Once more members join, you can add 2 or 3 tiers with more value.",
+      "howManyBody": "Starting with one tier is usually the easiest, and you can add new tiers whenever your community grows. If you are ready from the start to offer varied benefits, you can define several tiers at once.",
       "whatPriceTitle": "What price should I choose?",
-      "whatPriceBody": "{low} to {high} a month is a good starting point for most supporters. Higher amounts suit more exclusive tiers.",
-      "startingPrice": "Suggested starting price for your first tier:",
-      "next": "Next: pricing",
-      "previous": "Previous step",
-      "finish": "Confirm and open the tier form",
-      "defaultName": "Close companion",
-      "defaultDescription": "By joining this tier you support my work and get access to special benefits."
+      "whatPriceBody": "If you start with one tier, {price} a month is a balanced starting point. Alongside it you can add pricier tiers with special benefits.",
+      "previous": "Previous",
+      "next": "Next",
+      "start": "Start creating a tier",
+      "understood": "Got it",
+      "sampleName": "Loyal companion"
     },
     "edit": "Edit",
     "loadError": "Could not load your tiers",
@@ -514,17 +533,18 @@
     "empty": {
       "badge": "Supporter memberships",
       "title": "Set up your membership tiers",
-      "body": "Choose what you offer supporters and build your tiers. You can change any part later.",
-      "incomeTitle": "Income you can count on",
-      "incomeBody": "Steady, predictable monthly income straight from your most loyal supporters, without depending on social media algorithms.",
-      "startTitle": "Start with what you have",
-      "startBody": "Share what you already make; no heavy commitments or extra production needed.",
-      "communityTitle": "Grow your community",
-      "communityBody": "Build a close circle of real fans of your work.",
-      "startGuide": "Start the step-by-step guide",
-      "createDirect": "Create your first tier directly",
+      "body": "Set the benefits and price of each tier so your audience can join your page monthly; you can edit them any time.",
+      "incomeTitle": "Predictable monthly income",
+      "incomeBody": "Earn steady income directly from your loyal fans, without depending on algorithms.",
+      "startTitle": "Start simply with what you already make",
+      "startBody": "Give members exclusive access to the same content you are already producing.",
+      "communityTitle": "Closer ties with real supporters",
+      "communityBody": "Build a close circle of your most loyal audience, talk with them and see accurate member numbers.",
       "sampleBadge": "Sample tier",
-      "sampleName": "Loyal companion"
+      "sampleName": "Loyal companion",
+      "createFirst": "Create your first tier",
+      "sampleImageAlt": "Sample tier image",
+      "join": "Join"
     },
     "priceNote": {
       "label": "About price changes:",
@@ -533,8 +553,11 @@
     "card": {
       "moreBenefits": "+ {count} more benefits",
       "coverAlt": "Cover of {title}",
-      "seatsTaken": "{count} seats taken",
-      "seatsOfCapacity": "{count} / {capacity} seats taken"
+      "benefits": "{count, plural, one {{formatted} benefit} other {{formatted} benefits}}",
+      "members": "{count} current members",
+      "membersOfCapacity": "{count} of {capacity} current members",
+      "posts": "{count} exclusive posts",
+      "noPosts": "No linked posts"
     },
     "builder": {
       "back": "Back to tiers",
@@ -543,17 +566,17 @@
       "publish": "Publish tier",
       "saveChanges": "Save changes",
       "saving": "Saving…",
-      "detailsTitle": "Tier details",
-      "detailsHint": "Set the title, price, description and cover image of this tier.",
+      "detailsTitle": "Tier details and look",
+      "detailsHint": "Set the name, description and cover image of this tier.",
       "optional": "(optional)",
       "required": "required",
       "name": "Tier name",
       "nameHint": "A short, clear title",
       "namePlaceholder": "e.g. Close companion or Gold supporter",
-      "price": "Monthly price",
+      "price": "Monthly subscription price",
       "priceMinimumHint": "At least {amount}",
       "priceUnit": "Toman / month",
-      "priceShortcuts": "Suggested prices:",
+      "priceShortcuts": "Suggested amounts:",
       "description": "Tier description",
       "descriptionHint": "A clear account of what this tier offers makes supporters noticeably more likely to join.",
       "descriptionPlaceholder": "Tell supporters what they get by joining this tier…",
@@ -598,7 +621,9 @@
       "savedToast": "Changes to “{title}” saved",
       "moveBenefitUp": "Move “{title}” up",
       "charCount": "{count} / {max}",
-      "moveBenefitDown": "Move “{title}” down"
+      "moveBenefitDown": "Move “{title}” down",
+      "pricingTitle": "Tier pricing",
+      "pricingHint": "Set the monthly rate of this tier."
     },
     "preview": {
       "title": "Tier card preview",
@@ -629,13 +654,21 @@
       "customDetail": "Write the title of your own benefit. It appears on the tier card and on your public page."
     },
     "delete": {
-      "title": "Delete “{title}”?",
+      "title": "Delete tier “{title}”",
+      "titleWithMembers": "Manage deleting tier “{title}”",
+      "membersLabel": "Active members",
+      "members": "{count} active supporters",
+      "noMembers": "No active members",
+      "postsLabel": "Linked posts",
+      "posts": "{count} exclusive posts",
+      "noPosts": "No linked posts",
       "body": "New members can no longer join this tier. Current members keep access until the period they paid for ends, but they cannot renew it; to stay, they choose another tier.",
       "confirm": "Delete tier",
       "deleting": "Deleting…",
       "error": "Could not delete this tier. Try again."
     },
-    "deletedToast": "Tier “{title}” deleted"
+    "deletedToast": "Tier “{title}” deleted",
+    "createFirst": "Create your first tier"
   },
   "panel": {
     "mainNav": "Main menu",
