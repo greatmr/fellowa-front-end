@@ -34,11 +34,23 @@ export const membershipKeys = {
     ['memberships', 'mutation', name, viewerId] as const,
 }
 
-export function useMembershipsQuery(viewerId: number) {
+/**
+ * `fresh`: read again on every mount and keep nothing, for a screen that
+ * must show what the server holds now (the payment result, FE-PAY-01).
+ */
+export type FreshOption = { fresh?: boolean }
+
+const FRESH = { staleTime: 0, gcTime: 0, refetchOnMount: 'always' } as const
+
+export function useMembershipsQuery(
+  viewerId: number,
+  { fresh = false }: FreshOption = {}
+) {
   return useQuery<Page<SupporterMembership>, ApiError>({
     queryKey: membershipKeys.list(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await listMembershipsAction(viewerId)),
+    ...(fresh ? FRESH : {}),
   })
 }
 
@@ -50,11 +62,15 @@ export function useMembershipsSummaryQuery(viewerId: number) {
   })
 }
 
-export function usePaymentHistoryQuery(viewerId: number) {
+export function usePaymentHistoryQuery(
+  viewerId: number,
+  { fresh = false }: FreshOption = {}
+) {
   return useQuery<SupporterPayment[], ApiError>({
     queryKey: membershipKeys.payments(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await listPaymentHistoryAction(viewerId)),
+    ...(fresh ? FRESH : {}),
   })
 }
 
