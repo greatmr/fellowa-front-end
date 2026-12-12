@@ -26,11 +26,14 @@ export function MemberIdentity({
   member,
   badge,
   avatarClassName,
+  nameClassName,
 }: {
   member: Identity
   /** Beside the name, e.g. the "blocked" badge. */
   badge?: ReactNode
   avatarClassName?: string
+  /** On the name row, e.g. a hover colour from a `group` parent. */
+  nameClassName?: string
 }) {
   const name = useMemberName()(member)
   const avatar = httpUrlOrNull(member.avatar)
@@ -46,7 +49,12 @@ export function MemberIdentity({
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 leading-tight">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
+        <div
+          className={cn(
+            'flex items-center gap-1.5 font-semibold text-foreground',
+            nameClassName
+          )}
+        >
           <bdi className="truncate">{name}</bdi>
           {badge}
         </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Ban, Check, Unlock, X } from 'lucide-react'
+import { Ban, Check, ShieldAlert, Unlock, X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -102,6 +102,9 @@ export function BlockedTab({
           <p className="numeric-price mt-1 text-title-sm font-bold text-red-600 dark:text-red-400">
             {tAudience('kpi.people', { count: total })}
           </p>
+          <p className="mt-0.5 text-label text-muted-foreground">
+            {t('countSub')}
+          </p>
         </Card>
         <Card className="gap-0 rounded-md p-4">
           <p className="text-label text-muted-foreground">{t('last')}</p>
@@ -130,6 +133,22 @@ export function BlockedTab({
           </p>
         </Card>
       </div>
+
+      <Card className="gap-0 rounded-md border-red-500/20 bg-red-50/50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-400">
+            <ShieldAlert className="size-5" aria-hidden />
+          </div>
+          <div>
+            <h3 className="text-body font-bold text-foreground">
+              {t('rulesTitle')}
+            </h3>
+            <p className="mt-1 text-label leading-relaxed text-red-700 dark:text-red-300">
+              {t('rulesBody')}
+            </p>
+          </div>
+        </div>
+      </Card>
 
       <Card className="gap-0 rounded-md p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

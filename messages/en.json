@@ -1917,6 +1917,7 @@
       "blocked": "Blocked"
     },
     "rowMenu": {
+      "details": "View contact details",
       "block": "Block user",
       "unblock": "Unblock"
     },
@@ -1955,6 +1956,9 @@
     },
     "blocked": {
       "count": "Blocked users",
+      "countSub": "Cannot message or support",
+      "rulesTitle": "Rules and limits for blocked users",
+      "rulesBody": "People on this list cannot send you direct messages in chats or join plans. You can restore their access any time with “Unblock”.",
       "last": "Latest block",
       "lastNone": "Nothing recorded yet",
       "searchPlaceholder": "Search blocked users by name, username or reason...",
@@ -1975,8 +1979,22 @@
       "noMatchTitle": "No user matches this search",
       "noMatchBody": "Clear the search to see the full list."
     },
+    "detail": {
+      "title": "Contact details",
+      "pledge": "Monthly pledge",
+      "ltv": "Total paid (LTV)",
+      "joined": "Joined",
+      "access": "Access status",
+      "daysLeft": "{count, number} days left",
+      "blockedNow": "This person is blocked right now",
+      "reason": "Reason: {reason}",
+      "reasonFallback": "Blocked by the creator",
+      "block": "Block user",
+      "unblock": "Unblock"
+    },
     "block": {
       "confirmTitle": "Confirm block",
+      "consequence": "Once blocked, this person cannot send you private messages in chats or join plans.",
       "confirm": "Block user",
       "addTitle": "Block a user",
       "pick": "Choose from your audience",

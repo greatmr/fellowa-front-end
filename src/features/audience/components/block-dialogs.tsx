@@ -144,10 +144,12 @@ function ReasonField({
 
 /**
  * «تایید مسدودسازی کاربر» from a row's menu (`AudienceView.tsx:2847-2908`),
- * for the person on that row. The design's warning paragraph is not ported:
- * what it promises (no comments, no tips) is not what a block does (Q-23,
- * Q-26); the owner's copy is pending. The reason starts empty instead of the
- * design's stock sentence, which would be stored as the owner's reason.
+ * for the person on that row. The consequence sentence (`:2891`) keeps the
+ * clauses the server enforces (no private message: `CHAT_BLOCKED`; no plan:
+ * `SUB_MEMBERSHIP_BLOCKED`) and leaves out «ثبت دیدگاه» and «پرداخت انعام»: a
+ * blocked payer keeps FULL access and can still comment (Q-23, Q-26), and no
+ * tip exists. The reason starts empty instead of the design's stock
+ * sentence, which would be stored as the owner's reason.
  */
 export function BlockConfirmDialog({
   viewerId,
@@ -189,6 +191,9 @@ export function BlockConfirmDialog({
               avatarClassName="size-10 rounded-md"
             />
           </div>
+          <p className="text-label leading-relaxed text-ink-600 dark:text-ink-300">
+            {t('consequence')}
+          </p>
           <ReasonField
             id="block-confirm-reason"
             value={reason}
