@@ -156,7 +156,13 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
   let body: ReactNode
   if (statusQuery.isPending || queries.some((query) => query.isPending)) {
     body = <PaymentsSkeleton />
-  } else if (queries.some((query) => query.data === undefined)) {
+  } else if (
+    queries.some(
+      // The memberships only name each payment's page: without them the rows
+      // read unknown, and the wallet must not disappear over that.
+      (query) => query !== membershipsQuery && query.data === undefined
+    )
+  ) {
     body = (
       <ErrorState
         title={t('loadError.title')}
