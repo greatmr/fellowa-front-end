@@ -7,6 +7,7 @@ const privatePaths = new Set([
   '/audience',
   '/tiers',
   '/payouts',
+  '/payments',
   '/memberships',
   '/settings',
   '/feed',

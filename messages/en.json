@@ -708,15 +708,15 @@
         "category": "Monetization"
       },
       "audience": {
-        "title": "Members and reports",
-        "category": "Insights"
+        "title": "Audience",
+        "category": "Monetization"
       },
       "payouts": {
-        "title": "Earnings and payouts",
-        "category": "Finance"
+        "title": "Reports",
+        "category": "Monetization"
       },
       "payments": {
-        "title": "Payments and memberships",
+        "title": "Payments",
         "category": "Monetization"
       },
       "settings": {
@@ -874,7 +874,8 @@
       "trigger": "Account menu for {name}",
       "unnamed": "Your account",
       "viewPage": "View my page",
-      "memberships": "Payments and memberships",
+      "payments": "Payments",
+      "memberships": "My memberships",
       "settings": "Account settings",
       "logout": "Log out",
       "loggingOut": "Logging out…"
@@ -1676,8 +1677,9 @@
     }
   },
   "payouts": {
-    "title": "Earnings and payouts",
-    "description": "Earnings, sales and payments, fee transparency, and managing your bank account and rial payouts.",
+    "title": "Reports and performance",
+    "description": "Earnings, sales and payments, and fee transparency.",
+    "openPayments": "Wallet and payments",
     "sessionExpired": "Your session ended. Sign in again.",
     "pageRequired": "Payouts belong to your page, and your page starts with its address.",
     "request": {
@@ -1692,10 +1694,9 @@
       "failed": "The payout request was not submitted. Try again."
     },
     "tabs": {
-      "label": "Earnings and payouts sections",
+      "label": "Report sections",
       "overview": "Overview and earnings",
       "history": "Payout history",
-      "methods": "Bank account and IBAN",
       "sales": "Sales and payments"
     },
     "loadError": {
@@ -1778,6 +1779,8 @@
       "title": "Rial payout rules and timing",
       "subtitle": "Direct transfer through the PAYA and Shaparak cycles",
       "minimum": "Minimum withdrawable amount",
+      "holdDays": "Earnings holding period",
+      "holdDaysValue": "{days, plural, one {# day} other {# days}}",
       "footer": "All payouts are made in rials, only to the verified IBAN in the account holder's name."
     },
     "kinds": {
@@ -1856,6 +1859,25 @@
       "copyId": "Copy receipt ID",
       "idCopied": "Receipt ID copied",
       "copyFailed": "The ID was not copied."
+    }
+  },
+  "payments": {
+    "title": "Payments and payouts",
+    "description": "Manage your bank account and IBAN, request a payout in rials and review your transaction history.",
+    "tabs": {
+      "label": "Payments and payouts sections",
+      "overview": "Overview and payout",
+      "methods": "Bank account and IBAN",
+      "payout_history": "Payout history",
+      "payment_history": "My payment history"
+    },
+    "overview": {
+      "recentPayments": "My latest payments",
+      "viewAll": "View all ({count, number})"
+    },
+    "loadError": {
+      "title": "Payments didn't load",
+      "body": "Check your internet connection and try again."
     }
   },
   "audience": {

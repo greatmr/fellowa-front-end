@@ -27,7 +27,8 @@ export function PayoutStatusBadge({ status }: { status: PayoutStatus }) {
 }
 
 /**
- * The payout table (presentation `renderHistoryTable`, `PayoutsView.tsx:429`).
+ * The payout table (presentation `renderPayoutHistoryTable`,
+ * `SupporterPaymentsView.tsx:443-557` @ `4de7f73`).
  * `header` is the overview's compact title row; `empty` is what shows when
  * `rows` is empty — the caller knows whether that is "none yet" or "no match".
  * The prototype's row checkboxes (bulk CSV export) are out: no CSV export

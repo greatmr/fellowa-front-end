@@ -62,7 +62,7 @@ export const appNav: AppNavSection[] = [
       { href: '/tiers', label: 'tiers', icon: PlansIcon },
       { href: '/posts', label: 'posts', icon: PostsIcon },
       { href: '/payouts', label: 'payouts', icon: ReportsIcon },
-      { href: '/memberships', label: 'payments', icon: WalletIcon },
+      { href: '/payments', label: 'payments', icon: WalletIcon },
     ],
   },
   {
@@ -93,6 +93,8 @@ const panelPages: Array<{ href: string; page: PanelPage; exact?: boolean }> = [
   { href: '/tiers', page: 'tiers' },
   { href: '/audience', page: 'audience' },
   { href: '/payouts', page: 'payouts' },
+  { href: '/payments', page: 'payments' },
+  // FE-SUP-01's page until FE-RPT-01 moves it into Reports.
   { href: '/memberships', page: 'payments' },
   { href: '/settings', page: 'settings' },
   { href: '/explore', page: 'explore' },

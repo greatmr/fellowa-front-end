@@ -6,16 +6,18 @@ import { Card } from '@/components/ui/card'
 
 /**
  * The settlement rules card (presentation `renderSettlementGuideCard`,
- * `PayoutsView.tsx:386-427`). Only the minimum is ported, read from
- * `GET /payouts/withdrawals/status`; `null` while the server has none (503).
- * The prototype's other rows are values no source holds: a 24-hour payout
+ * `SupporterPaymentsView.tsx:400-441` @ `4de7f73`). The minimum and the hold
+ * period are read from `GET /payouts/withdrawals/status`; `null` while the
+ * server has none (503). The prototype's other rows are values no source holds: a 24-hour payout
  * time (settlement is manual, Q-03), an automatic Shahkar inquiry (none
  * exists, FQ-44 (b)) and a 6 % fee (the O-1 rate is unset, FQ-43).
  */
 export function SettlementGuideCard({
   minimumPayoutToman,
+  holdDays,
 }: {
   minimumPayoutToman: number | null
+  holdDays: number | null
 }) {
   const t = useTranslations('payouts.guide')
 
@@ -45,6 +47,12 @@ export function SettlementGuideCard({
             ) : (
               <Money amountToman={minimumPayoutToman} />
             )}
+          </dd>
+        </div>
+        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+          <dt className="text-muted-foreground">{t('holdDays')}</dt>
+          <dd className="numeric font-semibold text-foreground">
+            {holdDays === null ? '—' : t('holdDaysValue', { days: holdDays })}
           </dd>
         </div>
       </dl>
