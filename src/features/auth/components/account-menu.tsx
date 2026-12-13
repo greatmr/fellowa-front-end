@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import {
   LogoutIcon,
   OpenPageIcon,
+  PlansIcon,
   ProfileMeIcon,
   SettingsIcon,
   WalletIcon,
@@ -171,8 +172,16 @@ export function AccountMenu({
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem asChild className={itemClass}>
-          <Link href="/memberships">
+          <Link href="/payments">
             <WalletIcon className="size-4 text-ink-500" />
+            {t('payments')}
+          </Link>
+        </DropdownMenuItem>
+        {/* Until FE-RPT-01 moves «عضویت‌های من» into Reports, this is the
+            way to the memberships list and its cancel action. */}
+        <DropdownMenuItem asChild className={itemClass}>
+          <Link href="/memberships">
+            <PlansIcon className="size-4 text-ink-500" />
             {t('memberships')}
           </Link>
         </DropdownMenuItem>

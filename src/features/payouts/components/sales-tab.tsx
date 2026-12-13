@@ -25,6 +25,7 @@ import {
   type EarningKind,
   type EarningsSummary,
 } from '@/features/payouts/types/payouts'
+import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
 type KindFilter = 'all' | EarningKind
@@ -45,7 +46,6 @@ export function SalesTab({
   loadingMore,
   loadMoreFailed,
   onLoadMore,
-  onHistory,
 }: {
   earnings: EarningsSummary
   items: readonly Earning[]
@@ -55,7 +55,6 @@ export function SalesTab({
   loadingMore: boolean
   loadMoreFailed: boolean
   onLoadMore: () => void
-  onHistory: () => void
 }) {
   const t = useTranslations('payouts')
   const format = useFormatter()
@@ -118,9 +117,11 @@ export function SalesTab({
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="dark" onClick={onHistory}>
-              <FileText aria-hidden />
-              {t('tabs.history')}
+            <Button asChild variant="dark">
+              <Link href="/payments?tab=payout_history">
+                <FileText aria-hidden />
+                {t('tabs.history')}
+              </Link>
             </Button>
           </div>
         </div>

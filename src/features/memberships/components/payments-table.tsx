@@ -82,7 +82,7 @@ export function PaymentsTable({
                   key={row.id}
                   className="transition-colors hover:bg-muted/50"
                 >
-                  <td className="px-4 py-3.5 whitespace-nowrap text-muted-foreground tabular-nums">
+                  <td className="numeric px-4 py-3.5 whitespace-nowrap text-muted-foreground">
                     {row.date}
                   </td>
                   <td className="px-4 py-3.5 font-semibold whitespace-nowrap text-foreground">
@@ -91,7 +91,7 @@ export function PaymentsTable({
                   <td className="px-4 py-3.5 whitespace-nowrap text-ink-700 dark:text-ink-200">
                     {t('typeMembership')}
                   </td>
-                  <td className="px-4 py-3.5 font-semibold whitespace-nowrap text-foreground tabular-nums">
+                  <td className="numeric-price px-4 py-3.5 font-semibold whitespace-nowrap text-foreground">
                     <Money amountToman={row.amountToman} />
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">

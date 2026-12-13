@@ -38,7 +38,10 @@ const FILTERS = [
   'on_hold',
 ] as const satisfies readonly PayoutStatusFilter[]
 
-/** History tab (presentation `PayoutsView.tsx:1166-1254`). */
+/**
+ * The payout history tab (presentation `SupporterPaymentsView.tsx:897-981` @
+ * `4de7f73`). No row selection, so no selection bar (FQ-59).
+ */
 export function PayoutHistoryTab({ payouts }: { payouts: readonly Payout[] }) {
   const t = useTranslations('payouts.history')
   const tStatus = useTranslations('payouts.status')
@@ -59,11 +62,12 @@ export function PayoutHistoryTab({ payouts }: { payouts: readonly Payout[] }) {
           <SearchIcon className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-ink-400" />
           <Input
             type="text"
+            inputSize="sm"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             aria-label={t('searchPlaceholder')}
             placeholder={t('searchPlaceholder')}
-            className="ps-9.5 pe-9 text-body-sm font-medium md:text-body-sm"
+            className="ps-9.5 pe-9"
           />
           {search ? (
             <button

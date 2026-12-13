@@ -1,51 +1,34 @@
 'use client'
 
-import { CreditCard, ReceiptText, RotateCcw, Users, X } from 'lucide-react'
+import { CreditCard, ReceiptText, Users } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
-import { SearchIcon } from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  useMembershipsQuery,
-  useMembershipsSummaryQuery,
-  usePaymentHistoryQuery,
-} from '@/features/memberships/api/memberships-hooks'
+import { useMembershipsSummaryQuery } from '@/features/memberships/api/memberships-hooks'
 import { CancelMembershipDialog } from '@/features/memberships/components/cancel-membership-dialog'
 import {
   MembershipsEmpty,
   MembershipsGrid,
 } from '@/features/memberships/components/membership-card'
 import {
-  PaymentsEmpty,
-  PaymentsTable,
-  type PaymentRow,
-} from '@/features/memberships/components/payments-table'
-import {
-  filterMemberships,
-  matchesPaymentSearch,
-  pagesByTier,
-} from '@/features/memberships/lib/filter-memberships'
-import { DATE_FORMAT } from '@/features/memberships/lib/date-format'
+  NoPayments,
+  PaymentHistoryTab,
+} from '@/features/memberships/components/payment-history-tab'
+import { PaymentsTable } from '@/features/memberships/components/payments-table'
+import { SearchField } from '@/features/memberships/components/search-field'
+import { usePaymentRows } from '@/features/memberships/hooks/use-payment-rows'
+import { filterMemberships } from '@/features/memberships/lib/filter-memberships'
 import type {
   MembershipsSummary,
   SupporterMembership,
 } from '@/features/memberships/types/memberships'
 import { Link } from '@/i18n/navigation'
-import { publicPageTitle } from '@/lib/page-name'
 import { cn, isOneOf } from '@/lib/utils'
 
 /** The design's three tabs, in its order (`SupporterPaymentsView.tsx:169-173`). */
@@ -55,17 +38,6 @@ type Tab = (typeof TABS)[number]
 /** Cards and rows in the overview (`:214`, `:583`). */
 const PREVIEW_CARDS = 4
 const PREVIEW_ROWS = 5
-
-/**
- * The filter values that exist in the data. The design also offers yearly,
- * tip and single-post types and a «ناموفق» status: yearly billing has no
- * basis in the schema (FQ-11/FQ-40), tips and single-post purchase are
- * deferred (FQ-13/FQ-31), and `GET /payouts/history` lists paid payments only.
- */
-const TYPE_FILTERS = ['all', 'membership'] as const
-const STATUS_FILTERS = ['all', 'paid'] as const
-type TypeFilter = (typeof TYPE_FILTERS)[number]
-type StatusFilter = (typeof STATUS_FILTERS)[number]
 
 const TAB_TRIGGER =
   'group relative flex-none gap-2 rounded-none border-0 px-4 py-2.5 text-body font-normal text-muted-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-foreground'
@@ -86,28 +58,18 @@ export function SupporterPaymentsView({ viewerId }: { viewerId: number }) {
   const [membershipSearch, setMembershipSearch] = useState('')
   const [toCancel, setToCancel] = useState<SupporterMembership | null>(null)
 
-  const listQuery = useMembershipsQuery(viewerId)
+  const {
+    rows: paymentRows,
+    membershipsQuery: listQuery,
+    historyQuery,
+  } = usePaymentRows(viewerId)
   const summaryQuery = useMembershipsSummaryQuery(viewerId)
-  const historyQuery = usePaymentHistoryQuery(viewerId)
   const queries = [listQuery, summaryQuery, historyQuery]
 
   const all = listQuery.data?.items ?? []
   // The design lists active memberships; a cancelled one leaves the list
   // (its `handleCancelMembership`), and an expired one is over.
   const memberships = all.filter((item) => item.status === 'active')
-  const pages = pagesByTier(all)
-  const formatDate = (iso: string) =>
-    format.dateTime(new Date(iso), DATE_FORMAT)
-  const paymentRows: PaymentRow[] = (historyQuery.data ?? []).map((payment) => {
-    const page = payment.tierId === null ? undefined : pages.get(payment.tierId)
-    return {
-      id: payment.id,
-      date: formatDate(payment.paidAt ?? payment.createdAt),
-      pageName: page ? (publicPageTitle(page)?.name ?? null) : null,
-      amountToman: payment.amountToman,
-      trackingCode: payment.trackingCode,
-    }
-  })
 
   const tabCount = (value: Tab): number | null =>
     value === 'memberships'
@@ -189,7 +151,7 @@ export function SupporterPaymentsView({ viewerId }: { viewerId: number }) {
                 ) : null}
               </div>
             }
-            empty={<NoPayments />}
+            empty={<NoPayments action={<DiscoverButton />} />}
           />
         </TabsContent>
 
@@ -215,7 +177,10 @@ export function SupporterPaymentsView({ viewerId }: { viewerId: number }) {
         </TabsContent>
 
         <TabsContent value="history">
-          <HistoryTab rows={paymentRows} />
+          <PaymentHistoryTab
+            rows={paymentRows}
+            emptyAction={<DiscoverButton />}
+          />
         </TabsContent>
       </>
     )
@@ -381,169 +346,13 @@ function KpiHead({
   )
 }
 
-function SearchField({
-  value,
-  onChange,
-  placeholder,
-  className,
-}: {
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  className?: string
-}) {
-  const t = useTranslations('memberships.search')
-  return (
-    <div className={cn('relative', className)}>
-      <SearchIcon className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-ink-400" />
-      <Input
-        type="text"
-        inputSize="sm"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={placeholder}
-        placeholder={placeholder}
-        className="ps-9.5 pe-9"
-      />
-      {value ? (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label={t('clear')}
-          className="absolute inset-y-0 end-3 my-auto flex size-5 cursor-pointer items-center justify-center rounded-sm text-ink-400 hover:bg-ink-900/5 hover:text-ink-700 dark:hover:bg-white/10"
-        >
-          <X className="size-3.5" aria-hidden />
-        </button>
-      ) : null}
-    </div>
-  )
-}
-
-/** None yet (`:310-340`): the design's call to discover creators. */
-function NoPayments() {
+/** The empty history's call (`:310-340` @ `cfc9734`). */
+function DiscoverButton() {
   const t = useTranslations('memberships')
   return (
-    <PaymentsEmpty
-      title={t('history.emptyTitle')}
-      description={t('history.emptyBody')}
-      action={
-        <Button asChild size="sm">
-          <Link href="/explore">{t('discover')}</Link>
-        </Button>
-      }
-    />
-  )
-}
-
-/** The history tab (`:619-719`): search, type and status, then the table. */
-function HistoryTab({ rows }: { rows: readonly PaymentRow[] }) {
-  const t = useTranslations('memberships')
-  const [search, setSearch] = useState('')
-  const [type, setType] = useState<TypeFilter>('all')
-  const [status, setStatus] = useState<StatusFilter>('all')
-
-  const filtering = search !== '' || type !== 'all' || status !== 'all'
-  const clear = () => {
-    setSearch('')
-    setType('all')
-    setStatus('all')
-  }
-  // Every listed payment is a paid membership payment, so the two selects
-  // keep every row; the search reads what each row shows.
-  const filtered = rows.filter((row) =>
-    matchesPaymentSearch(search, [
-      row.pageName ?? t('history.unknownPage'),
-      row.trackingCode,
-      row.date,
-      t('history.typeMembership'),
-    ])
-  )
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField
-          value={search}
-          onChange={setSearch}
-          placeholder={t('search.history')}
-          className="max-w-md flex-1"
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={type}
-            onValueChange={(value) => {
-              if (isOneOf(TYPE_FILTERS, value)) setType(value)
-            }}
-          >
-            <SelectTrigger
-              aria-label={t('history.typeFilter')}
-              className="w-40"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('history.typeAll')}</SelectItem>
-              <SelectItem value="membership">
-                {t('history.typeMembership')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={status}
-            onValueChange={(value) => {
-              if (isOneOf(STATUS_FILTERS, value)) setStatus(value)
-            }}
-          >
-            <SelectTrigger
-              aria-label={t('history.statusFilter')}
-              className="w-36"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('history.statusAll')}</SelectItem>
-              <SelectItem value="paid">{t('history.paid')}</SelectItem>
-            </SelectContent>
-          </Select>
-          {filtering ? (
-            <button
-              type="button"
-              onClick={clear}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-2 text-label font-medium text-link hover:bg-brand-50 dark:hover:bg-brand-500/10"
-            >
-              <RotateCcw className="size-3.5" aria-hidden />
-              {t('history.clear')}
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      <PaymentsTable
-        rows={filtered}
-        empty={
-          rows.length === 0 ? (
-            <NoPayments />
-          ) : (
-            <PaymentsEmpty
-              title={t('history.noMatchTitle')}
-              description={t('history.noMatchBody')}
-              action={
-                filtering ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={clear}
-                  >
-                    {t('history.clearFilters')}
-                  </Button>
-                ) : null
-              }
-            />
-          )
-        }
-      />
-    </div>
+    <Button asChild size="sm">
+      <Link href="/explore">{t('discover')}</Link>
+    </Button>
   )
 }
 
