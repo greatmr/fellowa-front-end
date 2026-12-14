@@ -105,7 +105,7 @@ describe('TierManager', () => {
         within(guide).getByRole('button', { name: m.guide.next })
       )
       await user.click(
-        within(guide).getByRole('button', { name: m.guide.finish })
+        within(guide).getByRole('button', { name: m.guide.understood })
       )
       await user.click(
         screen.getByRole('button', { name: m.builder.addBenefit })

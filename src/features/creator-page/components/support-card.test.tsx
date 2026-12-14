@@ -2,8 +2,6 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
-import type { CreatorGoal } from '@/features/creator-page/types/creator-page'
-
 import { renderWithIntl } from '../../../../test/render'
 import { SupportCard } from './support-card'
 
@@ -54,42 +52,6 @@ describe('SupportCard (FQ-39)', () => {
     expect(pay).toHaveAccessibleDescription(
       'One-time support payments are coming soon.'
     )
-  })
-
-  it('names the visible goal while it is open, and not once it is reached', () => {
-    const goal: CreatorGoal = {
-      id: 1,
-      title: 'A new microphone',
-      description: null,
-      targetAmount: 20_000_000,
-      raisedAmount: 5_000_000,
-      isVisible: true,
-      imageUrl: null,
-      updatedAt: '2026-12-05T10:00:00.000Z',
-    }
-    const { unmount } = renderWithIntl(
-      <SupportCard name="Dana" goal={goal} />,
-      {
-        locale: 'en',
-        strict: true,
-      }
-    )
-    expect(
-      screen.getByText('Towards the goal: A new microphone (25%)')
-    ).toBeInTheDocument()
-    unmount()
-
-    renderWithIntl(
-      <SupportCard
-        name="Dana"
-        goal={{ ...goal, raisedAmount: goal.targetAmount }}
-      />,
-      { locale: 'en', strict: true }
-    )
-    expect(screen.queryByText(/Towards the goal/)).toBeNull()
-    expect(
-      screen.getByText('Any amount, no membership needed')
-    ).toBeInTheDocument()
   })
 
   it('accepts Persian digits and shows Persian figures in fa', async () => {

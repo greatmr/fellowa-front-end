@@ -36,6 +36,28 @@ export function retiredPanelRedirects() {
   ])
 }
 
+/**
+ * FE-RPT-01 (FQ-56): the supporter's memberships moved into Reports. Kept out
+ * of `currentPanelPath`: a saved `returnTo=/memberships` stays a private path
+ * and this redirect carries it on after sign-in.
+ */
+const MEMBERSHIPS_DESTINATION = '/payouts?tab=subscriptions&scope=memberships'
+
+export function movedPageRedirects() {
+  return [
+    {
+      source: '/memberships',
+      destination: MEMBERSHIPS_DESTINATION,
+      permanent: true,
+    },
+    {
+      source: '/:locale(fa|en)/memberships',
+      destination: `/:locale${MEMBERSHIPS_DESTINATION}`,
+      permanent: true,
+    },
+  ]
+}
+
 const staticRoutes = new Map<string, string>(
   RETIRED_PANEL_ROUTES.filter(([path]) => !path.includes(':'))
 )

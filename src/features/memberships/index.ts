@@ -1,5 +1,11 @@
 /** Public surface other features and routes may use. */
-export { SupporterPaymentsView } from '@/features/memberships/components/supporter-payments-view'
+export { CancelMembershipDialog } from '@/features/memberships/components/cancel-membership-dialog'
+export {
+  MembershipsEmpty,
+  MembershipsGrid,
+} from '@/features/memberships/components/membership-card'
+export { SearchField } from '@/features/memberships/components/search-field'
+export { filterMemberships } from '@/features/memberships/lib/filter-memberships'
 export {
   NoPayments,
   PaymentHistoryTab,
@@ -9,9 +15,11 @@ export { usePaymentRows } from '@/features/memberships/hooks/use-payment-rows'
 export {
   membershipKeys,
   useMembershipsQuery,
+  useMembershipsSummaryQuery,
   usePaymentHistoryQuery,
 } from '@/features/memberships/api/memberships-hooks'
 export type {
+  MembershipsSummary,
   SupporterMembership,
   SupporterPayment,
 } from '@/features/memberships/types/memberships'

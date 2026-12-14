@@ -46,6 +46,7 @@ import {
   type TierOption,
 } from '@/features/audience/components/audience-filter-dialog'
 import { MemberIdentity } from '@/features/audience/components/member-identity'
+import { AudienceKpis } from '@/features/audience/components/audience-kpis'
 import { PlanBadge } from '@/features/audience/components/plan-badge'
 import { useDebouncedValue } from '@/features/audience/hooks/use-debounced-value'
 import {
@@ -62,7 +63,6 @@ import {
   AUDIENCE_SORTS,
   type AudienceMember,
   type AudienceSort,
-  type AudienceSummary,
   type MemberIdentity as Identity,
 } from '@/features/audience/types/audience'
 import { cn, isOneOf } from '@/lib/utils'
@@ -145,7 +145,7 @@ export function RelationshipTab({
 
   return (
     <>
-      <Kpis summary={summaryQuery.data} />
+      <AudienceKpis summary={summaryQuery.data} className="mb-5" />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-lg flex-1">
@@ -360,74 +360,6 @@ export function RelationshipTab({
  * tips are out of scope) and «مجموع درآمد حاصل از اعضای فعلی» names what the
  * server sums: net of every paid payment, all time (FQ-45 (b)).
  */
-function Kpis({ summary }: { summary: AudienceSummary }) {
-  const t = useTranslations('audience.kpi')
-  const format = useFormatter()
-  const rate = summary.churn.ratePercent
-
-  return (
-    <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Kpi
-        label={t('paying')}
-        value={t('people', { count: summary.payingCount })}
-        sub={t('payingSub')}
-      />
-      <Kpi
-        label={t('ltv')}
-        value={<Money amountToman={summary.totalLtvToman} />}
-        sub={t('ltvSub')}
-      />
-      <Kpi
-        label={t('churn')}
-        value={
-          rate === null
-            ? '—'
-            : t('churnValue', {
-                rate: format.number(Number(rate), {
-                  maximumFractionDigits: 2,
-                }),
-              })
-        }
-        sub={t('churnSub', {
-          lapsed: summary.churn.lapsed,
-          base: summary.churn.base,
-        })}
-      />
-      <Kpi
-        label={t('average')}
-        value={
-          summary.averageLtvToman === null ? (
-            '—'
-          ) : (
-            <Money amountToman={summary.averageLtvToman} />
-          )
-        }
-        sub={t('averageSub')}
-      />
-    </div>
-  )
-}
-
-function Kpi({
-  label,
-  value,
-  sub,
-}: {
-  label: string
-  value: ReactNode
-  sub: string
-}) {
-  return (
-    <Card className="gap-0 p-4">
-      <p className="text-label text-muted-foreground">{label}</p>
-      <p className="numeric-price mt-1 text-title-sm font-bold text-foreground">
-        {value}
-      </p>
-      <p className="mt-0.5 text-label text-muted-foreground">{sub}</p>
-    </Card>
-  )
-}
-
 function AudienceTable({
   rows,
   onBlock,

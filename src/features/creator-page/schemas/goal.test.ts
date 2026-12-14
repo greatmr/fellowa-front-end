@@ -17,6 +17,7 @@ const messages = {
   titleLength: 'titleLength',
   descriptionLength: 'descriptionLength',
   targetRequired: 'targetRequired',
+  targetTooLow: 'targetTooLow',
   targetRange: 'targetRange',
   raisedRange: 'raisedRange',
 }

@@ -281,9 +281,7 @@ export function FeeTransparencyCard({
               {t('platform', { percent: percent(platformPercent) })}
             </dt>
             <dd className="numeric-price mt-1 font-semibold text-red-600 dark:text-red-400">
-              {t('deduction', {
-                amount: formatMoney(example.platformFeeToman),
-              })}
+              <Money amountToman={example.platformFeeToman} negative />
             </dd>
           </div>
           <div className="p-3.5">
@@ -291,9 +289,7 @@ export function FeeTransparencyCard({
               {t('gateway', { percent: percent(gatewayPercent) })}
             </dt>
             <dd className="numeric-price mt-1 font-semibold text-red-600 dark:text-red-400">
-              {t('deduction', {
-                amount: formatMoney(example.gatewayFeeToman),
-              })}
+              <Money amountToman={example.gatewayFeeToman} negative />
             </dd>
           </div>
           <div className="bg-money-50/40 p-3.5 dark:bg-money-500/6">
