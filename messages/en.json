@@ -320,7 +320,7 @@
         "benefit2": "Step-by-step lessons in design techniques",
         "benefit3": "Access to a private gallery of work in progress"
       },
-      "supporters": "\u2066+240\u2069 supporters this month"
+      "supporters": "⁦+240⁩ supporters this month"
     },
     "features": {
       "support": {
@@ -345,7 +345,7 @@
         "cheer": "Great work, keep going!",
         "newSupporters": {
           "label": "New supporters this week",
-          "value": "\u2066+18\u2069"
+          "value": "⁦+18⁩"
         }
       },
       "tiers": {
@@ -869,7 +869,7 @@
           "title": "You have not set a studio funding goal yet",
           "body": "Like top streamers and creators, set a goal for upgrading your equipment (such as a gaming monitor, a sound card or a microphone) so supporters can help your studio grow with one-time support.",
           "create": "Set your first funding goal",
-          "illustrationDonation": "\u2066+50,000\u2069 donation"
+          "illustrationDonation": "⁦+50,000⁩ donation"
         }
       }
     },
@@ -1055,7 +1055,8 @@
         "titleNew": "Set a goal",
         "titleEdit": "Edit your goal",
         "raisedHint": "This amount is calculated automatically from recorded support",
-        "completed": "Your goal is complete!"
+        "completed": "Your goal is complete!",
+        "remaining": "{amount} left to reach the goal"
       },
       "defaultCategory": "Active goal",
       "supportLine": "Your one-time support goes straight towards this goal.",
@@ -1699,7 +1700,8 @@
     "tabs": {
       "label": "Report sections",
       "subscriptions": "Subscriptions",
-      "earnings": "Earnings and sales"
+      "earnings": "Earnings and sales",
+      "goals": "Goals"
     },
     "loadError": {
       "title": "Reports did not load",
@@ -1925,6 +1927,77 @@
       "percent": "{value}%",
       "noTier": "Followers without a membership (no tier)",
       "noTierValue": "{count, number} of {total, number}"
+    },
+    "goals": {
+      "kpi": {
+        "total": "Goals in total",
+        "count": "{count, plural, one {# goal} other {# goals}}",
+        "totalNote": "{active, number} active · {completed, number} completed",
+        "raised": "Raised for goals",
+        "raisedNote": "Of {target} in targets",
+        "closed": "Ended and canceled goals",
+        "closedNote": "{ended, number} ended · {canceled, number} canceled"
+      },
+      "searchPlaceholder": "Search goal titles and descriptions…",
+      "clearSearch": "Clear search",
+      "create": "Set a new goal",
+      "filterLabel": "Goal status:",
+      "all": "All",
+      "chip": "{label} ({count, number})",
+      "status": {
+        "active": "Active",
+        "completed": "Completed",
+        "ended": "Ended",
+        "canceled": "Canceled",
+        "paused": "Paused"
+      },
+      "statusDescription": {
+        "active": "Shown on the public page and accepting support",
+        "completed": "Reached 100% of the target amount",
+        "ended": "The creator ended this goal",
+        "canceled": "Canceled by the creator before completion",
+        "paused": "Hidden from the public page for now"
+      },
+      "columns": {
+        "title": "Goal",
+        "status": "Status",
+        "progress": "Progress",
+        "dates": "Created / ended",
+        "actions": "Actions"
+      },
+      "defaultSubtitle": "Page goal",
+      "progress": "of {target} ({percent})",
+      "started": "Started: {date}",
+      "endedOn": "Ended: {date}",
+      "details": "Details",
+      "editLabel": "Edit {title}",
+      "emptyTitle": "No goals yet",
+      "emptyBody": "Set a goal to follow its support and whether it was completed or ended.",
+      "createFirst": "Set your first goal",
+      "noMatchTitle": "No goal matches this status or search",
+      "noMatchBody": "Change the search or the status filter.",
+      "showAll": "Show all goals",
+      "loadMore": "Show more",
+      "loadingMore": "Loading…",
+      "loadMoreFailed": "The rest of the list didn't load.",
+      "detail": {
+        "title": "Goal report and status",
+        "target": "Target: {target} ({percent})",
+        "funded": "The target amount is fully funded",
+        "remaining": "{amount} remaining",
+        "createdAt": "Created",
+        "endedAt": "Ended / status changed",
+        "ongoing": "In progress",
+        "complete": "Mark completed",
+        "end": "End goal",
+        "cancel": "Cancel goal",
+        "reactivate": "Reactivate",
+        "edit": "Edit",
+        "close": "Close",
+        "changed": "Goal “{title}” is now “{status}”",
+        "refused": "That status change is no longer possible. The list was reloaded.",
+        "failed": "The goal's status didn't change. Try again."
+      }
     }
   },
   "payments": {

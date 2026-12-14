@@ -30,6 +30,10 @@ const goal: CreatorGoal = {
   isVisible: true,
   imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
+  status: 'active' as const,
+  createdAt: '2026-12-05T10:00:00.000Z',
+  endedAt: null,
+  remainingToman: 0,
 }
 
 function renderCard(

@@ -121,10 +121,22 @@ export type CreatorCollection = {
   postCount: number
 }
 
+/** Where a goal is in its life (BE-USER-14, FQ-57); visitors see `active` only. */
+export const GOAL_STATUSES = [
+  'active',
+  'completed',
+  'ended',
+  'canceled',
+  'paused',
+] as const
+
+export type CreatorGoalStatus = (typeof GOAL_STATUSES)[number]
+
 /**
- * The page's goal (BE-USER-09, FQ-38): one per page, its amounts entered by
- * the creator in integer Toman; display only (no payment computes them, and
- * `raisedAmount` may exceed `targetAmount`).
+ * A goal of a page (BE-USER-09/14, FQ-38, FQ-57): one active goal per page,
+ * with its history. Amounts are entered by the creator in integer Toman;
+ * display only (no payment computes them, and `raisedAmount` may exceed
+ * `targetAmount`).
  */
 export type CreatorGoal = {
   id: number
@@ -132,6 +144,12 @@ export type CreatorGoal = {
   description: string | null
   targetAmount: number
   raisedAmount: number
+  status: CreatorGoalStatus
+  createdAt: string
+  /** Set for a `completed`, `ended` or `canceled` goal. */
+  endedAt: string | null
+  /** `targetAmount - raisedAmount`, never below 0: the back-end's figure. */
+  remainingToman: number
   /** `false` hides it from visitors; only its owner reads it then. */
   isVisible: boolean
   /**
@@ -140,6 +158,21 @@ export type CreatorGoal = {
    */
   imageUrl: string | null
   updatedAt: string
+}
+
+/** A page of `GET /user/goals`, newest first. */
+export type GoalsPage = {
+  items: CreatorGoal[]
+  total: number
+  nextPage: number | null
+}
+
+/** `GET /user/goals/summary`: every goal of the page, canceled included. */
+export type GoalsSummary = {
+  total: number
+  byStatus: Record<CreatorGoalStatus, number>
+  raisedTotalToman: number
+  targetTotalToman: number
 }
 
 /** `PUT /user/goal` (`UpdateGoalDto`): the whole goal. */

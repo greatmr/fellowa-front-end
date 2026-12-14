@@ -48,6 +48,10 @@ const goal = {
   isVisible: true,
   imageUrl: null,
   updatedAt: '2026-12-05T10:00:00.000Z',
+  status: 'active' as const,
+  createdAt: '2026-12-05T10:00:00.000Z',
+  endedAt: null,
+  remainingToman: 0,
 }
 const payload = {
   title: 'New microphone',
@@ -223,7 +227,7 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
       new File(['jpeg'], 'goal-mic.jpg', { type: 'image/jpeg' })
     )
 
-    expect(await uploadOwnGoalImageAction(42, form)).toEqual({
+    expect(await uploadOwnGoalImageAction(42, 1, form)).toEqual({
       ok: true,
       data: { ...goal, imageUrl },
     })
@@ -241,7 +245,7 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
     const form = new FormData()
     form.append('image', new File(['x'], 'goal.svg', { type: 'image/svg+xml' }))
 
-    expect(await uploadOwnGoalImageAction(42, form)).toEqual({
+    expect(await uploadOwnGoalImageAction(42, 1, form)).toEqual({
       ok: false,
       status: 400,
       code: 'INVALID_REQUEST',
@@ -258,7 +262,7 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
     const form = new FormData()
     form.append('image', new File(['png'], 'a.png', { type: 'image/png' }))
 
-    expect(await uploadOwnGoalImageAction(42, form)).toEqual(
+    expect(await uploadOwnGoalImageAction(42, 1, form)).toEqual(
       expect.objectContaining({
         ok: false,
         status: 404,
@@ -279,7 +283,7 @@ describe('goal server boundary (BE-USER-09, FE-PAGE-05)', () => {
       })
     )
 
-    expect(await deleteOwnGoalImageAction(42)).toEqual({
+    expect(await deleteOwnGoalImageAction(42, 1)).toEqual({
       ok: true,
       data: goal,
     })
