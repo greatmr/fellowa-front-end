@@ -1701,6 +1701,7 @@
       "label": "Report sections",
       "subscriptions": "Subscriptions",
       "earnings": "Earnings and sales",
+      "posts": "Posts",
       "goals": "Goals"
     },
     "loadError": {
@@ -1998,6 +1999,53 @@
         "refused": "That status change is no longer possible. The list was reloaded.",
         "failed": "The goal's status didn't change. Try again."
       }
+    },
+    "posts": {
+      "unpublished": "Your page is not published yet. Once you publish it, post view statistics are recorded live.",
+      "totalViews": "Total views",
+      "seenCount": "{count, number} seen",
+      "chartTitle": "Total post views",
+      "chartSubtitle": "Includes how often your posts were shown and read on your Fellowa page and in members’ feeds.",
+      "stepLabel": "Chart series",
+      "steps": {
+        "views": "Shown on page",
+        "viewers": "Seen"
+      },
+      "viewsCount": "{count, plural, one {# view} other {# views}}",
+      "noData": "There is no data to show",
+      "noDataNoPosts": "After you publish your first post, the views and reading trend appears here.",
+      "noDataWindow": "Nothing has been recorded in this view yet.",
+      "performance": "Performance by post",
+      "reach": "Views and engagement",
+      "accessLabel": "Access:",
+      "access": {
+        "all": "All posts",
+        "free": "Public post",
+        "members": "Members only",
+        "draft": "Draft"
+      },
+      "columns": {
+        "post": "Latest posts",
+        "access": "Access",
+        "status": "Status",
+        "views": "Impressions",
+        "viewers": "Seen",
+        "likes": "Likes"
+      },
+      "untitled": "Untitled post",
+      "badge": {
+        "free": "Public",
+        "members": "Members",
+        "published": "Published",
+        "draft": "Draft"
+      },
+      "emptyTitle": "No data yet",
+      "emptyBody": "After you publish your first post, its views, reads and likes appear here.",
+      "noMatchTitle": "No post matches this filter",
+      "noMatchBody": "Change the access filter to see other posts.",
+      "createFirst": "Create your first post",
+      "showAll": "Show all posts",
+      "manage": "Manage and edit posts"
     }
   },
   "payments": {

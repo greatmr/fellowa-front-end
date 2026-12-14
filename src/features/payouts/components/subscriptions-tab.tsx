@@ -141,6 +141,7 @@ export function SubscriptionsTab({
         <>
           {page.publish && !page.publish.published ? (
             <UnpublishedCard
+              text={t('unpublished')}
               viewerId={viewerId}
               blocked={page.publish.blocked}
             />
@@ -207,18 +208,19 @@ function MyPage({
 }
 
 /** «صفحه شما هنوز منتشر نشده است» (`PayoutsView.tsx:1093-1112`). */
-function UnpublishedCard({
+export function UnpublishedCard({
+  text,
   viewerId,
   blocked,
 }: {
+  text: string
   viewerId: number
   blocked: boolean
 }) {
-  const t = useTranslations('payouts')
   return (
     <Card className="flex-row flex-wrap items-center justify-between gap-3 bg-ink-50/70 px-4 py-3 dark:bg-white/3">
       <p className="text-label font-medium text-ink-700 dark:text-ink-200">
-        {t('unpublished')}
+        {text}
       </p>
       <PublishPageProvider viewerId={viewerId}>
         <PublishButton

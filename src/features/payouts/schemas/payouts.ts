@@ -1,6 +1,11 @@
 import { z } from 'zod'
 
 import {
+  INSIGHTS_ACCESS,
+  INSIGHTS_PERIODS,
+  INSIGHTS_WINDOWS,
+  type PostInsights,
+  type PostInsightsPage,
   EARNING_KINDS,
   EARNINGS_PERIODS,
   PAYOUT_REFUSALS,
@@ -232,3 +237,60 @@ export const earningsPageNumberSchema = z.number().int().positive().safe()
 /** `@MaxLength(100)` on the earnings list's `q`. */
 export const EARNINGS_QUERY_MAX = 100
 export const earningsQuerySchema = z.string().max(EARNINGS_QUERY_MAX)
+
+const tally = z.number().int().nonnegative()
+
+const postInsightsSchema = z.object({
+  timeZone: z.string().min(1),
+  totals: z.object({ views: tally, viewers: tally, publishedCount: tally }),
+  series: z.object({
+    period: z.enum(INSIGHTS_PERIODS),
+    buckets: z.array(
+      z.object({ startsAt: z.string(), views: tally, viewers: tally })
+    ),
+  }),
+})
+
+const postInsightsPageSchema = z.object({
+  items: z.array(
+    z.object({
+      post: z.object({
+        id: z.number().int().positive(),
+        title: z.string().nullable(),
+        status: z.string(),
+        publishedAt: z.string().nullable(),
+      }),
+      access: z.enum(['free', 'members']),
+      views: tally,
+      viewers: tally,
+      likes: tally,
+    })
+  ),
+  page: z.object({
+    total: tally,
+    next: z.number().int().positive().nullable(),
+  }),
+})
+
+/** `GET /content/insights`. */
+export function parsePostInsights(value: unknown): PostInsights {
+  return parseEnvelope(postInsightsSchema, value, invalid)
+}
+
+/** `GET /content/insights/posts`. */
+export function parsePostInsightsPage(value: unknown): PostInsightsPage {
+  const raw = parseEnvelope(postInsightsPageSchema, value, invalid)
+  return { items: raw.items, total: raw.page.total, nextPage: raw.page.next }
+}
+
+/** The server actions' re-check of what goes into the query string. */
+export const insightsRequestSchema = z.object({
+  window: z.enum(INSIGHTS_WINDOWS),
+  period: z.enum(INSIGHTS_PERIODS),
+})
+
+export const insightsListRequestSchema = z.object({
+  window: z.enum(INSIGHTS_WINDOWS),
+  access: z.enum(INSIGHTS_ACCESS),
+  page: z.number().int().positive(),
+})
