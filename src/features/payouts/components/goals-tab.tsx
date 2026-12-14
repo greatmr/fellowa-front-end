@@ -433,7 +433,7 @@ function GoalRow({
         <div className="inline-flex items-center gap-1">
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onDetails}
             className="h-8 px-2.5 text-label"
@@ -442,7 +442,7 @@ function GoalRow({
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             onClick={onEdit}
             aria-label={t('editLabel', { title: goal.title })}
