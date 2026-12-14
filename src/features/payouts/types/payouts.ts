@@ -44,6 +44,8 @@ export type WithdrawalStatus = {
   hasPayoutMethod: boolean
   openPayout: Payout | null
   refusal: PayoutRefusal | null
+  /** The sum of the page's `paid` payouts, all time (BE-PAY-13). */
+  paidOutTotalToman: number
 }
 
 /**

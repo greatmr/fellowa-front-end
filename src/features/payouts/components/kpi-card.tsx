@@ -18,6 +18,7 @@ export function KpiCard({
   labelClassName = 'text-muted-foreground',
   valueClassName = 'text-foreground',
   unitClassName = 'text-muted-foreground',
+  note,
 }: {
   label: string
   icon: ReactNode
@@ -27,6 +28,8 @@ export function KpiCard({
   labelClassName?: string
   valueClassName?: string
   unitClassName?: string
+  /** A short remark after the unit, styled as the unit. */
+  note?: string
 }) {
   return (
     <Card className={cn('gap-0 p-4', className)}>
@@ -52,6 +55,12 @@ export function KpiCard({
           amountToman={amountToman}
           unitClassName={cn('text-label font-medium', unitClassName)}
         />
+        {note ? (
+          <span className={cn('text-label font-medium', unitClassName)}>
+            {' '}
+            {note}
+          </span>
+        ) : null}
       </p>
     </Card>
   )

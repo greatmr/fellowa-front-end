@@ -1,10 +1,13 @@
 import { z } from 'zod'
 
 import {
+  PAYMENT_KINDS,
+  PAYMENT_STATUSES,
   SUPPORTER_MEMBERSHIP_STATUSES,
   type CancelledMembership,
   type MembershipsSummary,
   type Page,
+  type PaymentSummary,
   type SupporterMembership,
   type SupporterPayment,
 } from '@/features/memberships/types/memberships'
@@ -25,13 +28,16 @@ const invalid = () => new InvalidMembershipsResponseError()
 const integer = z.number().int().safe()
 const id = z.number().int().positive().safe()
 
+/** `PublicPageCard`: public fields only. */
+const pageCardSchema = z.object({
+  alias: z.string().nullable(),
+  pageName: z.string().nullable(),
+  avatar: z.string().nullable(),
+})
+
 const membershipSchema = z.object({
   id,
-  page: z.object({
-    alias: z.string().nullable(),
-    pageName: z.string().nullable(),
-    avatar: z.string().nullable(),
-  }),
+  page: pageCardSchema,
   tier: z.object({ id, title: z.string() }),
   priceToman: integer,
   status: z.enum(SUPPORTER_MEMBERSHIP_STATUSES),
@@ -67,7 +73,9 @@ const paymentSchema = z
   .object({
     id,
     tireId: id.nullable(),
-    status: z.literal('paid'),
+    status: z.enum(PAYMENT_STATUSES),
+    kind: z.enum(PAYMENT_KINDS),
+    page: pageCardSchema.nullable(),
     trackingCode: z.string().nullable(),
     price: tomanString,
     paidAt: z.string().nullable(),
@@ -76,6 +84,9 @@ const paymentSchema = z
   .transform((raw): SupporterPayment => ({
     id: raw.id,
     tierId: raw.tireId,
+    status: raw.status,
+    kind: raw.kind,
+    page: raw.page,
     amountToman: raw.price,
     trackingCode: raw.trackingCode,
     paidAt: raw.paidAt,
@@ -105,6 +116,16 @@ export function parsePaymentHistory(value: unknown): SupporterPayment[] {
   return parseEnvelope(z.array(paymentSchema), value, invalid)
 }
 
+const paymentSummarySchema = z.object({
+  paidCount: integer,
+  paidTotalToman: integer,
+})
+
+export function parsePaymentSummary(value: unknown): PaymentSummary {
+  return parseEnvelope(paymentSummarySchema, value, invalid)
+}
+
 // ---- What the server actions accept ---------------------------------------
 
 export const membershipIdSchema = id
+export const paymentStatusSchema = z.enum(PAYMENT_STATUSES)

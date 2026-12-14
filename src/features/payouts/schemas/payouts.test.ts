@@ -72,6 +72,7 @@ describe('responses', () => {
         hasPayoutMethod: true,
         openPayout: payout,
         refusal: 'PAYOUTS_OPEN_PAYOUT',
+        paidOutTotalToman: 0,
       },
       errors: null,
     })
@@ -87,6 +88,7 @@ describe('responses', () => {
       hasPayoutMethod: false,
       openPayout: null,
       refusal: null,
+      paidOutTotalToman: 0,
     }
     expect(() =>
       parseWithdrawalStatus({

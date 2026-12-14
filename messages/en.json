@@ -1709,7 +1709,10 @@
       "available": "Withdrawable balance",
       "pending": "Awaiting payout",
       "gross": "Gross this month",
-      "mrr": "Recurring revenue (MRR)"
+      "mrr": "Recurring revenue (MRR)",
+      "paidOut": "Total settled payouts",
+      "myPayments": "My successful payments",
+      "paymentCount": "({count, number})"
     },
     "gate": {
       "title": "Payout request status",
@@ -2092,12 +2095,12 @@
         "status": "Status"
       },
       "unknownPage": "Unknown",
-      "typeMembership": "Monthly membership",
       "typeAll": "All types",
       "typeFilter": "Payment type",
       "statusAll": "All statuses",
       "statusFilter": "Status",
       "paid": "Successful",
+      "failed": "Failed",
       "clear": "Clear",
       "clearFilters": "Clear filters",
       "copyReference": "Copy tracking code",

@@ -103,6 +103,7 @@ const statusSchema = z.object({
   hasPayoutMethod: z.boolean(),
   openPayout: payoutSchema.nullable(),
   refusal: z.enum(PAYOUT_REFUSALS).nullable(),
+  paidOutTotalToman: integer,
 })
 
 /** `PaymentInfo` (`GET /user/payment`): the IBAN is already masked. */

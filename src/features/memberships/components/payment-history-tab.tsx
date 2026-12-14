@@ -19,17 +19,20 @@ import {
 } from '@/features/memberships/components/payments-table'
 import { SearchField } from '@/features/memberships/components/search-field'
 import { matchesPaymentSearch } from '@/features/memberships/lib/filter-memberships'
+import {
+  PAYMENT_KINDS,
+  PAYMENT_STATUSES,
+} from '@/features/memberships/types/memberships'
 import { isOneOf } from '@/lib/utils'
 
 /**
- * The filter values that exist in the data. The design also offers yearly,
- * tip and single-post types and a «ناموفق» status: yearly billing has no
- * basis in the schema (FQ-11/FQ-40), tips and single-post purchase are
- * deferred (FQ-13/FQ-31), and this list asks for paid payments only
- * («ناموفق» is FE-PAYOUT-03).
+ * The filter values that exist in the data. The design also offers yearly, tip
+ * and single-post types: yearly billing has no basis in the schema
+ * (FQ-11/FQ-40), tips and single-post purchase are deferred (FQ-13/FQ-31). A
+ * membership payment's type is its `kind`.
  */
-const TYPE_FILTERS = ['all', 'membership'] as const
-const STATUS_FILTERS = ['all', 'paid'] as const
+const TYPE_FILTERS = ['all', ...PAYMENT_KINDS] as const
+const STATUS_FILTERS = ['all', ...PAYMENT_STATUSES] as const
 type TypeFilter = (typeof TYPE_FILTERS)[number]
 type StatusFilter = (typeof STATUS_FILTERS)[number]
 
@@ -58,6 +61,7 @@ export function PaymentHistoryTab({
   emptyAction?: ReactNode
 }) {
   const t = useTranslations('memberships')
+  const tKinds = useTranslations('payouts.kinds')
   const [search, setSearch] = useState('')
   const [type, setType] = useState<TypeFilter>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -68,15 +72,17 @@ export function PaymentHistoryTab({
     setType('all')
     setStatus('all')
   }
-  // Every listed payment is a paid membership payment, so the two selects
-  // keep every row; the search reads what each row shows.
-  const filtered = rows.filter((row) =>
-    matchesPaymentSearch(search, [
-      row.pageName ?? t('history.unknownPage'),
-      row.trackingCode,
-      row.date,
-      t('history.typeMembership'),
-    ])
+  // The search reads what each row shows.
+  const filtered = rows.filter(
+    (row) =>
+      (type === 'all' || row.kind === type) &&
+      (status === 'all' || row.status === status) &&
+      matchesPaymentSearch(search, [
+        row.pageName ?? t('history.unknownPage'),
+        row.trackingCode,
+        row.date,
+        tKinds(row.kind),
+      ])
   )
 
   return (
@@ -103,9 +109,11 @@ export function PaymentHistoryTab({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('history.typeAll')}</SelectItem>
-              <SelectItem value="membership">
-                {t('history.typeMembership')}
-              </SelectItem>
+              {PAYMENT_KINDS.map((kind) => (
+                <SelectItem key={kind} value={kind}>
+                  {tKinds(kind)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select
@@ -122,7 +130,11 @@ export function PaymentHistoryTab({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('history.statusAll')}</SelectItem>
-              <SelectItem value="paid">{t('history.paid')}</SelectItem>
+              {PAYMENT_STATUSES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`history.${value}`)}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           {filtering ? (
