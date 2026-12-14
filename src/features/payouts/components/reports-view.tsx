@@ -48,9 +48,17 @@ export function ReportsView({
 
   const earningsQuery = useEarningsQuery(viewerId, period)
   const salesQuery = useEarningsListQuery(viewerId)
-  const noPage = [earningsQuery, salesQuery].some(
-    (query) => query.error?.code === 'PAYOUTS_PAGE_REQUIRED'
-  )
+  // Latched: a refetch of a failed query clears its error for a while, and
+  // the tabs must not be torn down (or change their default) over that.
+  const [noPage, setNoPage] = useState(false)
+  if (
+    !noPage &&
+    [earningsQuery, salesQuery].some(
+      (query) => query.error?.code === 'PAYOUTS_PAGE_REQUIRED'
+    )
+  ) {
+    setNoPage(true)
+  }
 
   const requested = searchParams.get('tab') ?? ''
   const tab = isOneOf(TABS, requested) ? requested : 'subscriptions'
@@ -98,7 +106,7 @@ export function ReportsView({
 
         {/* The earnings answer also says whether there is a page, which
             decides the default scope: wait for it once. */}
-        {earningsQuery.isPending || salesQuery.isPending ? (
+        {!earningsQuery.isFetched || !salesQuery.isFetched ? (
           <ReportsSkeleton />
         ) : (
           <>
