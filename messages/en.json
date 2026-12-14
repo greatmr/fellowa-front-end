@@ -1054,7 +1054,6 @@
         "partlySaved": "Your goal is saved, but its image isn't.",
         "titleNew": "Set a goal",
         "titleEdit": "Edit your goal",
-        "raisedHint": "This amount is calculated automatically from recorded support",
         "completed": "Your goal is complete!",
         "remaining": "{amount} left to reach the goal"
       },

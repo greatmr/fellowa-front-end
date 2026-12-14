@@ -5,7 +5,7 @@ import { LockIcon, TargetIcon, Trash2Icon } from 'lucide-react'
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { type ControllerRenderProps, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { FormAlert, type FormFailure } from '@/components/common/form-alert'
@@ -87,7 +87,7 @@ function imageErrorKey(error: unknown) {
  * cfc9734) on the design's dialog shell, as `PUT /user/goal` takes it: the
  * image first (upload only, optional), then title, description, the target
  * (digits only, integer Toman, at least `GOAL_TARGET_MIN`) beside the
- * collected amount, which the creator no longer types; delete asks twice,
+ * collected amount; delete asks twice,
  * inline in the footer. Saving shows the goal to visitors («ذخیره و
  * فعال‌سازی», FQ-48): there is no visibility switch. The image (BE-USER-11)
  * is staged until save: the goal is saved first (the image needs a goal),
@@ -98,14 +98,15 @@ function imageErrorKey(error: unknown) {
  * (BE-USER-13) lands on the same field. Mount it with a fresh `key` per
  * opening: its form starts from the goal it was opened for.
  *
- * The remaining amount is the back-end's `remainingToman`, shown while the
- * target is unchanged. Once saved, the goal is edited and its image sent by
+ * The collected amount is typed by the creator when editing (FQ-38; the design
+ * draws it read-only, and it still is when creating, sent as 0): a save with
+ * it at or over the target completes the goal. The remaining amount is the
+ * back-end's `remainingToman`, shown while both amounts are unchanged. Once saved, the goal is edited and its image sent by
  * id (BE-USER-14), so a save that completes it loses nothing.
  *
  * Not ported: the sample title and text (mock data), confetti (FQ-10), the toast on a
- * refused form (field errors instead). The collected amount is the goal's
- * `raisedAmount` as stored and is sent back unchanged (0 for a new goal);
- * nothing computes it from payments yet.
+ * refused form (field errors instead), the «computed from support» tooltip
+ * (nothing computes the amount).
  */
 export function GoalDialog({
   viewerId,
@@ -128,7 +129,6 @@ export function GoalDialog({
 }) {
   const t = useTranslations('creatorPage.goal.dialog')
   const tCommon = useTranslations('common')
-  const format = useFormatter()
   const formatMoney = useFormatMoney()
   const save = useSaveGoalMutation(viewerId)
   const saveImage = useSaveGoalImageMutation(viewerId)
@@ -190,6 +190,7 @@ export function GoalDialog({
   // Read while rendering, so the form tracks it.
   const { isDirty } = form.formState
   const targetDigits = useWatch({ control: form.control, name: 'targetAmount' })
+  const raisedDigits = useWatch({ control: form.control, name: 'raisedAmount' })
 
   function pickFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -308,18 +309,17 @@ export function GoalDialog({
         ? null
         : (current?.imageUrl ?? null)
 
-  /** The digits as typed, shown grouped in the active locale. */
-  const shown = (digits: string) =>
-    digits === '' ? '' : format.number(Number(digits))
-
-  // Two integers compared, nothing computed (the design's «completed» line).
   const collected = current?.raisedAmount ?? 0
-  // The back-end's remaining amount, while the target is the stored one.
+  // The back-end's remaining amount, while both amounts are the stored ones.
   const remaining =
-    current && targetDigits === String(current.targetAmount)
+    current &&
+    targetDigits === String(current.targetAmount) &&
+    raisedDigits === String(current.raisedAmount)
       ? current.remainingToman
       : 0
-  const completed = targetDigits !== '' && collected >= Number(targetDigits)
+  // Two integers compared, nothing computed (the design's «completed» line).
+  const completed =
+    targetDigits !== '' && Number(raisedDigits) >= Number(targetDigits)
 
   return (
     <AppDialog
@@ -512,65 +512,92 @@ export function GoalDialog({
                   <FormLabel className={FIELD_LABEL}>
                     {t('targetLabel')}
                   </FormLabel>
-                  <FormControl>
-                    <Input
-                      name={field.name}
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      value={shown(field.value)}
-                      onChange={(event) =>
-                        field.onChange(
-                          digitsOnly(event.target.value, AMOUNT_DIGITS)
-                        )
-                      }
-                      inputMode="numeric"
-                      autoComplete="off"
-                      // Typing direction follows the page (FE-I18N-02, owner
-                      // 2026-11-22), not the prototype's `ltr`.
-                      className="numeric-price text-start font-bold"
-                    />
-                  </FormControl>
-                  {/* The amount, through the one money helper (the
-                      prototype spells it in words). */}
-                  {field.value !== '' && Number(field.value) > 0 ? (
-                    <p className="text-caption font-medium text-brand-700 dark:text-brand-300">
-                      {formatMoney(Number(field.value))}
-                    </p>
-                  ) : null}
+                  <AmountInput {...field} />
                   <FormMessage />
                 </FormItem>
               )}
             />
 
-            <div className="grid content-start gap-1.5">
-              <p className={FIELD_LABEL}>{t('raisedLabel')}</p>
-              <div
-                title={t('raisedHint')}
-                className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-ink-900/12 bg-ink-50/80 px-3.5 text-body-sm select-none dark:border-white/12 dark:bg-white/3"
-              >
-                <LockIcon
-                  aria-hidden
-                  className="size-3.5 shrink-0 text-ink-400"
-                />
-                <span className="numeric-price font-bold text-ink-800 dark:text-ink-100">
-                  {formatMoney(collected)}
-                </span>
+            {goal ? (
+              // Edit mode: the creator types the collected amount (FQ-38).
+              <FormField
+                control={form.control}
+                name="raisedAmount"
+                render={({ field }) => (
+                  <FormItem className="content-start gap-1.5">
+                    <FormLabel className={FIELD_LABEL}>
+                      {t('raisedLabel')}
+                    </FormLabel>
+                    <AmountInput {...field} />
+                    <FormMessage />
+                    {completed ? (
+                      <p className="text-caption font-medium text-success-emphasis">
+                        {t('completed')}
+                      </p>
+                    ) : remaining > 0 ? (
+                      <p className="text-caption font-medium text-muted-foreground">
+                        {t('remaining', { amount: formatMoney(remaining) })}
+                      </p>
+                    ) : null}
+                  </FormItem>
+                )}
+              />
+            ) : (
+              <div className="grid content-start gap-1.5">
+                <p className={FIELD_LABEL}>{t('raisedLabel')}</p>
+                <div className="flex h-11 w-full items-center justify-between gap-2 rounded-md border border-ink-900/12 bg-ink-50/80 px-3.5 text-body-sm select-none dark:border-white/12 dark:bg-white/3">
+                  <LockIcon
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-ink-400"
+                  />
+                  <span className="numeric-price font-bold text-ink-800 dark:text-ink-100">
+                    {formatMoney(collected)}
+                  </span>
+                </div>
               </div>
-              {completed ? (
-                <p className="text-caption font-medium text-success-emphasis">
-                  {t('completed')}
-                </p>
-              ) : remaining > 0 ? (
-                <p className="text-caption font-medium text-muted-foreground">
-                  {t('remaining', { amount: formatMoney(remaining) })}
-                </p>
-              ) : null}
-            </div>
+            )}
           </div>
 
           {failure ? <FormAlert failure={failure} /> : null}
         </fieldset>
       </Form>
     </AppDialog>
+  )
+}
+
+/**
+ * The price input of the target and collected amounts: digits only (integer
+ * Toman), shown grouped, with the typed amount through the money helper
+ * under it (the prototype spells it in words).
+ */
+function AmountInput({
+  value,
+  onChange,
+  ...input
+}: ControllerRenderProps<GoalFormValues, 'targetAmount' | 'raisedAmount'>) {
+  const format = useFormatter()
+  const formatMoney = useFormatMoney()
+  return (
+    <>
+      <FormControl>
+        <Input
+          {...input}
+          value={value === '' ? '' : format.number(Number(value))}
+          onChange={(event) =>
+            onChange(digitsOnly(event.target.value, AMOUNT_DIGITS))
+          }
+          inputMode="numeric"
+          autoComplete="off"
+          // Typing direction follows the page (FE-I18N-02, owner
+          // 2026-11-22), not the prototype's `ltr`.
+          className="numeric-price text-start font-bold"
+        />
+      </FormControl>
+      {value !== '' && Number(value) > 0 ? (
+        <p className="text-caption font-medium text-brand-700 dark:text-brand-300">
+          {formatMoney(Number(value))}
+        </p>
+      ) : null}
+    </>
   )
 }
