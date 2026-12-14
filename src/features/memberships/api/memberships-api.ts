@@ -29,15 +29,22 @@ const CONTEXT = { context: 'memberships' } as const
  * `GET /subscription/memberships?context=memberships` (BE-SUBS-15): the
  * caller's own rows, from the token; active, then cancelled, then expired.
  * One page of the largest size the route takes: the design lists them all
- * and has no "load more".
+ * and has no "load more". `q` (BE-SUBS-17) matches the page's name or
+ * username, or the tier title.
  */
 export async function listMemberships(
-  token: string
+  token: string,
+  q: string
 ): Promise<Page<SupporterMembership>> {
   return parseMembershipsPage(
     await apiGet<unknown>('/subscription/memberships', {
       ...withBearer(token),
-      params: { ...CONTEXT, page: 1, pageSize: MAX_PAGE_SIZE },
+      params: {
+        ...CONTEXT,
+        page: 1,
+        pageSize: MAX_PAGE_SIZE,
+        ...(q ? { q } : {}),
+      },
     })
   )
 }

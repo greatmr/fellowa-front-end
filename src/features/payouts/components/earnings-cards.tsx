@@ -2,10 +2,11 @@
 
 import { ShieldCheck } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useState } from 'react'
 
 import { Money, useFormatMoney } from '@/components/common/money'
 import { Card } from '@/components/ui/card'
+import { BarChart } from '@/features/payouts/components/bar-chart'
+import { BUCKET_LABEL_FORMAT } from '@/features/payouts/lib/bucket-label'
 import {
   EARNINGS_PERIODS,
   type EarningKind,
@@ -26,18 +27,6 @@ function share(part: number, whole: number): number {
   return whole > 0 ? part / whole : 0
 }
 
-/**
- * How a bucket is labelled. Buckets are drawn in the back-end's time zone
- * (`Asia/Tehran`) and a month bucket is a Gregorian month ([PROP] BE-PAY-11),
- * so it is labelled by its start date in the locale's calendar — never by a
- * Jalali month name, which would not cover the same days.
- */
-const LABEL_FORMAT = {
-  day: { weekday: 'narrow' },
-  week: { day: 'numeric', month: 'short' },
-  month: { day: 'numeric', month: 'short' },
-} as const satisfies Record<EarningsPeriod, Intl.DateTimeFormatOptions>
-
 /** «روند درآمد» (presentation `PayoutsView.tsx:756-820`). */
 export function EarningsChartCard({
   earnings,
@@ -54,9 +43,20 @@ export function EarningsChartCard({
   const t = useTranslations('payouts.chart')
   const format = useFormatter()
   const formatMoney = useFormatMoney()
-  const [hovered, setHovered] = useState<number | null>(null)
-  const { buckets } = earnings.series
-  const max = Math.max(0, ...buckets.map((bucket) => bucket.grossToman))
+  const bars = earnings.series.buckets.map((bucket) => {
+    const label = format.dateTime(new Date(bucket.startsAt), {
+      ...BUCKET_LABEL_FORMAT[earnings.series.period],
+      timeZone: earnings.timeZone,
+    })
+    const amount = formatMoney(bucket.grossToman)
+    return {
+      key: bucket.startsAt,
+      label,
+      value: bucket.grossToman,
+      text: amount,
+      description: t('bar', { label, amount }),
+    }
+  })
 
   return (
     <Card className="gap-0 p-5">
@@ -93,63 +93,14 @@ export function EarningsChartCard({
         </div>
       </div>
 
-      <ul
-        aria-busy={loading}
-        className={cn(
-          'flex h-40 items-end gap-2.5 pt-6 transition-opacity',
-          loading && 'opacity-60'
-        )}
-      >
-        {buckets.map((bucket, index) => {
-          const label = format.dateTime(new Date(bucket.startsAt), {
-            ...LABEL_FORMAT[earnings.series.period],
-            timeZone: earnings.timeZone,
-          })
-          const amount = formatMoney(bucket.grossToman)
-          // The design's 8 % floor keeps a small bar visible; an empty
-          // bucket draws no bar rather than a false one.
-          const height =
-            bucket.grossToman > 0
-              ? Math.max(8, share(bucket.grossToman, max) * 100)
-              : 0
-          const active = hovered === index
-          return (
-            <li
-              key={bucket.startsAt}
-              onMouseEnter={() => setHovered(index)}
-              onMouseLeave={() => setHovered(null)}
-              className="relative flex h-full flex-1 flex-col items-center gap-2"
-            >
-              <span className="sr-only">{t('bar', { label, amount })}</span>
-              {active ? (
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute -top-6 z-10 rounded-sm bg-ink-900 px-2 py-0.5 text-micro font-semibold whitespace-nowrap text-white shadow-xs dark:bg-white dark:text-ink-950"
-                >
-                  {amount}
-                </div>
-              ) : null}
-              <div className="flex w-full flex-1 items-end" aria-hidden>
-                <div
-                  className={cn(
-                    'w-full cursor-pointer rounded-t-sm transition-all duration-200',
-                    active
-                      ? 'bg-brand-600 dark:bg-brand-400'
-                      : 'bg-brand-600/80 dark:bg-brand-500/80'
-                  )}
-                  style={{ height: `${height}%` }}
-                />
-              </div>
-              <span
-                aria-hidden
-                className="text-caption font-medium whitespace-nowrap text-muted-foreground"
-              >
-                {label}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      <BarChart
+        bars={bars}
+        busy={loading}
+        className="h-40 gap-2.5"
+        minPercent={8}
+        barClassName="bg-brand-600/80 dark:bg-brand-500/80"
+        activeClassName="bg-brand-600 dark:bg-brand-400"
+      />
     </Card>
   )
 }

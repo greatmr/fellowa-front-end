@@ -1,19 +1,21 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 
 import { Money } from '@/components/common/money'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useDebouncedValue } from '@/features/audience'
 import {
   CancelMembershipDialog,
-  filterMemberships,
+  DATE_FORMAT,
+  MEMBERSHIP_SEARCH_MAX,
   MembershipsEmpty,
   MembershipsGrid,
   SearchField,
   type SupporterMembership,
-  type useMembershipsQuery,
+  useMembershipsQuery,
   type useMembershipsSummaryQuery,
 } from '@/features/memberships'
 import { ReportsError } from '@/features/payouts/components/report-states'
@@ -22,8 +24,8 @@ import { cn } from '@/lib/utils'
 /**
  * «عضویت‌های من» (presentation `PayoutsView.tsx:1468-1645` @ `4de7f73`), the
  * supporter's side: the account's active memberships, the server's sum, and
- * the cancel dialog. The average and next-renewal cards are FE-RPT-02. The
- * search runs over the rows loaded.
+ * the cancel dialog. The sum, the average and the next renewal are the
+ * server's, and so is the search (`q`).
  */
 export function MyMembershipsPanel({
   viewerId,
@@ -38,15 +40,23 @@ export function MyMembershipsPanel({
   const tCommon = useTranslations('common')
   const [search, setSearch] = useState('')
   const [toCancel, setToCancel] = useState<SupporterMembership | null>(null)
+  const format = useFormatter()
+  const typed = search.trim().replace(/^@/, '').slice(0, MEMBERSHIP_SEARCH_MAX)
+  const debounced = useDebouncedValue(typed)
+  // An emptied field goes back to the full list at once.
+  const q = typed ? debounced : ''
+  const searchQuery = useMembershipsQuery(viewerId, { q, enabled: q !== '' })
 
   let body: ReactNode
   if (membershipsQuery.isPending || summaryQuery.isPending) {
     body = (
       <div
-        className="grid grid-cols-2 gap-3.5"
+        className="grid grid-cols-2 gap-3.5 lg:grid-cols-4"
         role="status"
         aria-label={tCommon('loading')}
       >
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
         <Skeleton className="h-24" />
         <Skeleton className="h-24" />
       </div>
@@ -65,12 +75,16 @@ export function MyMembershipsPanel({
     const summary = summaryQuery.data
     // The design lists active memberships; a cancelled one leaves the list,
     // and an expired one is over.
-    const memberships = membershipsQuery.data.items.filter(
-      (item) => item.status === 'active'
-    )
+    const active = (items: SupporterMembership[]) =>
+      items.filter((item) => item.status === 'active')
+    const memberships = active(membershipsQuery.data.items)
+    // Until the first answer to a search, the full list stays.
+    const found =
+      q && searchQuery.data ? active(searchQuery.data.items) : memberships
+    const next = summary.nextRenewal
     body = (
       <>
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
           <Kpi
             label={t('kpi.activeCount')}
             sub={t('kpi.activeSub')}
@@ -82,6 +96,28 @@ export function MyMembershipsPanel({
             sub={t('kpi.monthlySub')}
             value={<Money amountToman={summary.activeTotalToman} />}
           />
+          <Kpi
+            label={t('kpi.average')}
+            sub={t('kpi.averageSub')}
+            value={
+              summary.averageToman === null ? (
+                '—'
+              ) : (
+                <Money amountToman={summary.averageToman} />
+              )
+            }
+          />
+          <Kpi
+            label={t('kpi.nextRenewal')}
+            sub={
+              next
+                ? (next.page.pageName ?? next.tier.title)
+                : t('kpi.noRenewal')
+            }
+            value={
+              next ? format.dateTime(new Date(next.endsAt), DATE_FORMAT) : '—'
+            }
+          />
         </div>
         {memberships.length > 0 ? (
           <SearchField
@@ -91,16 +127,23 @@ export function MyMembershipsPanel({
             className="max-w-md"
           />
         ) : null}
-        <MembershipsGrid
-          items={filterMemberships(memberships, search)}
-          empty={
-            <MembershipsEmpty
-              filtered={memberships.length > 0 && search.trim() !== ''}
-              onClearSearch={() => setSearch('')}
-            />
-          }
-          onCancel={setToCancel}
-        />
+        {q && searchQuery.isError ? (
+          <ReportsError
+            retrying={searchQuery.isFetching}
+            onRetry={() => void searchQuery.refetch()}
+          />
+        ) : (
+          <MembershipsGrid
+            items={found}
+            empty={
+              <MembershipsEmpty
+                filtered={memberships.length > 0 && q !== ''}
+                onClearSearch={() => setSearch('')}
+              />
+            }
+            onCancel={setToCancel}
+          />
+        )}
       </>
     )
   }
@@ -156,7 +199,7 @@ function Kpi({
       </p>
       <p
         className={cn(
-          'mt-0.5 text-label',
+          'mt-0.5 truncate text-label',
           highlighted
             ? 'text-brand-600/75 dark:text-brand-300/75'
             : 'text-muted-foreground'

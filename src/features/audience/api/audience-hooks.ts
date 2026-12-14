@@ -10,7 +10,10 @@ import {
 
 import {
   blockMemberAction,
+  getAudienceMetricsAction,
   getAudienceSummaryAction,
+  getAudienceTiersAction,
+  getTierChangesAction,
   listAudienceAction,
   listBlockedAction,
   unblockMemberAction,
@@ -18,10 +21,15 @@ import {
 import type {
   AudienceFilters,
   AudienceMember,
+  AudienceMetrics,
   AudienceSummary,
+  AudienceTiers,
   BlockedMember,
   BlockPayload,
+  MetricsPeriod,
+  MetricsWindow,
   Page,
+  TierChanges,
 } from '@/features/audience/types/audience'
 import { unwrapApiActionResult } from '@/lib/api/action-result'
 import type { ApiError } from '@/lib/api/errors'
@@ -36,6 +44,11 @@ export const audienceKeys = {
   summary: (viewerId: number) => ['audience', 'summary', viewerId] as const,
   blocked: (viewerId: number, q: string) =>
     ['audience', 'blocked', viewerId, q] as const,
+  metrics: (viewerId: number, window: MetricsWindow, period: MetricsPeriod) =>
+    ['audience', 'metrics', viewerId, window, period] as const,
+  tiers: (viewerId: number) => ['audience', 'tiers', viewerId] as const,
+  tierChanges: (viewerId: number) =>
+    ['audience', 'tier-changes', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
     ['audience', 'mutation', name, viewerId] as const,
 }
@@ -45,6 +58,41 @@ export function useAudienceSummaryQuery(viewerId: number) {
     queryKey: audienceKeys.summary(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await getAudienceSummaryAction(viewerId)),
+  })
+}
+
+/**
+ * Active, new and cancelled members. A change of window or period keeps the
+ * previous answer on screen until the new one arrives.
+ */
+export function useAudienceMetricsQuery(
+  viewerId: number,
+  window: MetricsWindow,
+  period: MetricsPeriod
+) {
+  return useQuery<AudienceMetrics, ApiError>({
+    queryKey: audienceKeys.metrics(viewerId, window, period),
+    queryFn: async () =>
+      unwrapApiActionResult(
+        await getAudienceMetricsAction(viewerId, window, period)
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useAudienceTiersQuery(viewerId: number) {
+  return useQuery<AudienceTiers, ApiError>({
+    queryKey: audienceKeys.tiers(viewerId),
+    queryFn: async () =>
+      unwrapApiActionResult(await getAudienceTiersAction(viewerId)),
+  })
+}
+
+export function useTierChangesQuery(viewerId: number) {
+  return useQuery<TierChanges, ApiError>({
+    queryKey: audienceKeys.tierChanges(viewerId),
+    queryFn: async () =>
+      unwrapApiActionResult(await getTierChangesAction(viewerId)),
   })
 }
 

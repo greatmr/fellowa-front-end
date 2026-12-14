@@ -1,6 +1,11 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   cancelMembershipAction,
@@ -27,8 +32,8 @@ import type { ApiError } from '@/lib/api/errors'
  */
 export const membershipKeys = {
   all: ['memberships'] as const,
-  list: (viewerId: number) =>
-    ['memberships', 'list', viewerId, 'memberships'] as const,
+  list: (viewerId: number, q: string) =>
+    ['memberships', 'list', viewerId, 'memberships', q] as const,
   summary: (viewerId: number) =>
     ['memberships', 'summary', viewerId, 'memberships'] as const,
   payments: (viewerId: number, status: PaymentStatus) =>
@@ -49,12 +54,19 @@ const FRESH = { staleTime: 0, gcTime: 0, refetchOnMount: 'always' } as const
 
 export function useMembershipsQuery(
   viewerId: number,
-  { fresh = false }: FreshOption = {}
+  {
+    fresh = false,
+    q = '',
+    enabled = true,
+  }: FreshOption & { q?: string; enabled?: boolean } = {}
 ) {
   return useQuery<Page<SupporterMembership>, ApiError>({
-    queryKey: membershipKeys.list(viewerId),
+    queryKey: membershipKeys.list(viewerId, q),
     queryFn: async () =>
-      unwrapApiActionResult(await listMembershipsAction(viewerId)),
+      unwrapApiActionResult(await listMembershipsAction(viewerId, q)),
+    enabled,
+    // A new search keeps the previous rows until its answer arrives.
+    placeholderData: q ? keepPreviousData : undefined,
     ...(fresh ? FRESH : {}),
   })
 }

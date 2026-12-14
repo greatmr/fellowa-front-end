@@ -4,8 +4,9 @@ export {
   MembershipsEmpty,
   MembershipsGrid,
 } from '@/features/memberships/components/membership-card'
+export { SEARCH_MAX as MEMBERSHIP_SEARCH_MAX } from '@/features/memberships/schemas/memberships'
 export { SearchField } from '@/features/memberships/components/search-field'
-export { filterMemberships } from '@/features/memberships/lib/filter-memberships'
+export { DATE_FORMAT } from '@/features/memberships/lib/date-format'
 export {
   NoPayments,
   PaymentHistoryTab,

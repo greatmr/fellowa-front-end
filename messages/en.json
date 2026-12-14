@@ -1870,7 +1870,61 @@
       "memberships": "My memberships"
     },
     "lastUpdated": "Last updated: today at {time}",
-    "unpublished": "Your page is not published yet. Once you publish it, real visitor and subscription data is recorded live."
+    "unpublished": "Your page is not published yet. Once you publish it, real visitor and subscription data is recorded live.",
+    "insights": {
+      "windowLabel": "Statistics timeframe",
+      "windows": {
+        "30d": "Last 30 days",
+        "90d": "Last 90 days",
+        "6m": "Last 6 months",
+        "year": "This year"
+      },
+      "caption": "Membership and supporter statistics for your page",
+      "metricLabel": "Chart metric",
+      "metrics": {
+        "active": {
+          "title": "Active members",
+          "hint": "With a running membership",
+          "subtitle": "How supporters with an active membership change over the period",
+          "empty": "No active member in this period yet."
+        },
+        "new": {
+          "title": "New members",
+          "hint": "Joined in the period",
+          "subtitle": "New memberships gained at each point",
+          "empty": "No new member in this period."
+        },
+        "cancelled": {
+          "title": "Cancelled",
+          "hint": "Cancelled or not renewed",
+          "subtitle": "Memberships cancelled or lapsed in the period",
+          "empty": "Good news: no cancellation in this period."
+        }
+      },
+      "periodLabel": "Chart period",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "bar": "{label}: {value}",
+      "noData": "No data to show"
+    },
+    "tierChanges": {
+      "title": "Upgrades and downgrades",
+      "subtitle": "Members who recently moved their membership up or down a tier.",
+      "net": "<value></value> net change",
+      "empty": "No upgrade or downgrade yet.",
+      "change": "From “{from}” to “{to}” · {date}",
+      "upgrade": "Upgrade",
+      "downgrade": "Downgrade"
+    },
+    "tiers": {
+      "title": "Memberships by tier",
+      "subtitle": "Each tier’s share of your audience and monthly recurring income",
+      "manage": "Manage members",
+      "price": "({amount} / month)",
+      "people": "{count, plural, one {# person} other {# people}}",
+      "percent": "{value}%",
+      "noTier": "Followers without a membership (no tier)",
+      "noTierValue": "{count, number} of {total, number}"
+    }
   },
   "payments": {
     "title": "Payments and payouts",
@@ -2068,7 +2122,11 @@
       "activeSub": "Your current subscriptions",
       "pages": "{count, plural, one {# page} other {# pages}}",
       "monthlyTotal": "Monthly subscription commitment",
-      "monthlySub": "Total per month"
+      "monthlySub": "Total per month",
+      "average": "Average cost per membership",
+      "averageSub": "Per month, per page",
+      "nextRenewal": "Next renewal",
+      "noRenewal": "No active membership"
     },
     "card": {
       "active": "Active",

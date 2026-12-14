@@ -17,6 +17,7 @@ import {
   ReportsEmpty,
   ReportsError,
 } from '@/features/payouts/components/report-states'
+import { SubscriptionInsights } from '@/features/payouts/components/subscription-insights'
 import { replaceSearchParam } from '@/features/payouts/lib/url-params'
 import { AliasRequiredNotice } from '@/features/tiers'
 import { cn, isOneOf } from '@/lib/utils'
@@ -37,8 +38,7 @@ const SCOPES = ['page', 'memberships'] as const
 
 /**
  * The subscriptions tab (presentation `PayoutsView.tsx:1036-1158`,
- * `:1468-1645` @ `4de7f73`). The timeframe, trend, tier changes and tier
- * distribution are FE-RPT-02.
+ * `:1468-1645` @ `4de7f73`).
  */
 export function SubscriptionsTab({
   viewerId,
@@ -145,7 +145,11 @@ export function SubscriptionsTab({
               blocked={page.publish.blocked}
             />
           ) : null}
-          <MyPage summaryQuery={summaryQuery} shareUrl={page.shareUrl} />
+          <MyPage
+            viewerId={viewerId}
+            summaryQuery={summaryQuery}
+            shareUrl={page.shareUrl}
+          />
         </>
       )}
     </div>
@@ -153,9 +157,11 @@ export function SubscriptionsTab({
 }
 
 function MyPage({
+  viewerId,
   summaryQuery,
   shareUrl,
 }: {
+  viewerId: number
   summaryQuery: ReturnType<typeof useAudienceSummaryQuery>
   shareUrl: string | null
 }) {
@@ -192,7 +198,12 @@ function MyPage({
   ) {
     return <ReportsEmpty shareUrl={shareUrl} />
   }
-  return <AudienceKpis summary={summary} />
+  return (
+    <>
+      <AudienceKpis summary={summary} />
+      <SubscriptionInsights viewerId={viewerId} />
+    </>
+  )
 }
 
 /** «صفحه شما هنوز منتشر نشده است» (`PayoutsView.tsx:1093-1112`). */

@@ -27,6 +27,7 @@ export function MemberIdentity({
   badge,
   avatarClassName,
   nameClassName,
+  secondary,
 }: {
   member: Identity
   /** Beside the name, e.g. the "blocked" badge. */
@@ -34,6 +35,8 @@ export function MemberIdentity({
   avatarClassName?: string
   /** On the name row, e.g. a hover colour from a `group` parent. */
   nameClassName?: string
+  /** A line under the name in place of the `@alias`. */
+  secondary?: ReactNode
 }) {
   const name = useMemberName()(member)
   const avatar = httpUrlOrNull(member.avatar)
@@ -58,7 +61,9 @@ export function MemberIdentity({
           <bdi className="truncate">{name}</bdi>
           {badge}
         </div>
-        {member.displayName && member.alias ? (
+        {secondary !== undefined ? (
+          secondary
+        ) : member.displayName && member.alias ? (
           <span className="font-mono text-caption text-ink-400" dir="ltr">
             @{member.alias}
           </span>
