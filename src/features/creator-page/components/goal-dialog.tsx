@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
   useDeleteGoalMutation,
+  useGoalStatusMutation,
   useSaveGoalImageMutation,
   useSaveGoalMutation,
 } from '@/features/creator-page/api/goal-hooks'
@@ -89,16 +90,19 @@ function imageErrorKey(error: unknown) {
  * collected amount, which the creator no longer types; delete asks twice,
  * inline in the footer. Saving shows the goal to visitors («ذخیره و
  * فعال‌سازی», FQ-48): there is no visibility switch. The image (BE-USER-11)
- * is staged until save: the goal is saved first (`PUT /user/goal`; the image
- * needs a goal), then the image is uploaded or removed (`POST`/`DELETE
- * /user/goal/image`) if it changed. If the image fails after the goal saved,
+ * is staged until save: the goal is saved first (the image needs a goal),
+ * then the image is uploaded or removed (`POST`/`DELETE
+ * /user/goals/:id/image`) if it changed. If the image fails after the goal saved,
  * the dialog says so and keeps the image staged. A target under the minimum
  * is refused before sending, and the API's `USER_GOAL_TARGET_TOO_LOW`
  * (BE-USER-13) lands on the same field. Mount it with a fresh `key` per
  * opening: its form starts from the goal it was opened for.
  *
- * Not ported: the remaining amount (client-side money arithmetic), the
- * sample title and text (mock data), confetti (FQ-10), the toast on a
+ * The remaining amount is the back-end's `remainingToman`, shown while the
+ * target is unchanged. Once saved, the goal is edited and its image sent by
+ * id (BE-USER-14), so a save that completes it loses nothing.
+ *
+ * Not ported: the sample title and text (mock data), confetti (FQ-10), the toast on a
  * refused form (field errors instead). The collected amount is the goal's
  * `raisedAmount` as stored and is sent back unchanged (0 for a new goal);
  * nothing computes it from payments yet.
@@ -108,12 +112,19 @@ export function GoalDialog({
   goal,
   open,
   onClose,
+  asHistory = false,
 }: {
   viewerId: number
   /** The goal being edited; `null` creates one. */
   goal: CreatorGoal | null
   open: boolean
   onClose: () => void
+  /**
+   * The reports page: a new goal is added beside the current one, and delete
+   * cancels this goal (offered while it is active, the only step the back-end
+   * allows from the history).
+   */
+  asHistory?: boolean
 }) {
   const t = useTranslations('creatorPage.goal.dialog')
   const tCommon = useTranslations('common')
@@ -121,7 +132,17 @@ export function GoalDialog({
   const formatMoney = useFormatMoney()
   const save = useSaveGoalMutation(viewerId)
   const saveImage = useSaveGoalImageMutation(viewerId)
-  const remove = useDeleteGoalMutation(viewerId)
+  const removeCurrent = useDeleteGoalMutation(viewerId)
+  const setStatus = useGoalStatusMutation(viewerId)
+  // What this dialog has saved: a retry after a failed image edits that goal
+  // by id, even once it is completed and no longer the current one.
+  const [savedGoal, setSavedGoal] = useState<CreatorGoal | null>(null)
+  const current = savedGoal ?? goal
+  const removing = removeCurrent.isPending || setStatus.isPending
+  // `DELETE /user/goal` cancels whatever is current, so a goal that is no
+  // longer current (just completed) offers no delete.
+  const canDelete =
+    current?.status === 'active' || (!asHistory && current?.status === 'paused')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [failure, setFailure] = useState<FormFailure | null>(null)
   const [image, setImage] = useState<ImageDraft>(KEEP)
@@ -131,7 +152,7 @@ export function GoalDialog({
   // submit in the same tick.
   const inFlight = useRef(false)
   const fileInput = useRef<HTMLInputElement | null>(null)
-  const pending = saving || remove.isPending
+  const pending = saving || removing
 
   // A picked file's preview URL lives as long as it is staged.
   const filePreview = image.kind === 'file' ? image.preview : null
@@ -186,28 +207,36 @@ export function GoalDialog({
     // Removing a staged pick is an undo (the current image shows again, and
     // can be removed in turn); otherwise the current image goes on save.
     setImage(
-      image.kind === 'file' || !goal?.imageUrl ? KEEP : { kind: 'remove' }
+      image.kind === 'file' || !current?.imageUrl ? KEEP : { kind: 'remove' }
     )
   }
 
   async function saveGoal(values: GoalFormValues) {
-    if (inFlight.current || remove.isPending) return
+    if (inFlight.current || removing) return
     inFlight.current = true
     setSaving(true)
     setFailure(null)
     let goalSaved = false
+    let imageTarget: number
     try {
       // The image needs a saved goal; an edit that only changes the image
       // leaves the goal as it is, unless the goal is still hidden.
+      let target = current
       if (
-        goal === null ||
-        !goal.isVisible ||
+        target === null ||
+        !target.isVisible ||
         isDirty ||
         image.kind === 'keep'
       ) {
-        await save.mutateAsync(goalPayloadFromForm(values))
+        target = await save.mutateAsync({
+          id: target?.id ?? null,
+          asHistory,
+          payload: goalPayloadFromForm(values),
+        })
+        setSavedGoal(target)
         goalSaved = true
       }
+      imageTarget = target.id
     } catch (error) {
       if (
         error instanceof ApiError &&
@@ -227,7 +256,10 @@ export function GoalDialog({
     }
     try {
       if (image.kind !== 'keep') {
-        await saveImage.mutateAsync(image.kind === 'file' ? image.file : null)
+        await saveImage.mutateAsync({
+          id: imageTarget,
+          file: image.kind === 'file' ? image.file : null,
+        })
         setImage(KEEP)
       }
       toast.success(t('saved'))
@@ -247,21 +279,26 @@ export function GoalDialog({
   }
 
   function deleteGoal() {
-    if (pending) return
+    if (pending || current === null) return
     setFailure(null)
-    remove.mutate(undefined, {
+    const handlers = {
       onSuccess: () => {
         toast.success(t('deleted'))
         onClose()
       },
-      onError: (error) => {
+      onError: (error: unknown) => {
         setConfirmDelete(false)
         setFailure({
           message: t(`errors.${errorKey(error, 'deleteFailed')}`),
           detail: apiErrorDetail(error),
         })
       },
-    })
+    }
+    if (asHistory) {
+      setStatus.mutate({ id: current.id, status: 'canceled' }, handlers)
+    } else {
+      removeCurrent.mutate(undefined, handlers)
+    }
   }
 
   const shownImage =
@@ -269,14 +306,19 @@ export function GoalDialog({
       ? image.preview
       : image.kind === 'remove'
         ? null
-        : (goal?.imageUrl ?? null)
+        : (current?.imageUrl ?? null)
 
   /** The digits as typed, shown grouped in the active locale. */
   const shown = (digits: string) =>
     digits === '' ? '' : format.number(Number(digits))
 
   // Two integers compared, nothing computed (the design's «completed» line).
-  const collected = goal?.raisedAmount ?? 0
+  const collected = current?.raisedAmount ?? 0
+  // The back-end's remaining amount, while the target is the stored one.
+  const remaining =
+    current && targetDigits === String(current.targetAmount)
+      ? current.remainingToman
+      : 0
   const completed = targetDigits !== '' && collected >= Number(targetDigits)
 
   return (
@@ -298,7 +340,7 @@ export function GoalDialog({
       footer={
         <>
           <div>
-            {goal ? (
+            {canDelete ? (
               confirmDelete ? (
                 <div
                   role="group"
@@ -313,7 +355,7 @@ export function GoalDialog({
                     disabled={pending}
                     onClick={deleteGoal}
                   >
-                    {remove.isPending ? t('deleting') : t('confirmDelete')}
+                    {removing ? t('deleting') : t('confirmDelete')}
                   </Button>
                   <Button
                     type="button"
@@ -517,6 +559,10 @@ export function GoalDialog({
               {completed ? (
                 <p className="text-caption font-medium text-success-emphasis">
                   {t('completed')}
+                </p>
+              ) : remaining > 0 ? (
+                <p className="text-caption font-medium text-muted-foreground">
+                  {t('remaining', { amount: formatMoney(remaining) })}
                 </p>
               ) : null}
             </div>

@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useEarningsQuery } from '@/features/payouts/api/payouts-hooks'
+import { useGoalsSummaryQuery } from '@/features/creator-page'
 import { EarningsTab } from '@/features/payouts/components/earnings-tab'
+import { GoalsTab } from '@/features/payouts/components/goals-tab'
 import {
   SubscriptionsTab,
   type ReportsPage,
@@ -21,15 +23,15 @@ import { Link } from '@/i18n/navigation'
 import { isOneOf } from '@/lib/utils'
 
 /** The design's tabs, in its order; `?tab=` names one. */
-const TABS = ['subscriptions', 'earnings'] as const
+const TABS = ['subscriptions', 'earnings', 'goals'] as const
 
 /**
  * Reports (FE-RPT-01; presentation `PayoutsView.tsx` @ `4de7f73`):
- * subscriptions (the page's members and the account's own memberships) and
- * earnings. Every figure is the back-end's. An account with no page gets 403
+ * subscriptions (the page's members and the account's own memberships),
+ * earnings and goals (FE-RPT-04). Every figure is the back-end's. An account with no page gets 403
  * `PAYOUTS_PAGE_REQUIRED` from the earnings routes: the page's parts then say
  * so, and the account's memberships still show (FQ-56). Not built here: posts
- * and goals (FE-RPT-05/04), exit surveys (FQ-14), CSV export (FQ-59).
+ * (FE-RPT-05), exit surveys (FQ-14), CSV export (FQ-59).
  */
 export function ReportsView({
   viewerId,
@@ -55,6 +57,17 @@ export function ReportsView({
   const tab = isOneOf(TABS, requested) ? requested : 'subscriptions'
   /** The design's count: payments on «درآمد و فروش». */
   const salesTotal = earningsQuery.data?.allTime.count
+  // «اهداف» counts every goal; asked only once the account is known to have
+  // a page (the route refuses one without).
+  const goalsQuery = useGoalsSummaryQuery(
+    viewerId,
+    earningsQuery.isFetched && !noPage
+  )
+  const counts = {
+    subscriptions: undefined,
+    earnings: salesTotal,
+    goals: goalsQuery.data?.total,
+  }
 
   return (
     <div>
@@ -88,8 +101,10 @@ export function ReportsView({
           {TABS.map((value) => (
             <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
               {t(`tabs.${value}`)}
-              {value === 'earnings' && salesTotal !== undefined ? (
-                <span className={TAB_COUNT}>{format.number(salesTotal)}</span>
+              {counts[value] !== undefined ? (
+                <span className={TAB_COUNT}>
+                  {format.number(counts[value])}
+                </span>
               ) : null}
             </TabsTrigger>
           ))}
@@ -117,6 +132,9 @@ export function ReportsView({
                 period={period}
                 onPeriod={setPeriod}
               />
+            </TabsContent>
+            <TabsContent value="goals">
+              <GoalsTab viewerId={viewerId} noPage={noPage} />
             </TabsContent>
           </>
         )}

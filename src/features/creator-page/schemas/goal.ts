@@ -1,12 +1,17 @@
 import { z } from 'zod'
 
-import type {
-  CreatorGoal,
-  GoalPayload,
+import {
+  GOAL_STATUSES,
+  type CreatorGoal,
+  type GoalPayload,
+  type GoalsPage,
+  type GoalsSummary,
 } from '@/features/creator-page/types/creator-page'
 import { parseEnvelope } from '@/lib/api/envelope'
 import { httpUrlOrNull } from '@/lib/url'
 
+/** `GET /user/goals` caps `q` at 100 characters. */
+export const GOALS_QUERY_MAX = 100
 /** `UpdateGoalDto` limits (BE-USER-09, `creator-goal.entity.ts`). */
 export const GOAL_TITLE_MAX = 80
 export const GOAL_DESCRIPTION_MAX = 500
@@ -41,12 +46,52 @@ const rawGoalSchema = z.object({
   // URL is dropped rather than rendered.
   imageUrl: z.string().nullish().transform(httpUrlOrNull),
   updatedAt: z.string(),
+  // BE-USER-14: the lifecycle.
+  status: z.enum(GOAL_STATUSES),
+  createdAt: z.string(),
+  endedAt: z.string().nullable(),
+  remainingToman: amount,
 })
+
+const count = z.number().int().nonnegative()
+
+const rawGoalsPageSchema = z.object({
+  items: z.array(rawGoalSchema),
+  page: z.object({
+    count,
+    total: count,
+    next: z.number().int().positive().nullable(),
+  }),
+})
+
+const rawGoalsSummarySchema = z.object({
+  total: count,
+  byStatus: z.object({
+    active: count,
+    completed: count,
+    ended: count,
+    canceled: count,
+    paused: count,
+  }),
+  raisedTotalToman: amount,
+  targetTotalToman: amount,
+})
+
+/** `GET /user/goals`. */
+export function parseGoalsPage(value: unknown): GoalsPage {
+  const raw = parseEnvelope(rawGoalsPageSchema, value, invalid)
+  return { items: raw.items, total: raw.page.total, nextPage: raw.page.next }
+}
+
+/** `GET /user/goals/summary`. */
+export function parseGoalsSummary(value: unknown): GoalsSummary {
+  return parseEnvelope(rawGoalsSummarySchema, value, invalid)
+}
 
 /**
  * `GET /user/goal`, `GET /landing/creators/:id/goal`, `GET /landing/me/page/goal`
  * (`null` when there is none or it is hidden from visitors) and the goal
- * `PUT /user/goal` and `POST`/`DELETE /user/goal/image` answer.
+ * the goal every `/user/goal` and `/user/goals` write answers.
  */
 export function parseGoalOrNull(value: unknown): CreatorGoal | null {
   return parseEnvelope(rawGoalSchema.nullable(), value, invalid)

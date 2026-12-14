@@ -15,10 +15,13 @@ import {
 import {
   parseGoal,
   parseGoalOrNull,
+  parseGoalsPage,
+  parseGoalsSummary,
 } from '@/features/creator-page/schemas/goal'
 import type {
   AboutPayload,
   CreatorImageKind,
+  CreatorGoalStatus,
   GoalPayload,
 } from '@/features/creator-page/types/creator-page'
 import {
@@ -226,6 +229,66 @@ export async function deleteOwnGoal(token: string): Promise<void> {
   await apiDelete<unknown>('/user/goal', withBearer(token))
 }
 
+// ---- The owner's goal history (BE-USER-14) ---------------------------------
+
+/** `GET /user/goals`: newest first; `status` and `q` filter on the server. */
+export async function listOwnGoals(
+  token: string,
+  params: { status?: CreatorGoalStatus; q?: string; page: number }
+) {
+  return parseGoalsPage(
+    await apiGet<unknown>('/user/goals', { ...withBearer(token), params })
+  )
+}
+
+/** `GET /user/goals/summary`: counts and totals over every goal. */
+export async function getOwnGoalsSummary(token: string) {
+  return parseGoalsSummary(
+    await apiGet<unknown>('/user/goals/summary', withBearer(token))
+  )
+}
+
+/** `POST /user/goals`: a new goal; an active one pauses the current active. */
+export async function postOwnGoal(token: string, payload: GoalPayload) {
+  return parseGoal(
+    await apiPost<unknown, GoalPayload>(
+      '/user/goals',
+      payload,
+      withBearer(token)
+    )
+  )
+}
+
+/** `PUT /user/goals/:id`: edits any goal of the caller's page. */
+export async function putOwnGoalById(
+  token: string,
+  id: number,
+  payload: GoalPayload
+) {
+  return parseGoal(
+    await apiPut<unknown, GoalPayload>(
+      `/user/goals/${id}`,
+      payload,
+      withBearer(token)
+    )
+  )
+}
+
+/** `POST /user/goals/:id/status`: 409 `USER_GOAL_TRANSITION_NOT_ALLOWED`. */
+export async function postOwnGoalStatus(
+  token: string,
+  id: number,
+  status: CreatorGoalStatus
+) {
+  return parseGoal(
+    await apiPost<unknown, { status: CreatorGoalStatus }>(
+      `/user/goals/${id}/status`,
+      { status },
+      withBearer(token)
+    )
+  )
+}
+
 // ---- The owner's edit-profile dialog (FE-PAGE-07) -------------------------
 // Every route answers 400 `USER_ALIAS_REQUIRED` while the account has no page.
 
@@ -259,25 +322,29 @@ export async function putOwnCategory(
 export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000
 
 /**
- * `POST /user/goal/image` (BE-USER-11): one file in field `image`, under the
- * avatar's image policy; answers the goal with its new `imageUrl`. 404
- * `USER_GOAL_NOT_FOUND` until a goal is saved.
+ * `POST /user/goals/:id/image` (BE-USER-11/14): one file in field `image`,
+ * under the avatar's image policy; answers the goal with its new `imageUrl`.
+ * By id, so a goal that a save just completed can still take its image.
  */
-export async function uploadOwnGoalImage(token: string, image: File) {
+export async function uploadOwnGoalImage(
+  token: string,
+  id: number,
+  image: File
+) {
   const body = new FormData()
   body.append('image', image, image.name)
   return parseGoal(
-    await apiPost<unknown, FormData>('/user/goal/image', body, {
+    await apiPost<unknown, FormData>(`/user/goals/${id}/image`, body, {
       ...withBearer(token),
       timeout: PROFILE_IMAGE_UPLOAD_TIMEOUT_MS,
     })
   )
 }
 
-/** `DELETE /user/goal/image`: idempotent; answers the goal, image `null`. */
-export async function deleteOwnGoalImage(token: string) {
+/** `DELETE /user/goals/:id/image`: idempotent; answers the goal, image `null`. */
+export async function deleteOwnGoalImage(token: string, id: number) {
   return parseGoal(
-    await apiDelete<unknown>('/user/goal/image', withBearer(token))
+    await apiDelete<unknown>(`/user/goals/${id}/image`, withBearer(token))
   )
 }
 
