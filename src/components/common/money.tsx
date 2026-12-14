@@ -57,6 +57,11 @@ type MoneyProps = {
    * the sign stays with it in RTL. Display only.
    */
   negative?: boolean
+  /**
+   * A change: the figure carries its own sign (`+` or `−`, none for zero),
+   * isolated the same way.
+   */
+  signed?: boolean
 }
 
 /** For markup: the same text, with the unit in its own element. */
@@ -64,15 +69,23 @@ export function Money({
   amountToman,
   unitClassName,
   negative = false,
+  signed = false,
 }: MoneyProps) {
   const t = useTranslations('common')
   const format = useFormatter()
 
-  const amount = format.number(amountToman, AMOUNT_FORMAT)
+  const amount = format.number(
+    amountToman,
+    signed ? { ...AMOUNT_FORMAT, signDisplay: 'exceptZero' } : AMOUNT_FORMAT
+  )
 
   return t.rich('money', {
     // U+2066 … U+2069: a left-to-right isolate.
-    amount: negative ? `\u2066\u2212${amount}\u2069` : amount,
+    amount: negative
+      ? `\u2066\u2212${amount}\u2069`
+      : signed
+        ? `\u2066${amount}\u2069`
+        : amount,
     unit: (chunks) => <span className={unitClassName}>{chunks}</span>,
   })
 }

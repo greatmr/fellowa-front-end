@@ -11,6 +11,7 @@ import {
 import {
   InvalidMembershipsResponseError,
   membershipIdSchema,
+  membershipSearchSchema,
   paymentStatusSchema,
 } from '@/features/memberships/schemas/memberships'
 import type {
@@ -45,9 +46,14 @@ async function withToken<T>(
 }
 
 export async function listMembershipsAction(
-  viewerId: number
+  viewerId: number,
+  q: string
 ): Promise<ApiActionResult<Page<SupporterMembership>>> {
-  return withToken(viewerId, listMemberships)
+  const parsed = membershipSearchSchema.safeParse(q)
+  if (!parsed.success) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return withToken(viewerId, (token) => listMemberships(token, parsed.data))
 }
 
 export async function getMembershipsSummaryAction(

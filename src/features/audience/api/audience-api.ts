@@ -1,17 +1,25 @@
 import 'server-only'
 
 import {
+  parseAudienceMetrics,
   parseAudiencePage,
   parseAudienceSummary,
+  parseAudienceTiers,
   parseBlockedPage,
+  parseTierChanges,
 } from '@/features/audience/schemas/audience'
 import type {
   AudienceFilters,
   AudienceMember,
+  AudienceMetrics,
   AudienceSummary,
+  AudienceTiers,
   BlockedMember,
   BlockPayload,
+  MetricsPeriod,
+  MetricsWindow,
   Page,
+  TierChanges,
 } from '@/features/audience/types/audience'
 import { apiDelete, apiGet, apiPost, withBearer } from '@/lib/api/client'
 
@@ -52,6 +60,46 @@ export async function getAudienceSummary(
 ): Promise<AudienceSummary> {
   return parseAudienceSummary(
     await apiGet<unknown>('/subscription/audience/summary', withBearer(token))
+  )
+}
+
+/**
+ * `GET /subscription/audience/metrics` (BE-SUBS-16). The bucket count is the
+ * back-end's default (day 7, week 4, month 6), as many as the design draws.
+ */
+export async function getAudienceMetrics(
+  token: string,
+  window: MetricsWindow,
+  period: MetricsPeriod
+): Promise<AudienceMetrics> {
+  return parseAudienceMetrics(
+    await apiGet<unknown>('/subscription/audience/metrics', {
+      ...withBearer(token),
+      params: { window, period },
+    })
+  )
+}
+
+/** `GET /subscription/audience/tiers` (BE-SUBS-16). */
+export async function getAudienceTiers(token: string): Promise<AudienceTiers> {
+  return parseAudienceTiers(
+    await apiGet<unknown>('/subscription/audience/tiers', withBearer(token))
+  )
+}
+
+/** The design's list length (`PayoutsView.tsx:152-190`): the latest three. */
+const TIER_CHANGES_SHOWN = 3
+
+/**
+ * `GET /subscription/audience/tier-changes` (BE-SUBS-17): the newest changes
+ * of the back-end's default window (30 days).
+ */
+export async function getTierChanges(token: string): Promise<TierChanges> {
+  return parseTierChanges(
+    await apiGet<unknown>('/subscription/audience/tier-changes', {
+      ...withBearer(token),
+      params: { pageSize: TIER_CHANGES_SHOWN },
+    })
   )
 }
 

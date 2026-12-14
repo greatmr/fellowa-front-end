@@ -54,6 +54,14 @@ const pageInfoSchema = z.object({
 const summarySchema = z.object({
   activeCount: integer,
   activeTotalToman: integer,
+  averageToman: integer.nullable(),
+  nextRenewal: z
+    .object({
+      endsAt: z.string(),
+      page: pageCardSchema,
+      tier: z.object({ id, title: z.string() }),
+    })
+    .nullable(),
 })
 
 const cancelledSchema = z.object({
@@ -128,4 +136,7 @@ export function parsePaymentSummary(value: unknown): PaymentSummary {
 // ---- What the server actions accept ---------------------------------------
 
 export const membershipIdSchema = id
+/** `@MaxLength(100)` on `q` of the memberships list. */
+export const SEARCH_MAX = 100
+export const membershipSearchSchema = z.string().trim().max(SEARCH_MAX)
 export const paymentStatusSchema = z.enum(PAYMENT_STATUSES)

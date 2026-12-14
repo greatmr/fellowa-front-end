@@ -4,7 +4,13 @@ import {
   AUDIENCE_SORTS,
   AUDIENCE_SOURCES,
   AUDIENCE_STATUSES,
+  METRICS_PERIODS,
+  METRICS_WINDOWS,
+  TIER_CHANGE_KINDS,
   type AudienceMember,
+  type AudienceMetrics,
+  type AudienceTiers,
+  type TierChanges,
   type AudienceSummary,
   type BlockedMember,
   type Page,
@@ -82,6 +88,61 @@ const blockedItemSchema = z.object({
     .nullable(),
 })
 
+const countsSchema = z.object({
+  active: integer,
+  new: integer,
+  cancelled: integer,
+})
+
+const metricsSchema = z.object({
+  timeZone: z.string(),
+  totals: countsSchema,
+  series: z.object({
+    period: z.enum(METRICS_PERIODS),
+    buckets: z.array(countsSchema.extend({ startsAt: z.string() })),
+  }),
+})
+
+const tiersSchema = z.object({
+  items: z.array(
+    z.object({
+      tier: z.object({ id, title: z.string(), priceToman: integer }),
+      activeCount: integer,
+      sharePercent: z.string().nullable(),
+    })
+  ),
+  noTierCount: integer,
+  totalCount: integer,
+})
+
+const tierRefSchema = z.object({ id, title: z.string() })
+
+const tierChangesSchema = z.object({
+  items: z.array(
+    z.object({
+      member: memberSchema,
+      kind: z.enum(TIER_CHANGE_KINDS),
+      fromTier: tierRefSchema,
+      toTier: tierRefSchema,
+      deltaToman: integer.nullable(),
+      at: z.string(),
+    })
+  ),
+  summary: z.object({ upgrades: integer, downgrades: integer, net: integer }),
+})
+
+export function parseAudienceMetrics(value: unknown): AudienceMetrics {
+  return parseEnvelope(metricsSchema, value, invalid)
+}
+
+export function parseAudienceTiers(value: unknown): AudienceTiers {
+  return parseEnvelope(tiersSchema, value, invalid)
+}
+
+export function parseTierChanges(value: unknown): TierChanges {
+  return parseEnvelope(tierChangesSchema, value, invalid)
+}
+
 function parsePage<T>(schema: z.ZodType<T>, value: unknown): Page<T> {
   const raw = parseEnvelope(
     z.object({ items: z.array(schema), page: pageInfoSchema }),
@@ -129,3 +190,8 @@ export const blockPayloadSchema = z.object({
 })
 
 export const memberIdSchema = id.safe()
+
+export const metricsRequestSchema = z.object({
+  window: z.enum(METRICS_WINDOWS),
+  period: z.enum(METRICS_PERIODS),
+})

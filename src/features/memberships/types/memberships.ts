@@ -47,6 +47,14 @@ export type MembershipsSummary = {
   activeCount: number
   /** What the active memberships renew at, per period, integer Toman. */
   activeTotalToman: number
+  /** `null` with no active membership. */
+  averageToman: number | null
+  /** The active membership whose period ends soonest. */
+  nextRenewal: {
+    endsAt: string
+    page: MembershipPage
+    tier: { id: number; title: string }
+  } | null
 }
 
 /** `POST /subscription/memberships/:id/cancel` [PROP]. */

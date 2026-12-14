@@ -99,3 +99,56 @@ export type AudienceFilters = {
 
 /** `BlockDto`: an account id and an optional reason (≤ 200). */
 export type BlockPayload = { userId: number; blockReason?: string }
+
+/** `window` of `GET /subscription/audience/metrics` (BE-SUBS-16). */
+export const METRICS_WINDOWS = ['30d', '90d', '6m', 'year'] as const
+export type MetricsWindow = (typeof METRICS_WINDOWS)[number]
+
+/** `period`, the series bucket of the same route. */
+export const METRICS_PERIODS = ['day', 'week', 'month'] as const
+export type MetricsPeriod = (typeof METRICS_PERIODS)[number]
+
+export type MetricsCounts = { active: number; new: number; cancelled: number }
+
+export type AudienceMetrics = {
+  timeZone: string
+  /** `new` and `cancelled` are over the window; `active` is now. */
+  totals: MetricsCounts
+  series: {
+    period: MetricsPeriod
+    /** Oldest first; empty buckets are zeros. */
+    buckets: (MetricsCounts & { startsAt: string })[]
+  }
+}
+
+/** `GET /subscription/audience/tiers`: the page's live tiers. */
+export type AudienceTiers = {
+  items: {
+    tier: { id: number; title: string; priceToman: number }
+    activeCount: number
+    /** A decimal string; `null` when nobody is counted. */
+    sharePercent: string | null
+  }[]
+  /** Unblocked followers holding no current membership. */
+  noTierCount: number
+  totalCount: number
+}
+
+export const TIER_CHANGE_KINDS = ['upgrade', 'downgrade'] as const
+
+/** One applied change of `GET /subscription/audience/tier-changes`. */
+export type TierChange = {
+  member: MemberIdentity
+  kind: (typeof TIER_CHANGE_KINDS)[number]
+  fromTier: { id: number; title: string }
+  toTier: { id: number; title: string }
+  /** Signed integer Toman; `null` without a previous price. */
+  deltaToman: number | null
+  at: string
+}
+
+export type TierChanges = {
+  items: TierChange[]
+  /** Over the whole window of days; `net` = upgrades − downgrades. */
+  summary: { upgrades: number; downgrades: number; net: number }
+}
