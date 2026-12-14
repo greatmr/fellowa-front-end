@@ -151,3 +151,46 @@ export type EarningsPage = {
   /** The next page number, or `null` on the last page. */
   nextPage: number | null
 }
+
+/** The timeframe, period and access menus of the post insights (BE-CONT-18). */
+export const INSIGHTS_WINDOWS = ['30d', '90d', '6m', 'year'] as const
+export type InsightsWindow = (typeof INSIGHTS_WINDOWS)[number]
+
+export const INSIGHTS_PERIODS = ['day', 'week', 'month'] as const
+export type InsightsPeriod = (typeof INSIGHTS_PERIODS)[number]
+
+export const INSIGHTS_ACCESS = ['all', 'free', 'members', 'draft'] as const
+export type InsightsAccess = (typeof INSIGHTS_ACCESS)[number]
+
+/**
+ * `GET /content/insights`, the fields the tab shows. `viewers` is the sum of
+ * each post's daily unique signed-in viewers, not distinct people.
+ */
+export type PostInsights = {
+  timeZone: string
+  totals: { views: number; viewers: number; publishedCount: number }
+  series: {
+    period: InsightsPeriod
+    buckets: { startsAt: string; views: number; viewers: number }[]
+  }
+}
+
+/** One row of `GET /content/insights/posts`. */
+export type PostInsightRow = {
+  post: {
+    id: number
+    title: string | null
+    status: string
+    publishedAt: string | null
+  }
+  access: 'free' | 'members'
+  views: number
+  viewers: number
+  likes: number
+}
+
+export type PostInsightsPage = {
+  items: PostInsightRow[]
+  total: number
+  nextPage: number | null
+}

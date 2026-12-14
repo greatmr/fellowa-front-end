@@ -4,6 +4,8 @@ import {
   parseEarningsPage,
   parseEarningsSummary,
   parsePaymentMethod,
+  parsePostInsights,
+  parsePostInsightsPage,
   parsePayout,
   parsePayouts,
   parseWithdrawalStatus,
@@ -12,8 +14,13 @@ import type {
   EarningsPage,
   EarningsPeriod,
   EarningsSummary,
+  InsightsAccess,
+  InsightsPeriod,
+  InsightsWindow,
   PaymentMethod,
   Payout,
+  PostInsights,
+  PostInsightsPage,
   UpdatePaymentPayload,
   WithdrawalStatusResult,
 } from '@/features/payouts/types/payouts'
@@ -130,6 +137,35 @@ export async function listEarnings(
     await apiGet<unknown>('/payouts/earnings/payments', {
       ...withBearer(token),
       params: { page, q: q || undefined },
+    })
+  )
+}
+
+/** `GET /content/insights`: the caller's posts; up to an hour old. */
+export async function getPostInsights(
+  token: string,
+  window: InsightsWindow,
+  period: InsightsPeriod
+): Promise<PostInsights> {
+  return parsePostInsights(
+    await apiGet<unknown>('/content/insights', {
+      ...withBearer(token),
+      params: { window, period },
+    })
+  )
+}
+
+/** `GET /content/insights/posts`: newest first, 20 a page. */
+export async function listPostInsights(
+  token: string,
+  window: InsightsWindow,
+  access: InsightsAccess,
+  page: number
+): Promise<PostInsightsPage> {
+  return parsePostInsightsPage(
+    await apiGet<unknown>('/content/insights/posts', {
+      ...withBearer(token),
+      params: { window, access, page },
     })
   )
 }

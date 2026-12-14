@@ -4,6 +4,8 @@ import { authorizedViewerToken } from '@/features/auth/server'
 import {
   getEarnings,
   getPaymentMethod,
+  getPostInsights,
+  listPostInsights,
   getWithdrawalStatus,
   listEarnings,
   listWithdrawals,
@@ -14,6 +16,8 @@ import {
   earningsPageNumberSchema,
   earningsPeriodSchema,
   earningsQuerySchema,
+  insightsListRequestSchema,
+  insightsRequestSchema,
   InvalidPayoutsResponseError,
   updatePaymentPayloadSchema,
 } from '@/features/payouts/schemas/payouts'
@@ -21,8 +25,13 @@ import type {
   EarningsPage,
   EarningsPeriod,
   EarningsSummary,
+  InsightsAccess,
+  InsightsPeriod,
+  InsightsWindow,
   PaymentMethod,
   Payout,
+  PostInsights,
+  PostInsightsPage,
   UpdatePaymentPayload,
   WithdrawalStatusResult,
 } from '@/features/payouts/types/payouts'
@@ -107,5 +116,39 @@ export async function listEarningsAction(
     return { ok: false, status: 400, code: 'INVALID_REQUEST' }
   return withToken(viewerId, (token) =>
     listEarnings(token, parsedPage.data, parsedQuery.data)
+  )
+}
+
+export async function getPostInsightsAction(
+  viewerId: number,
+  window: InsightsWindow,
+  period: InsightsPeriod
+): Promise<ApiActionResult<PostInsights>> {
+  const parsed = insightsRequestSchema.safeParse({ window, period })
+  if (!parsed.success) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return withToken(viewerId, (token) =>
+    getPostInsights(token, parsed.data.window, parsed.data.period)
+  )
+}
+
+export async function listPostInsightsAction(
+  viewerId: number,
+  window: InsightsWindow,
+  access: InsightsAccess,
+  page: number
+): Promise<ApiActionResult<PostInsightsPage>> {
+  const parsed = insightsListRequestSchema.safeParse({ window, access, page })
+  if (!parsed.success) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return withToken(viewerId, (token) =>
+    listPostInsights(
+      token,
+      parsed.data.window,
+      parsed.data.access,
+      parsed.data.page
+    )
   )
 }

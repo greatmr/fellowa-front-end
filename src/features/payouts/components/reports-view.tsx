@@ -8,10 +8,14 @@ import { WalletIcon } from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useEarningsQuery } from '@/features/payouts/api/payouts-hooks'
+import {
+  useEarningsQuery,
+  usePostInsightsListQuery,
+} from '@/features/payouts/api/payouts-hooks'
 import { useGoalsSummaryQuery } from '@/features/creator-page'
 import { EarningsTab } from '@/features/payouts/components/earnings-tab'
 import { GoalsTab } from '@/features/payouts/components/goals-tab'
+import { PostsTab } from '@/features/payouts/components/posts-tab'
 import {
   SubscriptionsTab,
   type ReportsPage,
@@ -23,15 +27,15 @@ import { Link } from '@/i18n/navigation'
 import { isOneOf } from '@/lib/utils'
 
 /** The design's tabs, in its order; `?tab=` names one. */
-const TABS = ['subscriptions', 'earnings', 'goals'] as const
+const TABS = ['subscriptions', 'earnings', 'posts', 'goals'] as const
 
 /**
  * Reports (FE-RPT-01; presentation `PayoutsView.tsx` @ `4de7f73`):
  * subscriptions (the page's members and the account's own memberships),
- * earnings and goals (FE-RPT-04). Every figure is the back-end's. An account with no page gets 403
+ * earnings, posts (FE-RPT-05) and goals (FE-RPT-04). Every figure is the back-end's. An account with no page gets 403
  * `PAYOUTS_PAGE_REQUIRED` from the earnings routes: the page's parts then say
- * so, and the account's memberships still show (FQ-56). Not built here: posts
- * (FE-RPT-05), exit surveys (FQ-14), CSV export (FQ-59).
+ * so, and the account's memberships still show (FQ-56). Not built here: exit
+ * surveys (FQ-14), CSV export (FQ-59).
  */
 export function ReportsView({
   viewerId,
@@ -63,9 +67,17 @@ export function ReportsView({
     viewerId,
     earningsQuery.isFetched && !noPage
   )
+  // «پست‌ها» counts every post of the page, drafts included.
+  const postsQuery = usePostInsightsListQuery(
+    viewerId,
+    '30d',
+    'all',
+    earningsQuery.isFetched && !noPage
+  )
   const counts = {
     subscriptions: undefined,
     earnings: salesTotal,
+    posts: postsQuery.data?.pages[0]?.total,
     goals: goalsQuery.data?.total,
   }
 
@@ -132,6 +144,9 @@ export function ReportsView({
                 period={period}
                 onPeriod={setPeriod}
               />
+            </TabsContent>
+            <TabsContent value="posts">
+              <PostsTab viewerId={viewerId} page={page} noPage={noPage} />
             </TabsContent>
             <TabsContent value="goals">
               <GoalsTab viewerId={viewerId} noPage={noPage} />

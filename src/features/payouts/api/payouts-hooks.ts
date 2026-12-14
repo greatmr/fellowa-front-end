@@ -11,6 +11,8 @@ import {
 import {
   getEarningsAction,
   getPaymentMethodAction,
+  getPostInsightsAction,
+  listPostInsightsAction,
   getWithdrawalStatusAction,
   listEarningsAction,
   listWithdrawalsAction,
@@ -21,8 +23,13 @@ import type {
   EarningsPage,
   EarningsPeriod,
   EarningsSummary,
+  InsightsAccess,
+  InsightsPeriod,
+  InsightsWindow,
   PaymentMethod,
   Payout,
+  PostInsights,
+  PostInsightsPage,
   UpdatePaymentPayload,
   WithdrawalStatusResult,
 } from '@/features/payouts/types/payouts'
@@ -38,6 +45,16 @@ export const payoutKeys = {
     ['payouts', 'earnings', viewerId, period] as const,
   earningsList: (viewerId: number, q: string) =>
     ['payouts', 'earnings-list', viewerId, q] as const,
+  insights: (
+    viewerId: number,
+    window: InsightsWindow,
+    period: InsightsPeriod
+  ) => ['payouts', 'insights', viewerId, window, period] as const,
+  insightsPosts: (
+    viewerId: number,
+    window: InsightsWindow,
+    access: InsightsAccess
+  ) => ['payouts', 'insights-posts', viewerId, window, access] as const,
   mutation: (name: string, viewerId: number) =>
     ['payouts', 'mutation', name, viewerId] as const,
 }
@@ -138,5 +155,47 @@ export function useEarningsListQuery(viewerId: number, q: string) {
     placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (last) => last.nextPage ?? undefined,
+  })
+}
+
+/** Post views over a window; the previous answer stays while it changes. */
+export function usePostInsightsQuery(
+  viewerId: number,
+  window: InsightsWindow,
+  period: InsightsPeriod
+) {
+  return useQuery<PostInsights, ApiError>({
+    queryKey: payoutKeys.insights(viewerId, window, period),
+    queryFn: async () =>
+      unwrapApiActionResult(
+        await getPostInsightsAction(viewerId, window, period)
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** The per-post figures, page by page ("load more"). */
+export function usePostInsightsListQuery(
+  viewerId: number,
+  window: InsightsWindow,
+  access: InsightsAccess,
+  enabled = true
+) {
+  return useInfiniteQuery<
+    PostInsightsPage,
+    ApiError,
+    { pages: PostInsightsPage[] },
+    ReturnType<typeof payoutKeys.insightsPosts>,
+    number
+  >({
+    queryKey: payoutKeys.insightsPosts(viewerId, window, access),
+    queryFn: async ({ pageParam }) =>
+      unwrapApiActionResult(
+        await listPostInsightsAction(viewerId, window, access, pageParam)
+      ),
+    placeholderData: keepPreviousData,
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage ?? undefined,
+    enabled,
   })
 }
