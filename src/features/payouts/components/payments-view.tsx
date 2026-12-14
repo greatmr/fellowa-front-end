@@ -38,6 +38,7 @@ import { WalletKpis } from '@/features/payouts/components/wallet-kpis'
 import { gateNote, refusalMessage } from '@/features/payouts/lib/payout-gate'
 import { PAYOUT_REFUSALS } from '@/features/payouts/types/payouts'
 import { TAB_COUNT, TAB_LIST, TAB_TRIGGER } from '@/features/payouts/lib/tabs'
+import { replaceSearchParam } from '@/features/payouts/lib/url-params'
 import type { ApiError } from '@/lib/api/errors'
 import { isOneOf } from '@/lib/utils'
 
@@ -59,16 +60,6 @@ const PREVIEW_PAYMENTS = 4
 
 const isPageRequired = (error: ApiError | null) =>
   error?.code === 'PAYOUTS_PAGE_REQUIRED'
-
-/**
- * A tab change is written to the URL without a server round-trip:
- * `useSearchParams` follows `history.replaceState`.
- */
-function selectTab(tab: Tab) {
-  const url = new URL(window.location.href)
-  url.searchParams.set('tab', tab)
-  window.history.replaceState(window.history.state, '', url)
-}
 
 /**
  * Payments (FE-PAYOUT-02; presentation `SupporterPaymentsView.tsx` @
@@ -122,7 +113,8 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
       )
       if (status.refusal === 'PAYOUTS_BELOW_MINIMUM') toast.error(message)
       else toast.info(message)
-      if (status.refusal === 'PAYOUTS_METHOD_REQUIRED') selectTab('methods')
+      if (status.refusal === 'PAYOUTS_METHOD_REQUIRED')
+        replaceSearchParam('tab', 'methods')
       // The cached refusal may be stale (a payout settled meanwhile): the
       // next click reads the server's answer.
       void queryClient.invalidateQueries({
@@ -219,7 +211,9 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
                     <PreviewHeader
                       title={tPayouts('history.recent')}
                       count={payouts.length}
-                      onViewAll={() => selectTab('payout_history')}
+                      onViewAll={() =>
+                        replaceSearchParam('tab', 'payout_history')
+                      }
                     />
                   }
                   empty={
@@ -235,7 +229,9 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
                     <PreviewHeader
                       title={t('overview.recentPayments')}
                       count={paymentRows.length}
-                      onViewAll={() => selectTab('payment_history')}
+                      onViewAll={() =>
+                        replaceSearchParam('tab', 'payment_history')
+                      }
                     />
                   }
                   empty={<NoPayments />}
@@ -324,7 +320,7 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
       <Tabs
         value={tab}
         onValueChange={(value) => {
-          if (isOneOf(TABS, value)) selectTab(value)
+          if (isOneOf(TABS, value)) replaceSearchParam('tab', value)
         }}
         className="gap-6"
       >
