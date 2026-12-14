@@ -6,26 +6,19 @@ import type { ReactNode } from 'react'
 import { Money } from '@/components/common/money'
 import { Card } from '@/components/ui/card'
 import type { AudienceSummary } from '@/features/audience/types/audience'
-import { cn } from '@/lib/utils'
 
 /**
  * The page's four subscriber figures (presentation `PayoutsView.tsx:1115-1165`
  * @ `4de7f73`), every one summed by `GET /subscription/audience/summary`.
- * Shown on Reports, and on the audience page until FE-AUD-03.
+ * Shown on Reports.
  */
-export function AudienceKpis({
-  summary,
-  className,
-}: {
-  summary: AudienceSummary
-  className?: string
-}) {
+export function AudienceKpis({ summary }: { summary: AudienceSummary }) {
   const t = useTranslations('audience.kpi')
   const format = useFormatter()
   const rate = summary.churn.ratePercent
 
   return (
-    <div className={cn('grid grid-cols-2 gap-3.5 lg:grid-cols-4', className)}>
+    <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
       <Kpi
         label={t('paying')}
         value={t('people', { count: summary.payingCount })}

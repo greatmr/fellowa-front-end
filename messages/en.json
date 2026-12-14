@@ -1886,7 +1886,8 @@
   },
   "audience": {
     "title": "Audience",
-    "description": "View, search and keep in touch with members, paying supporters and followers of your page.",
+    "description": "View, search, keep in touch with members and manage blocked users.",
+    "openReports": "View subscription reports",
     "pageRequired": "Your audience belongs to your page, and your page starts with its address.",
     "sessionExpired": "Your session ended. Sign in again.",
     "loadError": {

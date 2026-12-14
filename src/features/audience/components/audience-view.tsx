@@ -1,9 +1,11 @@
 'use client'
 
+import { ArrowUpLeft } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   useAudienceListQuery,
@@ -26,6 +28,7 @@ import type {
   MemberIdentity as Identity,
 } from '@/features/audience/types/audience'
 import { AliasRequiredNotice, useTiersQuery } from '@/features/tiers'
+import { Link } from '@/i18n/navigation'
 import { isOneOf } from '@/lib/utils'
 
 /**
@@ -44,10 +47,11 @@ const EVERYONE: AudienceFilters = { sort: 'ltv' }
 
 /**
  * Audience (FE-AUD-01; presentation `AudienceView.tsx` +
- * `AudienceFilterModal.tsx` @ `cfc9734`): the relationship table and the
- * blocked list of the signed-in account's own page. `hasPage` is whether the
- * account has chosen its address (a page exists only then): without one the
- * back-end answers empty lists, so the address step is offered instead.
+ * `AudienceFilterModal.tsx` @ `cfc9734`; header @ `4de7f73`): the relationship
+ * table and the blocked list of the signed-in account's own page. `hasPage` is
+ * whether the account has chosen its address (a page exists only then):
+ * without one the back-end answers empty lists, so the address step is offered
+ * instead.
  */
 export function AudienceView({
   viewerId,
@@ -60,13 +64,21 @@ export function AudienceView({
 
   return (
     <div>
-      <div className="mb-4">
-        <h1 className="text-title-sm font-bold text-foreground">
-          {t('title')}
-        </h1>
-        <p className="mt-1 text-label text-muted-foreground">
-          {t('description')}
-        </p>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-title-sm font-bold text-foreground">
+            {t('title')}
+          </h1>
+          <p className="mt-1 text-label text-muted-foreground">
+            {t('description')}
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/payouts?tab=subscriptions">
+            <ArrowUpLeft aria-hidden className="size-3.5 ltr:-scale-x-100" />
+            {t('openReports')}
+          </Link>
+        </Button>
       </div>
       {hasPage ? (
         <AudienceTabs viewerId={viewerId} />

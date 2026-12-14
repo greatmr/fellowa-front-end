@@ -36,17 +36,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  useAudienceListQuery,
-  useAudienceSummaryQuery,
-} from '@/features/audience/api/audience-hooks'
+import { useAudienceListQuery } from '@/features/audience/api/audience-hooks'
 import {
   AudienceFilterDialog,
   TierLabel,
   type TierOption,
 } from '@/features/audience/components/audience-filter-dialog'
 import { MemberIdentity } from '@/features/audience/components/member-identity'
-import { AudienceKpis } from '@/features/audience/components/audience-kpis'
 import { PlanBadge } from '@/features/audience/components/plan-badge'
 import { useDebouncedValue } from '@/features/audience/hooks/use-debounced-value'
 import {
@@ -69,9 +65,10 @@ import { cn, isOneOf } from '@/lib/utils'
 
 /**
  * The relationship tab (presentation `AudienceView.tsx:2125-2512` @
- * `cfc9734`). Every figure, filter and sort is the server's
- * (`GET /subscription/audience`, `/audience/summary`); nothing is summed or
- * filtered here. Not built: the email column and email search (FQ-45 (a)),
+ * `cfc9734`; no KPI row since `4de7f73`, the figures are on Reports). Every
+ * figure, filter and sort is the server's (`GET /subscription/audience`);
+ * nothing is summed or filtered here. Not built: the email column and email
+ * search (FQ-45 (a)),
  * row selection and the broadcast message, CSV export, the benefits button
  * and gift (features off) and "private message" (the front-end has no chat
  * screen yet). The contact detail dialog is `member-detail-dialog.tsx`,
@@ -99,7 +96,6 @@ export function RelationshipTab({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const q = useDebouncedValue(search.trim())
 
-  const summaryQuery = useAudienceSummaryQuery(viewerId)
   const listQuery = useAudienceListQuery(viewerId, { ...values, q, sort })
 
   const chip = activeChip(values)
@@ -113,12 +109,12 @@ export function RelationshipTab({
     toast.info(t('filters.cleared'))
   }
 
-  if (summaryQuery.isPending || listQuery.isPending) {
+  if (listQuery.isPending) {
     return <RelationshipSkeleton />
   }
   // Only a failed first read is the error screen; a failed "load more" or
   // background refetch keeps the rows and says so inline.
-  if (!summaryQuery.data || !listQuery.data) {
+  if (!listQuery.data) {
     return (
       <ErrorState
         title={t('loadError.title')}
@@ -126,11 +122,8 @@ export function RelationshipTab({
         action={
           <Button
             type="button"
-            disabled={summaryQuery.isFetching || listQuery.isFetching}
-            onClick={() => {
-              if (summaryQuery.isError) void summaryQuery.refetch()
-              if (listQuery.isError) void listQuery.refetch()
-            }}
+            disabled={listQuery.isFetching}
+            onClick={() => void listQuery.refetch()}
           >
             {tCommon('retry')}
           </Button>
@@ -145,8 +138,6 @@ export function RelationshipTab({
 
   return (
     <>
-      <AudienceKpis summary={summaryQuery.data} className="mb-5" />
-
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-lg flex-1">
           <SearchIcon className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-ink-400" />
@@ -558,11 +549,6 @@ function RelationshipSkeleton() {
   const tCommon = useTranslations('common')
   return (
     <div className="space-y-4" role="status" aria-label={tCommon('loading')}>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-24" />
-        ))}
-      </div>
       <Skeleton className="h-10" />
       <Skeleton className="h-64" />
     </div>
