@@ -8,10 +8,7 @@ import { WalletIcon } from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  useEarningsListQuery,
-  useEarningsQuery,
-} from '@/features/payouts/api/payouts-hooks'
+import { useEarningsQuery } from '@/features/payouts/api/payouts-hooks'
 import { EarningsTab } from '@/features/payouts/components/earnings-tab'
 import {
   SubscriptionsTab,
@@ -47,23 +44,17 @@ export function ReportsView({
   const [period, setPeriod] = useState<EarningsPeriod>('month')
 
   const earningsQuery = useEarningsQuery(viewerId, period)
-  const salesQuery = useEarningsListQuery(viewerId)
   // Latched: a refetch of a failed query clears its error for a while, and
   // the tabs must not be torn down (or change their default) over that.
   const [noPage, setNoPage] = useState(false)
-  if (
-    !noPage &&
-    [earningsQuery, salesQuery].some(
-      (query) => query.error?.code === 'PAYOUTS_PAGE_REQUIRED'
-    )
-  ) {
+  if (!noPage && earningsQuery.error?.code === 'PAYOUTS_PAGE_REQUIRED') {
     setNoPage(true)
   }
 
   const requested = searchParams.get('tab') ?? ''
   const tab = isOneOf(TABS, requested) ? requested : 'subscriptions'
   /** The design's count: payments on «درآمد و فروش». */
-  const salesTotal = salesQuery.data?.pages[0]?.total
+  const salesTotal = earningsQuery.data?.allTime.count
 
   return (
     <div>
@@ -106,7 +97,7 @@ export function ReportsView({
 
         {/* The earnings answer also says whether there is a page, which
             decides the default scope: wait for it once. */}
-        {!earningsQuery.isFetched || !salesQuery.isFetched ? (
+        {!earningsQuery.isFetched ? (
           <ReportsSkeleton />
         ) : (
           <>
@@ -119,10 +110,10 @@ export function ReportsView({
             </TabsContent>
             <TabsContent value="earnings">
               <EarningsTab
+                viewerId={viewerId}
                 page={page}
                 noPage={noPage}
                 earningsQuery={earningsQuery}
-                salesQuery={salesQuery}
                 period={period}
                 onPeriod={setPeriod}
               />

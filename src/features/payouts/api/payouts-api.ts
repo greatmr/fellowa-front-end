@@ -117,15 +117,19 @@ export async function getEarnings(
   )
 }
 
-/** `GET /payouts/earnings/payments`: paid payments, newest first, 20 a page. */
+/**
+ * `GET /payouts/earnings/payments`: paid payments, newest first, 20 a page.
+ * `q` searches buyer name, alias and tier title (BE-PAY-12).
+ */
 export async function listEarnings(
   token: string,
-  page: number
+  page: number,
+  q: string
 ): Promise<EarningsPage> {
   return parseEarningsPage(
     await apiGet<unknown>('/payouts/earnings/payments', {
       ...withBearer(token),
-      params: { page },
+      params: { page, q: q || undefined },
     })
   )
 }

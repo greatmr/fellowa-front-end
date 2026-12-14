@@ -36,8 +36,8 @@ export const payoutKeys = {
   method: (viewerId: number) => ['payouts', 'method', viewerId] as const,
   earnings: (viewerId: number, period: EarningsPeriod) =>
     ['payouts', 'earnings', viewerId, period] as const,
-  earningsList: (viewerId: number) =>
-    ['payouts', 'earnings-list', viewerId] as const,
+  earningsList: (viewerId: number, q: string) =>
+    ['payouts', 'earnings-list', viewerId, q] as const,
   mutation: (name: string, viewerId: number) =>
     ['payouts', 'mutation', name, viewerId] as const,
 }
@@ -120,8 +120,11 @@ export function useEarningsQuery(viewerId: number, period: EarningsPeriod) {
   })
 }
 
-/** Paid payments, page by page ("load more"), newest first. */
-export function useEarningsListQuery(viewerId: number) {
+/**
+ * Paid payments matching `q`, page by page ("load more"), newest first. A new
+ * search keeps the previous rows until its answer arrives.
+ */
+export function useEarningsListQuery(viewerId: number, q: string) {
   return useInfiniteQuery<
     EarningsPage,
     ApiError,
@@ -129,9 +132,10 @@ export function useEarningsListQuery(viewerId: number) {
     ReturnType<typeof payoutKeys.earningsList>,
     number
   >({
-    queryKey: payoutKeys.earningsList(viewerId),
+    queryKey: payoutKeys.earningsList(viewerId, q),
     queryFn: async ({ pageParam }) =>
-      unwrapApiActionResult(await listEarningsAction(viewerId, pageParam)),
+      unwrapApiActionResult(await listEarningsAction(viewerId, pageParam, q)),
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (last) => last.nextPage ?? undefined,
   })

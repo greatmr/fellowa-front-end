@@ -1716,7 +1716,9 @@
       "mrr": "Recurring revenue (MRR)",
       "paidOut": "Total settled payouts",
       "myPayments": "My successful payments",
-      "paymentCount": "({count, number})"
+      "paymentCount": "({count, number})",
+      "allTime": "Total sales and support income",
+      "average": "Average transaction value"
     },
     "gate": {
       "title": "Payout request status",
@@ -1807,7 +1809,7 @@
     "sources": {
       "title": "Earnings by source",
       "subtitle": "Each earning method's share this month",
-      "percent": "{value, number}%",
+      "percent": "{value}%",
       "total": "Total earnings this month"
     },
     "fees": {
@@ -1857,8 +1859,7 @@
       "kind": "Payment type",
       "date": "Date",
       "gross": "Gross amount",
-      "platformFee": "Platform fee",
-      "gatewayFee": "Gateway fee",
+      "fees": "Platform and gateway fee",
       "net": "Net received",
       "copyId": "Copy receipt ID",
       "idCopied": "Receipt ID copied",
