@@ -1,13 +1,10 @@
 'use client'
 
-import { TrendingUp } from 'lucide-react'
+import { CreditCard, Receipt, TrendingUp } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { ReportsIcon } from '@/components/icons/app-icons'
-import type {
-  useEarningsListQuery,
-  useEarningsQuery,
-} from '@/features/payouts/api/payouts-hooks'
+import type { useEarningsQuery } from '@/features/payouts/api/payouts-hooks'
 import {
   EarningsChartCard,
   EarningsSourcesCard,
@@ -26,24 +23,27 @@ import type { ReportsPage } from '@/features/payouts/components/subscriptions-ta
 import type { EarningsPeriod } from '@/features/payouts/types/payouts'
 import { AliasRequiredNotice } from '@/features/tiers'
 
+/** The design prints these two cards' unit like the figure (`:1693, :1710`). */
+const KPI_UNIT_AS_FIGURE = 'text-title-sm font-bold text-foreground'
+
 /**
  * «درآمد و فروش» (presentation `PayoutsView.tsx:1652-2059` @ `4de7f73`): this
- * month's gross and MRR, the trend, the sources, the fee example and the
- * sales table, all from `GET /payouts/earnings[/payments]`. The all-time and
- * average cards are FE-RPT-03.
+ * month's gross, MRR, the all-time total and average, the trend, the sources,
+ * the fee example and the sales table, all from
+ * `GET /payouts/earnings[/payments]`.
  */
 export function EarningsTab({
+  viewerId,
   page,
   noPage,
   earningsQuery,
-  salesQuery,
   period,
   onPeriod,
 }: {
+  viewerId: number
   page: ReportsPage
   noPage: boolean
   earningsQuery: ReturnType<typeof useEarningsQuery>
-  salesQuery: ReturnType<typeof useEarningsListQuery>
   period: EarningsPeriod
   onPeriod: (period: EarningsPeriod) => void
 }) {
@@ -53,24 +53,21 @@ export function EarningsTab({
     return <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
   }
   const earnings = earningsQuery.data
-  const sales = salesQuery.data
-  if (!earnings || !sales) {
+  if (!earnings) {
     return (
       <ReportsError
-        retrying={earningsQuery.isFetching || salesQuery.isFetching}
-        onRetry={() => {
-          if (earningsQuery.isError) void earningsQuery.refetch()
-          if (salesQuery.isError) void salesQuery.refetch()
-        }}
+        retrying={earningsQuery.isFetching}
+        onRetry={() => void earningsQuery.refetch()}
       />
     )
   }
-  const total = sales.pages[0]?.total ?? 0
-  if (total === 0) return <ReportsEmpty shareUrl={page.shareUrl} />
+  if (earnings.allTime.count === 0) {
+    return <ReportsEmpty shareUrl={page.shareUrl} />
+  }
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <KpiCard
           label={t('kpi.gross')}
           icon={<ReportsIcon className="size-3.5" />}
@@ -82,6 +79,20 @@ export function EarningsTab({
           icon={<TrendingUp className="size-3.5" />}
           iconClassName={NEUTRAL_KPI_ICON}
           amountToman={earnings.mrrToman}
+        />
+        <KpiCard
+          label={t('kpi.allTime')}
+          icon={<CreditCard className="size-3.5" />}
+          iconClassName="bg-money-50 text-money-600 dark:bg-money-500/15 dark:text-money-300"
+          amountToman={earnings.allTime.grossToman}
+          unitClassName={KPI_UNIT_AS_FIGURE}
+        />
+        <KpiCard
+          label={t('kpi.average')}
+          icon={<Receipt className="size-3.5" />}
+          iconClassName={NEUTRAL_KPI_ICON}
+          amountToman={earnings.allTime.averageGrossToman}
+          unitClassName={KPI_UNIT_AS_FIGURE}
         />
       </div>
 
@@ -97,14 +108,7 @@ export function EarningsTab({
 
       <FeeTransparencyCard fees={earnings.fees} />
 
-      <SalesTab
-        items={sales.pages.flatMap((p) => p.items)}
-        total={total}
-        hasMore={salesQuery.hasNextPage}
-        loadingMore={salesQuery.isFetchingNextPage}
-        loadMoreFailed={salesQuery.isFetchNextPageError}
-        onLoadMore={() => void salesQuery.fetchNextPage()}
-      />
+      <SalesTab viewerId={viewerId} total={earnings.allTime.count} />
     </div>
   )
 }

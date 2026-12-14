@@ -151,8 +151,19 @@ const earningsSummarySchema = z.object({
     startsAt: z.string(),
     endsAt: z.string(),
   }),
+  allTime: z.object({
+    grossToman: integer,
+    netToman: integer,
+    count: integer,
+    averageGrossToman: integer.nullable(),
+  }),
   sources: z.array(
-    z.object({ ...totalsShape, count: integer, kind: z.enum(EARNING_KINDS) })
+    z.object({
+      ...totalsShape,
+      count: integer,
+      kind: z.enum(EARNING_KINDS),
+      sharePercent: z.string().nullable(),
+    })
   ),
   mrrToman: integer,
   activeMemberships: integer,
@@ -172,9 +183,14 @@ const earningsSummarySchema = z.object({
 const earningSchema = z.object({
   id: z.number().int().positive(),
   kind: z.enum(EARNING_KINDS),
-  buyer: z.object({ displayName: z.string(), alias: z.string().nullable() }),
+  buyer: z.object({
+    displayName: z.string(),
+    alias: z.string().nullable(),
+    avatar: z.string().nullable(),
+  }),
   tier: z.object({ id: z.number().int(), title: z.string() }).nullable(),
   ...totalsShape,
+  feesToman: integer,
   verifiedAt: z.string(),
 })
 
@@ -192,6 +208,7 @@ export function parseEarningsSummary(value: unknown): EarningsSummary {
   return {
     timeZone: raw.timeZone,
     month: raw.month,
+    allTime: raw.allTime,
     sources: raw.sources,
     mrrToman: raw.mrrToman,
     activeMemberships: raw.activeMemberships,
@@ -212,3 +229,6 @@ export function parseEarningsPage(value: unknown): EarningsPage {
 /** The server action re-checks what reaches the query string. */
 export const earningsPeriodSchema = z.enum(EARNINGS_PERIODS)
 export const earningsPageNumberSchema = z.number().int().positive().safe()
+/** `@MaxLength(100)` on the earnings list's `q`. */
+export const EARNINGS_QUERY_MAX = 100
+export const earningsQuerySchema = z.string().max(EARNINGS_QUERY_MAX)

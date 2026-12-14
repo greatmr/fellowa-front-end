@@ -22,11 +22,6 @@ export const KIND_SWATCH = {
   upgrade: 'bg-violet-600',
 } as const satisfies Record<EarningKind, string>
 
-/** A bar's or a segment's share, for layout only: never shown as money. */
-function share(part: number, whole: number): number {
-  return whole > 0 ? part / whole : 0
-}
-
 /** «روند درآمد» (presentation `PayoutsView.tsx:756-820`). */
 export function EarningsChartCard({
   earnings,
@@ -109,8 +104,8 @@ export function EarningsChartCard({
  * «تفکیک منابع درآمد» (`PayoutsView.tsx:823-877`) from `sources`. The kinds
  * are the back-end's (new membership, renewal, upgrade); tips and single-post
  * purchase have no back-end (FQ-13, FQ-31). The total is `month.grossToman`,
- * never a client sum. The percentage is a rounded display ratio of two API
- * integers.
+ * never a client sum; each share is the back-end's `sharePercent`, rounded
+ * for display only.
  */
 export function EarningsSourcesCard({
   earnings,
@@ -118,6 +113,7 @@ export function EarningsSourcesCard({
   earnings: EarningsSummary
 }) {
   const t = useTranslations('payouts')
+  const format = useFormatter()
   const total = earnings.month.grossToman
 
   return (
@@ -138,7 +134,7 @@ export function EarningsSourcesCard({
             <div
               key={source.kind}
               className={KIND_SWATCH[source.kind]}
-              style={{ width: `${share(source.grossToman, total) * 100}%` }}
+              style={{ width: `${source.sharePercent ?? 0}%` }}
             />
           ))}
         </div>
@@ -164,9 +160,13 @@ export function EarningsSourcesCard({
                   <Money amountToman={source.grossToman} />
                 </span>
                 <span className="numeric min-w-8 text-end font-semibold text-foreground">
-                  {t('sources.percent', {
-                    value: Math.round(share(source.grossToman, total) * 100),
-                  })}
+                  {source.sharePercent === null
+                    ? '—'
+                    : t('sources.percent', {
+                        value: format.number(Number(source.sharePercent), {
+                          maximumFractionDigits: 0,
+                        }),
+                      })}
                 </span>
               </span>
             </li>

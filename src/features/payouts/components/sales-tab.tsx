@@ -8,14 +8,19 @@ import { toast } from 'sonner'
 import { Money } from '@/components/common/money'
 import { SearchIcon, WalletIcon } from '@/components/icons/app-icons'
 import { AppDialog } from '@/components/ui/app-dialog'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { filterEarnings } from '@/features/payouts/lib/filter-payouts'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useDebouncedValue } from '@/features/audience'
+import { useEarningsListQuery } from '@/features/payouts/api/payouts-hooks'
+import { ReportsError } from '@/features/payouts/components/report-states'
+import { EARNINGS_QUERY_MAX } from '@/features/payouts/schemas/payouts'
 import type { Earning } from '@/features/payouts/types/payouts'
 import { Link } from '@/i18n/navigation'
+import { httpUrlOrNull } from '@/lib/url'
 import { cn } from '@/lib/utils'
 
 /**
@@ -27,33 +32,29 @@ type Chip = (typeof CHIPS)[number]
 
 /**
  * The sales toolbar and table (presentation `PayoutsView.tsx:1882-2059` @
- * `4de7f73`): `GET /payouts/earnings/payments` lists paid payments. The search
- * runs over the pages loaded so far. Not built: CSV export (FQ-59), the
- * gateway name (fake gateway), buyer avatars (FE-RPT-03: initials for now).
+ * `4de7f73`): `GET /payouts/earnings/payments` lists paid payments and does
+ * the search (`q`: buyer name, username, tier title). Neither chip names one
+ * back-end `kind`, so none is sent. Not built: CSV export (FQ-59), the gateway
+ * name (fake gateway).
  */
 export function SalesTab({
-  items,
+  viewerId,
   total,
-  hasMore,
-  loadingMore,
-  loadMoreFailed,
-  onLoadMore,
 }: {
-  items: readonly Earning[]
-  /** Every paid payment of the page (`page.total`), not only those loaded. */
+  viewerId: number
+  /** Every paid payment of the page (`allTime.count`), whatever the search. */
   total: number
-  hasMore: boolean
-  loadingMore: boolean
-  loadMoreFailed: boolean
-  onLoadMore: () => void
 }) {
   const t = useTranslations('payouts')
   const format = useFormatter()
   const [search, setSearch] = useState('')
   const [chip, setChip] = useState<Chip>('all')
   const [receipt, setReceipt] = useState<Earning | null>(null)
+  // A username is stored without the `@` the table prints before it.
+  const q = useDebouncedValue(search.trim().replace(/^@/, ''))
+  const query = useEarningsListQuery(viewerId, q)
+  const items = query.data?.pages.flatMap((page) => page.items)
 
-  const filtered = filterEarnings(items, search, 'all')
   const clear = () => {
     setSearch('')
     setChip('all')
@@ -68,6 +69,7 @@ export function SalesTab({
             <Input
               type="text"
               value={search}
+              maxLength={EARNINGS_QUERY_MAX}
               onChange={(event) => setSearch(event.target.value)}
               aria-label={t('sales.searchPlaceholder')}
               placeholder={t('sales.searchPlaceholder')}
@@ -123,121 +125,135 @@ export function SalesTab({
         </div>
       </Card>
 
-      <Card className="gap-0 overflow-hidden py-0 shadow-2xs">
-        {filtered.length === 0 ? (
-          <div className="p-10 text-center">
-            <p className="text-body font-semibold text-foreground">
-              {t('sales.noMatchTitle')}
-            </p>
-            <p className="mt-1 text-label text-muted-foreground">
-              {t('sales.noMatchBody')}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={clear}
-              className="mt-3"
+      {!items && query.isError ? (
+        <ReportsError
+          retrying={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <Card className="gap-0 overflow-hidden py-0 shadow-2xs">
+          {!items ? (
+            <SalesSkeleton />
+          ) : items.length === 0 ? (
+            <div className="p-10 text-center">
+              <p className="text-body font-semibold text-foreground">
+                {t('sales.noMatchTitle')}
+              </p>
+              <p className="mt-1 text-label text-muted-foreground">
+                {t('sales.noMatchBody')}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={clear}
+                className="mt-3"
+              >
+                {t('history.clearFilters')}
+              </Button>
+            </div>
+          ) : (
+            <div
+              className={cn(
+                'overflow-x-auto transition-opacity',
+                query.isPlaceholderData && 'opacity-60'
+              )}
+              aria-busy={query.isPlaceholderData}
             >
-              {t('history.clearFilters')}
-            </Button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-label">
-              <thead>
-                <tr className="border-b bg-muted/50 text-label text-muted-foreground">
-                  <th className="py-3.5 ps-4 pe-3 text-start font-semibold">
-                    {t('sales.columns.buyer')}
-                  </th>
-                  <th className="px-3 py-3.5 text-start font-semibold">
-                    {t('sales.columns.kind')}
-                  </th>
-                  <th className="px-3 py-3.5 text-start font-semibold">
-                    {t('sales.columns.item')}
-                  </th>
-                  <th className="px-3 py-3.5 text-start font-semibold">
-                    {t('sales.columns.amount')}
-                  </th>
-                  <th className="px-3 py-3.5 text-start font-semibold">
-                    {t('sales.columns.date')}
-                  </th>
-                  <th className="px-3 py-3.5 text-start font-semibold">
-                    {t('sales.columns.status')}
-                  </th>
-                  <th className="py-3.5 ps-3 pe-4 text-end font-semibold">
-                    {t('sales.columns.actions')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {filtered.map((sale) => (
-                  <tr
-                    key={sale.id}
-                    className="transition-colors hover:bg-muted/50"
-                  >
-                    <td className="py-3.5 ps-4 pe-3">
-                      <div className="flex items-center gap-2.5">
-                        <BuyerAvatar
-                          name={sale.buyer.displayName}
-                          className="size-8"
-                        />
-                        <div>
-                          <p className="font-semibold text-foreground">
-                            {sale.buyer.displayName}
-                          </p>
-                          {sale.buyer.alias ? (
-                            <p
-                              className="font-mono text-caption text-ink-400"
-                              dir="ltr"
-                            >
-                              @{sale.buyer.alias}
-                            </p>
-                          ) : null}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <Badge variant="violet">{t(`kinds.${sale.kind}`)}</Badge>
-                    </td>
-                    <td className="px-3 py-3.5 font-medium text-foreground">
-                      {sale.tier?.title ?? '—'}
-                    </td>
-                    <td className="numeric-price px-3 py-3.5 font-semibold whitespace-nowrap text-foreground">
-                      <Money amountToman={sale.grossToman} />
-                    </td>
-                    <td className="numeric px-3 py-3.5 whitespace-nowrap text-muted-foreground">
-                      {format.dateTime(new Date(sale.verifiedAt), {
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      })}
-                    </td>
-                    <td className="px-3 py-3.5">
-                      <Badge variant="money">{t('sales.success')}</Badge>
-                    </td>
-                    <td className="py-3.5 ps-3 pe-4 text-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setReceipt(sale)}
-                        className="h-8 px-2.5 text-label"
-                      >
-                        <FileText className="size-3.5" aria-hidden />
-                        {t('sales.receipt')}
-                      </Button>
-                    </td>
+              <table className="w-full text-start text-label">
+                <thead>
+                  <tr className="border-b bg-muted/50 text-label text-muted-foreground">
+                    <th className="py-3.5 ps-4 pe-3 text-start font-semibold">
+                      {t('sales.columns.buyer')}
+                    </th>
+                    <th className="px-3 py-3.5 text-start font-semibold">
+                      {t('sales.columns.kind')}
+                    </th>
+                    <th className="px-3 py-3.5 text-start font-semibold">
+                      {t('sales.columns.item')}
+                    </th>
+                    <th className="px-3 py-3.5 text-start font-semibold">
+                      {t('sales.columns.amount')}
+                    </th>
+                    <th className="px-3 py-3.5 text-start font-semibold">
+                      {t('sales.columns.date')}
+                    </th>
+                    <th className="px-3 py-3.5 text-start font-semibold">
+                      {t('sales.columns.status')}
+                    </th>
+                    <th className="py-3.5 ps-3 pe-4 text-end font-semibold">
+                      {t('sales.columns.actions')}
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+                </thead>
+                <tbody className="divide-y">
+                  {items.map((sale) => (
+                    <tr
+                      key={sale.id}
+                      className="transition-colors hover:bg-muted/50"
+                    >
+                      <td className="py-3.5 ps-4 pe-3">
+                        <div className="flex items-center gap-2.5">
+                          <BuyerAvatar buyer={sale.buyer} className="size-8" />
+                          <div>
+                            <p className="font-semibold text-foreground">
+                              {sale.buyer.displayName}
+                            </p>
+                            {sale.buyer.alias ? (
+                              <p
+                                className="font-mono text-caption text-ink-400"
+                                dir="ltr"
+                              >
+                                @{sale.buyer.alias}
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <Badge variant="violet">
+                          {t(`kinds.${sale.kind}`)}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-3.5 font-medium text-foreground">
+                        {sale.tier?.title ?? '—'}
+                      </td>
+                      <td className="numeric-price px-3 py-3.5 font-semibold whitespace-nowrap text-foreground">
+                        <Money amountToman={sale.grossToman} />
+                      </td>
+                      <td className="numeric px-3 py-3.5 whitespace-nowrap text-muted-foreground">
+                        {format.dateTime(new Date(sale.verifiedAt), {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        })}
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <Badge variant="money">{t('sales.success')}</Badge>
+                      </td>
+                      <td className="py-3.5 ps-3 pe-4 text-end">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setReceipt(sale)}
+                          className="h-8 px-2.5 text-label"
+                        >
+                          <FileText className="size-3.5" aria-hidden />
+                          {t('sales.receipt')}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      )}
 
-      {hasMore ? (
+      {query.hasNextPage ? (
         <div className="flex flex-col items-center gap-2">
-          {loadMoreFailed ? (
+          {query.isFetchNextPageError ? (
             <p role="alert" className="text-label text-destructive">
               {t('sales.loadMoreFailed')}
             </p>
@@ -245,10 +261,12 @@ export function SalesTab({
           <Button
             type="button"
             variant="outline"
-            disabled={loadingMore}
-            onClick={onLoadMore}
+            disabled={query.isFetchingNextPage || query.isPlaceholderData}
+            onClick={() => void query.fetchNextPage()}
           >
-            {loadingMore ? t('sales.loadingMore') : t('sales.loadMore')}
+            {query.isFetchingNextPage
+              ? t('sales.loadingMore')
+              : t('sales.loadMore')}
           </Button>
         </div>
       ) : null}
@@ -258,8 +276,15 @@ export function SalesTab({
   )
 }
 
-/** The buyer's initial, until the avatar is read (FE-RPT-03). */
-function BuyerAvatar({ name, className }: { name: string; className: string }) {
+/** The buyer's avatar, or their initial without one. */
+function BuyerAvatar({
+  buyer,
+  className,
+}: {
+  buyer: Earning['buyer']
+  className: string
+}) {
+  const avatar = httpUrlOrNull(buyer.avatar)
   return (
     <Avatar
       aria-hidden
@@ -268,17 +293,36 @@ function BuyerAvatar({ name, className }: { name: string; className: string }) {
         className
       )}
     >
+      {avatar ? (
+        <AvatarImage src={avatar} alt="" className="object-cover" />
+      ) : null}
       <AvatarFallback className="text-label font-bold">
-        {Array.from(name.trim())[0] ?? ''}
+        {Array.from(buyer.displayName.trim())[0] ?? ''}
       </AvatarFallback>
     </Avatar>
   )
 }
 
+/** The rows' placeholder while the first answer is on its way. */
+function SalesSkeleton() {
+  const tCommon = useTranslations('common')
+  return (
+    <div
+      className="space-y-3 p-4"
+      role="status"
+      aria-label={tCommon('loading')}
+    >
+      <Skeleton className="h-8" />
+      <Skeleton className="h-8" />
+      <Skeleton className="h-8" />
+    </div>
+  )
+}
+
 /**
- * The receipt (`PayoutsView.tsx:3288-3388`) from the payment's own four
- * amounts. The design's one fee row (a fixed 6 % computed on the client) is
- * two rows of the back-end's fees (the total is FE-RPT-03); no gateway name.
+ * The receipt (`PayoutsView.tsx:3288-3388`) from the payment's own stored
+ * amounts. The fee row is the back-end's `feesToman`; the design's «(۶٪)» and
+ * its client arithmetic are dropped (O-1). No gateway name.
  */
 function ReceiptDialog({
   sale,
@@ -333,7 +377,7 @@ function ReceiptDialog({
         <>
           <div className="flex items-center justify-between rounded-md border bg-muted/70 p-3.5">
             <div className="flex items-center gap-2.5">
-              <BuyerAvatar name={sale.buyer.displayName} className="size-9" />
+              <BuyerAvatar buyer={sale.buyer} className="size-9" />
               <div>
                 <p className="text-body-sm font-bold text-foreground">
                   {sale.buyer.displayName}
@@ -375,14 +419,9 @@ function ReceiptDialog({
                 <Money amountToman={sale.grossToman} />
               </span>
             </ReceiptRow>
-            <ReceiptRow label={t('receipt.platformFee')}>
+            <ReceiptRow label={t('receipt.fees')}>
               <span className="numeric-price text-red-600 dark:text-red-400">
-                <Money amountToman={sale.platformFeeToman} negative />
-              </span>
-            </ReceiptRow>
-            <ReceiptRow label={t('receipt.gatewayFee')}>
-              <span className="numeric-price text-red-600 dark:text-red-400">
-                <Money amountToman={sale.gatewayFeeToman} negative />
+                <Money amountToman={sale.feesToman} negative />
               </span>
             </ReceiptRow>
             <div className="flex items-center justify-between gap-3 bg-money-50/40 px-3.5 py-3 dark:bg-money-500/6">

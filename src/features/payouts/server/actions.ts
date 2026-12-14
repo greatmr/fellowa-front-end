@@ -13,6 +13,7 @@ import {
 import {
   earningsPageNumberSchema,
   earningsPeriodSchema,
+  earningsQuerySchema,
   InvalidPayoutsResponseError,
   updatePaymentPayloadSchema,
 } from '@/features/payouts/schemas/payouts'
@@ -97,10 +98,14 @@ export async function getEarningsAction(
 
 export async function listEarningsAction(
   viewerId: number,
-  page: number
+  page: number,
+  q: string
 ): Promise<ApiActionResult<EarningsPage>> {
-  const parsed = earningsPageNumberSchema.safeParse(page)
-  if (!parsed.success)
+  const parsedPage = earningsPageNumberSchema.safeParse(page)
+  const parsedQuery = earningsQuerySchema.safeParse(q)
+  if (!parsedPage.success || !parsedQuery.success)
     return { ok: false, status: 400, code: 'INVALID_REQUEST' }
-  return withToken(viewerId, (token) => listEarnings(token, parsed.data))
+  return withToken(viewerId, (token) =>
+    listEarnings(token, parsedPage.data, parsedQuery.data)
+  )
 }

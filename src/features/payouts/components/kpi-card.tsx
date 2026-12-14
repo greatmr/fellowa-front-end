@@ -23,7 +23,8 @@ export function KpiCard({
   label: string
   icon: ReactNode
   iconClassName: string
-  amountToman: number
+  /** `null` when the back-end has no figure: shown as a dash. */
+  amountToman: number | null
   className?: string
   labelClassName?: string
   valueClassName?: string
@@ -51,10 +52,14 @@ export function KpiCard({
           valueClassName
         )}
       >
-        <Money
-          amountToman={amountToman}
-          unitClassName={cn('text-label font-medium', unitClassName)}
-        />
+        {amountToman === null ? (
+          '—'
+        ) : (
+          <Money
+            amountToman={amountToman}
+            unitClassName={cn('text-label font-medium', unitClassName)}
+          />
+        )}
         {note ? (
           <span className={cn('text-label font-medium', unitClassName)}>
             {' '}

@@ -95,8 +95,20 @@ export type EarningsSummary = {
   /** `"Asia/Tehran"`: the zone every bucket boundary is drawn in. */
   timeZone: string
   month: EarningsTotals & { startsAt: string; endsAt: string }
+  /** Every paid payment of the page (BE-PAY-12). */
+  allTime: {
+    grossToman: number
+    netToman: number
+    count: number
+    /** Rounded by the back-end; `null` with no payment. */
+    averageGrossToman: number | null
+  }
   /** Always the three kinds, in `EARNING_KINDS` order, zeros included. */
-  sources: (EarningsTotals & { kind: EarningKind })[]
+  sources: (EarningsTotals & {
+    kind: EarningKind
+    /** Share of the month's gross, `"33.33"`; `null` when it has none. */
+    sharePercent: string | null
+  })[]
   mrrToman: number
   activeMemberships: number
   fees: {
@@ -117,11 +129,18 @@ export type EarningsSummary = {
 export type Earning = {
   id: number
   kind: EarningKind
-  buyer: { displayName: string; alias: string | null }
+  buyer: {
+    displayName: string
+    alias: string | null
+    /** Absolute URL, or `null` without a published page. */
+    avatar: string | null
+  }
   tier: { id: number; title: string } | null
   grossToman: number
   platformFeeToman: number
   gatewayFeeToman: number
+  /** Platform plus gateway fee as stored, added by the back-end. */
+  feesToman: number
   netToman: number
   verifiedAt: string
 }
