@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import { Check, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Money } from '@/components/common/money'
-import { ReportsIcon, WalletIcon } from '@/components/icons/app-icons'
+import {
+  ReportsIcon,
+  TickSquareIcon,
+  WalletIcon,
+} from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { TIER_PRICE_SHORTCUTS } from '@/features/tiers/schemas/tier'
@@ -15,7 +19,7 @@ type Props = {
 
 /**
  * The amount on the sample card, as in the design's illustration
- * (`TiersView` @ cfc9734, 200,000). It is a drawing, not a price.
+ * (`TiersView` @ 4de7f73, 200,000). It is a drawing, not a price.
  */
 const SAMPLE_PRICE_TOMAN = TIER_PRICE_SHORTCUTS[2]
 
@@ -32,7 +36,7 @@ export function TierEmptyState({ onStartGuide }: Props) {
             <p className="mb-2 text-label font-semibold text-brand-600 dark:text-brand-400">
               {t('badge')}
             </p>
-            <h2 className="text-title-sm leading-snug font-bold text-foreground sm:text-[1.25rem]">
+            <h2 className="text-title-sm leading-snug font-bold text-foreground sm:text-title-md">
               {t('title')}
             </h2>
             <p className="mt-2 max-w-xl text-body-sm leading-relaxed text-muted-foreground">
@@ -46,7 +50,7 @@ export function TierEmptyState({ onStartGuide }: Props) {
               body={t('incomeBody')}
             />
             <ValueProp
-              icon={<Check className="size-[1.125rem]" strokeWidth={2.5} />}
+              icon={<TickSquareIcon className="size-[1.125rem]" />}
               title={t('startTitle')}
               body={t('startBody')}
             />
@@ -69,7 +73,7 @@ export function TierEmptyState({ onStartGuide }: Props) {
           <div className="w-full max-w-[17.8125rem] overflow-hidden rounded-md border border-ink-900/12 bg-card shadow-md dark:border-white/12">
             <div className="relative h-36 w-full overflow-hidden bg-ink-900">
               <Image
-                src="/landing/silver.jpg"
+                src="/tiers/sample-plan.jpg"
                 alt={t('sampleImageAlt')}
                 fill
                 sizes="285px"
@@ -88,7 +92,7 @@ export function TierEmptyState({ onStartGuide }: Props) {
                 {t('sampleName')}
               </h3>
               <p className="mt-1.5 flex items-baseline gap-1 text-foreground">
-                <span className="numeric-price text-title-sm font-bold">
+                <span className="numeric-price text-title-md font-bold">
                   <Money amountToman={SAMPLE_PRICE_TOMAN} />
                 </span>
                 <span className="text-label text-muted-foreground">

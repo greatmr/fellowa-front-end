@@ -23,6 +23,13 @@ export async function listOwnTiers(token: string) {
   return parseTierList(await apiGet<unknown>('/tire', withBearer(token)))
 }
 
+/** Active and archived tiers, each with its `status` (BE-TIER-09). */
+export async function listOwnTiersWithArchived(token: string) {
+  return parseTierList(
+    await apiGet<unknown>('/tire?include=archived', withBearer(token))
+  )
+}
+
 export async function listTierRoles(token: string) {
   return parseTierRoles(await apiGet<unknown>('/tire/role', withBearer(token)))
 }
@@ -65,6 +72,17 @@ export async function updateTier(
     await apiPut<unknown, Omit<UpdateTierPayload, 'id'>>(
       `/tire/${tierId}`,
       payload,
+      withBearer(token)
+    )
+  )
+}
+
+/** Archived back to active; 409 `TIER_NOT_ARCHIVED` otherwise (BE-TIER-09). */
+export async function reopenTier(token: string, tierId: number) {
+  return parseTierWrite(
+    await apiPost<unknown>(
+      `/tire/${tierId}/reopen`,
+      undefined,
       withBearer(token)
     )
   )

@@ -4,14 +4,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { AppDialog } from '@/components/ui/app-dialog'
 import { Input } from '@/components/ui/input'
 import { CharCount } from '@/features/tiers/components/char-count'
 import { roleTitle } from '@/features/tiers/lib/role-title'
@@ -49,9 +42,10 @@ function initialStep(request: BenefitPickerRequest | null): Step {
 }
 
 /**
- * The prototype's two-step benefit flow (`TiersView` @ d843c3b): pick a preset
+ * The prototype's two-step benefit flow (`TiersView` @ 4de7f73): pick a preset
  * from `GET /tire/role` or a custom one (no `roleId`, BE-TIER-06), then
- * adjust its title. The presets carry no description.
+ * adjust its title. The presets carry no description (Q-44), so theirs has no
+ * subtitle.
  * Mount with a `key` per request so each opening starts fresh.
  */
 export function BenefitPickerDialog({
@@ -66,6 +60,7 @@ export function BenefitPickerDialog({
   const tCommon = useTranslations('common')
   const locale = useLocale()
   const countId = useId()
+  const inputId = useId()
   const [step, setStep] = useState<Step>(() => initialStep(request))
   const catalog = roles.data ?? []
 
@@ -79,151 +74,156 @@ export function BenefitPickerDialog({
     else if (step.source !== 'existing') onAdd(title, step.source.id)
   }
 
+  const editing = step.name === 'title' && step.source === 'existing'
+  const custom = step.name === 'title' && step.source === 'custom'
+  const title =
+    step.name === 'catalog'
+      ? t('catalogTitle')
+      : step.source === 'existing'
+        ? t('editTitle')
+        : step.source === 'custom'
+          ? t('addCustomTitle')
+          : t('addTitle', { title: roleTitle(step.source, locale) })
+  const addClassName = 'h-auto shrink-0 px-3.5 py-1.5'
+
   return (
-    <Dialog
+    <AppDialog
       open={request !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent closeLabel={tCommon('close')} className="sm:max-w-lg">
-        {step.name === 'catalog' ? (
+      onClose={onClose}
+      closeLabel={tCommon('close')}
+      size="md"
+      title={title}
+      subtitle={
+        editing ? t('editHint') : custom ? t('customDetail') : undefined
+      }
+      noBodyPadding={step.name === 'catalog'}
+      bodyClassName={step.name === 'catalog' ? 'divide-y px-5' : undefined}
+      onSubmit={step.name === 'title' ? confirm : undefined}
+      noValidate
+      footer={
+        step.name === 'title' ? (
           <>
-            <DialogHeader>
-              <DialogTitle>{t('catalogTitle')}</DialogTitle>
-            </DialogHeader>
-            {roles.isPending ? (
-              <p role="status" className="text-body-sm text-muted-foreground">
-                {tCommon('loading')}
-              </p>
-            ) : roles.isError ? (
-              <p role="alert" className="text-body-sm text-destructive">
-                {tTiers('rolesError')}{' '}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => void roles.refetch()}
-                >
-                  {tCommon('retry')}
-                </button>
-              </p>
-            ) : (
-              <ul className="-mx-6 max-h-[60vh] scrollbar-thin divide-y overflow-y-auto px-6">
-                {catalog.map((role) => {
-                  const name = roleTitle(role, locale)
-                  return (
-                    <li
-                      key={role.id}
-                      className="flex items-center justify-between gap-4 py-3.5"
-                    >
-                      <span className="min-w-0 text-label font-semibold text-foreground">
-                        {name}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        aria-label={t('addTitle', { title: name })}
-                        onClick={() =>
-                          setStep({ name: 'title', source: role, title: name })
-                        }
-                      >
-                        {t('add')}
-                      </Button>
-                    </li>
-                  )
-                })}
-                {catalog.length === 0 ? (
-                  <li className="py-3.5 text-body-sm text-muted-foreground">
-                    {t('empty')}
-                  </li>
-                ) : null}
-                <li className="flex items-center justify-between gap-4 py-3.5">
-                  <span className="min-w-0">
-                    <span className="block text-label font-semibold text-foreground">
-                      {t('customTitle')}
-                    </span>
-                    <span className="mt-1 block text-caption leading-5 text-muted-foreground">
-                      {t('customHint')}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={t('customTitle')}
-                    onClick={() =>
-                      setStep({ name: 'title', source: 'custom', title: '' })
-                    }
-                  >
-                    {t('add')}
-                  </Button>
-                </li>
-              </ul>
+            {editing ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setStep({ name: 'catalog' })}
+              >
+                {t('back')}
+              </Button>
             )}
+            <Button type="submit" size="sm" disabled={!step.title.trim()}>
+              {editing ? t('confirmSave') : t('confirmAdd')}
+            </Button>
           </>
-        ) : (
-          <form onSubmit={confirm} className="grid gap-6" noValidate>
-            <DialogHeader>
-              <DialogTitle>
-                {step.source === 'existing'
-                  ? t('editTitle')
-                  : step.source === 'custom'
-                    ? t('customTitle')
-                    : t('addTitle', { title: roleTitle(step.source, locale) })}
-              </DialogTitle>
-              <DialogDescription className="leading-6">
-                {step.source === 'existing'
-                  ? t('editHint')
-                  : step.source === 'custom'
-                    ? t('customDetail')
-                    : t('addHint')}
-              </DialogDescription>
-            </DialogHeader>
-            <div>
-              <label className="grid gap-2 text-label font-semibold text-foreground">
-                <span>{t('titleLabel')}</span>
-                <Input
-                  autoFocus
-                  required
-                  maxLength={MAX_BENEFIT_TITLE}
-                  placeholder={t('titlePlaceholder')}
-                  value={step.title}
-                  aria-describedby={countId}
-                  onChange={(event) =>
-                    setStep({ ...step, title: event.target.value })
-                  }
-                />
-              </label>
-              <CharCount
-                id={countId}
-                count={step.title.length}
-                max={MAX_BENEFIT_TITLE}
-              />
-            </div>
-            <DialogFooter>
-              {step.source === 'existing' ? null : (
+        ) : undefined
+      }
+    >
+      {step.name === 'title' ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-center">
+          <div className="sm:col-span-3">
+            <label
+              htmlFor={inputId}
+              className="block text-label font-semibold text-foreground"
+            >
+              {t('titleLabel')}
+            </label>
+            <span className="text-caption text-muted-foreground">
+              {tTiers('builder.required')}
+            </span>
+          </div>
+          <div className="sm:col-span-9">
+            <Input
+              id={inputId}
+              autoFocus
+              required
+              maxLength={MAX_BENEFIT_TITLE}
+              placeholder={t('titlePlaceholder')}
+              value={step.title}
+              aria-describedby={countId}
+              onChange={(event) =>
+                setStep({ ...step, title: event.target.value })
+              }
+            />
+            <CharCount
+              id={countId}
+              count={step.title.length}
+              max={MAX_BENEFIT_TITLE}
+            />
+          </div>
+        </div>
+      ) : roles.isPending ? (
+        <p role="status" className="py-4 text-body-sm text-muted-foreground">
+          {tCommon('loading')}
+        </p>
+      ) : roles.isError ? (
+        <p role="alert" className="py-4 text-body-sm text-destructive">
+          {tTiers('rolesError')}{' '}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => void roles.refetch()}
+          >
+            {tCommon('retry')}
+          </button>
+        </p>
+      ) : (
+        <>
+          {catalog.map((role) => {
+            const name = roleTitle(role, locale)
+            return (
+              <div
+                key={role.id}
+                className="flex items-center justify-between gap-4 py-4"
+              >
+                <p className="min-w-0 text-label font-semibold text-foreground">
+                  {name}
+                </p>
                 <Button
                   type="button"
-                  variant="secondary"
-                  onClick={() => setStep({ name: 'catalog' })}
+                  variant="outline"
+                  size="sm"
+                  className={addClassName}
+                  aria-label={t('addTitle', { title: name })}
+                  onClick={() =>
+                    setStep({ name: 'title', source: role, title: name })
+                  }
                 >
-                  {t('back')}
+                  {t('add')}
                 </Button>
-              )}
-              <Button
-                type="submit"
-                variant="inverse"
-                disabled={!step.title.trim()}
-              >
-                {step.source === 'existing'
-                  ? t('confirmSave')
-                  : t('confirmAdd')}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+              </div>
+            )
+          })}
+          {catalog.length === 0 ? (
+            <p className="py-4 text-body-sm text-muted-foreground">
+              {t('empty')}
+            </p>
+          ) : null}
+          <div className="flex items-center justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <p className="text-label font-semibold text-foreground">
+                {t('customTitle')}
+              </p>
+              <p className="mt-1 text-caption leading-5 text-muted-foreground">
+                {t('customHint')}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={addClassName}
+              aria-label={t('customTitle')}
+              onClick={() =>
+                setStep({ name: 'title', source: 'custom', title: '' })
+              }
+            >
+              {t('add')}
+            </Button>
+          </div>
+        </>
+      )}
+    </AppDialog>
   )
 }

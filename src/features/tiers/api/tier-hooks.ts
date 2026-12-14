@@ -11,6 +11,8 @@ import {
 import {
   createTierForHook,
   deleteTierForHook,
+  listAllTiersForHook,
+  reopenTierForHook,
   listTierRolesForHook,
   listTiersForHook,
   updateTierForHook,
@@ -32,6 +34,9 @@ import type { ApiError } from '@/lib/api/errors'
 export const tierKeys = {
   all: ['tiers'] as const,
   list: (viewerId: number) => ['tiers', 'list', viewerId] as const,
+  /** Under `list`, so every write invalidates both. */
+  listWithArchived: (viewerId: number) =>
+    ['tiers', 'list', viewerId, 'with-archived'] as const,
   roles: (viewerId: number) => ['tiers', 'roles', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
     ['tiers', name, viewerId] as const,
@@ -57,6 +62,19 @@ export function useTiersQuery(
     queryKey: tierKeys.list(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await listTiersForHook(viewerId)),
+    enabled: validId(viewerId),
+  })
+}
+
+/**
+ * The tiers page's own list: active and archived (BE-TIER-09). Everything that
+ * offers a tier to join or gate a post keeps `useTiersQuery` (active only).
+ */
+export function useTiersWithArchivedQuery(viewerId: number) {
+  return useQuery<Tier[], ApiError>({
+    queryKey: tierKeys.listWithArchived(viewerId),
+    queryFn: async () =>
+      unwrapApiActionResult(await listAllTiersForHook(viewerId)),
     enabled: validId(viewerId),
   })
 }
@@ -127,4 +145,11 @@ export function useDeleteTierMutation(
   options?: MutationOptions<null, number>
 ) {
   return useTierMutation('delete', viewerId, deleteTierForHook, options)
+}
+
+export function useReopenTierMutation(
+  viewerId: number,
+  options?: MutationOptions<number, number>
+) {
+  return useTierMutation('reopen', viewerId, reopenTierForHook, options)
 }

@@ -31,6 +31,12 @@ export type Tier = {
    * it: the UI then says nothing about posts, never "0".
    */
   postCount?: number
+  /**
+   * Archived (Q-22): nobody new can join. Only `GET /tire?include=archived`
+   * says so (`status`, BE-TIER-09); the default list holds active tiers only,
+   * so left out means active.
+   */
+  archived?: boolean
 }
 
 /**

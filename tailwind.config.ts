@@ -133,6 +133,8 @@ export const fontSize = {
   'body-lg': ['0.9375rem', { lineHeight: '1.5rem' }], // 15px
   subtitle: ['1rem', { lineHeight: '1.5rem' }], // 16px
   'title-sm': ['1.125rem', { lineHeight: '1.625rem' }], // 18px
+  /* Presentation `text-xl`: tier prices, builder and empty-state titles. */
+  'title-md': ['1.25rem', { lineHeight: '1.75rem' }], // 20px
   title: ['1.375rem', { lineHeight: '1.875rem' }], // 22px
   headline: ['1.625rem', { lineHeight: '2.125rem' }], // 26px
   display: ['2rem', { lineHeight: '2.5rem' }], // 32px
@@ -227,6 +229,9 @@ export const boxShadow = {
   panel: '0 24px 60px -24px rgb(16 16 16 / 0.30)',
   /** Glow under a primary call to action. */
   brand: '0 10px 30px rgb(32 80 192 / 0.30)',
+  /* The raised sample card of the tier guide drawing (`TiersView` @ 4de7f73). */
+  float: '0 12px 28px rgb(16 16 16 / 0.09)',
+  'float-dark': '0 12px 28px rgb(0 0 0 / 0.42)',
   /** Hover lift of an interactive card (`card-tactile`), light and dark. */
   lift: '0 8px 24px -12px rgb(16 16 16 / 0.12)',
   'lift-dark': '0 8px 24px -12px rgb(0 0 0 / 0.45)',
