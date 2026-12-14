@@ -1,4 +1,6 @@
-import { useFormatter, useTranslations } from 'next-intl'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
+
+import { numberWords } from '@/lib/number-words'
 
 /**
  * The one place money becomes text (FE-FND-07). Display only: the amount is
@@ -26,6 +28,23 @@ export function useFormatMoney() {
       amount: format.number(amountToman, AMOUNT_FORMAT),
       unit: (chunks) => chunks,
     })
+  }
+}
+
+/**
+ * The amount spelled out with its unit, under a price field (presentation
+ * `TiersView` @ 4de7f73). The same integer as typed; empty when there are no
+ * words for it.
+ */
+export function useMoneyInWords() {
+  const t = useTranslations('common')
+  const locale = useLocale()
+
+  return function moneyInWords(amountToman: number): string {
+    const words = numberWords(amountToman, locale)
+    return words
+      ? t.markup('money', { amount: words, unit: (chunks) => chunks })
+      : ''
   }
 }
 

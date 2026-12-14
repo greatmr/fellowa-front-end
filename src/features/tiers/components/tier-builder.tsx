@@ -10,6 +10,7 @@ import {
 } from 'react'
 import Image from 'next/image'
 import {
+  AlertCircle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -17,14 +18,17 @@ import {
   Coins,
   Edit3,
   ImageIcon,
+  PauseCircle,
   Plus,
+  RotateCcw,
   Trash2,
   X,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
-import { useFormatMoney } from '@/components/common/money'
+import { useFormatMoney, useMoneyInWords } from '@/components/common/money'
+import { GalleryIcon } from '@/components/icons/app-icons'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -52,7 +56,6 @@ import {
   addBenefit,
   coverChange,
   coverForCreate,
-  draftCapacity,
   draftErrors,
   draftPrice,
   moveBenefit,
@@ -70,6 +73,7 @@ import {
 } from '@/features/tiers/schemas/tier'
 import type { Tier, TierRole } from '@/features/tiers/types/tier'
 import type { ApiError } from '@/lib/api/errors'
+import { digitsOnly } from '@/lib/digits'
 import { uploadProblem, type UploadProblem } from '@/lib/api/upload-problem'
 import { cn } from '@/lib/utils'
 
@@ -88,6 +92,9 @@ type Props = {
   roles: RolesState
   onClose: () => void
   onDelete: (tier: Tier) => void
+  /** Puts an archived tier back on sale (BE-TIER-09). */
+  onReopen: (tier: Tier) => void
+  reopening: boolean
 }
 
 /** The cover's line; `noPage` and `sessionExpired` are not lines (below). */
@@ -95,6 +102,8 @@ type CoverProblem = Exclude<UploadProblem, 'noPage' | 'sessionExpired'> | null
 
 const NO_PAGE = 'USER_ALIAS_REQUIRED'
 const PRICE_BELOW_MINIMUM = 'TIER_PRICE_BELOW_MINIMUM'
+/** `tier.price_toman` is numeric(12,0). */
+const PRICE_DIGITS = 12
 
 const COVER_PROBLEM_KEY = {
   type: 'coverTypeError',
@@ -106,7 +115,7 @@ const COVER_PROBLEM_KEY = {
 } as const
 
 /**
- * The full-page tier builder (presentation `TiersView` @ d843c3b): the form,
+ * The full-page tier builder (presentation `TiersView` @ 4de7f73): the form,
  * and beside it a sticky card preview drawn from the unsaved draft (TB-03).
  * Monthly price only (FQ-11); welcome note, Telegram/Discord, the highlighted
  * badge and the earnings estimate are not ported (FQ-12).
@@ -118,12 +127,15 @@ export function TierBuilder({
   roles,
   onClose,
   onDelete,
+  onReopen,
+  reopening,
 }: Props) {
   const t = useTranslations('tiers.builder')
   const tPreview = useTranslations('tiers.preview')
   const tCommon = useTranslations('common')
   const format = useFormatter()
   const formatMoney = useFormatMoney()
+  const moneyInWords = useMoneyInWords()
   const ids = useId()
   const coverInput = useRef<HTMLInputElement | null>(null)
   const benefitKey = useRef(0)
@@ -155,6 +167,22 @@ export function TierBuilder({
     price < MIN_TIER_PRICE_TOMAN &&
     price !== saved?.priceToman
   const coverUrl = draft.coverUrl
+  const archived = saved?.archived === true
+  const minimum = formatMoney(MIN_TIER_PRICE_TOMAN)
+  const priceWords = price === null ? '' : moneyInWords(price)
+  // One box above the bottom buttons, as the design has it: the first reason
+  // the draft cannot be saved, or the server's price refusal.
+  const firstError = visibleErrors[0] ?? (serverPriceMinimum && 'priceMinimum')
+  const formError =
+    firstError === 'title'
+      ? t('errors.title')
+      : firstError === 'price' || firstError === 'priceMinimum'
+        ? t('errors.priceMinimum', { amount: minimum })
+        : firstError === 'capacity'
+          ? t('errors.capacity')
+          : firstError === 'benefits'
+            ? t('errors.benefits', { max: MAX_BENEFIT_TITLE })
+            : null
   // Display only: the limit in megabytes (1 MB = 1024 × 1024 bytes).
   const maxCoverSize = format.number(MAX_TIER_COVER_BYTES / (1024 * 1024), {
     style: 'unit',
@@ -245,6 +273,8 @@ export function TierBuilder({
     : saved
       ? t('saveChanges')
       : t('publish')
+  // The design words the bottom button differently when creating.
+  const bottomSaveLabel = !pending && !saved ? t('create') : saveLabel
   const formId = `${ids}-form`
 
   return (
@@ -265,7 +295,7 @@ export function TierBuilder({
           <span aria-hidden className="h-5 w-px bg-border" />
           <h1
             dir="auto"
-            className="min-w-0 truncate text-title-sm font-bold sm:text-[1.25rem]"
+            className="min-w-0 text-title-sm font-bold break-words sm:text-title-md"
           >
             {saved ? t('editTitle', { title: saved.title }) : t('createTitle')}
           </h1>
@@ -295,6 +325,42 @@ export function TierBuilder({
           className="space-y-6 lg:col-span-7"
         >
           <fieldset disabled={pending} className="min-w-0 space-y-6">
+            {saved && archived ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300/60 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <PauseCircle
+                    aria-hidden
+                    className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
+                  />
+                  <div>
+                    <p className="text-label font-bold text-foreground">
+                      {t('archivedTitle')}
+                    </p>
+                    <p className="mt-1 text-caption leading-5 text-muted-foreground">
+                      {t.rich('archivedBody', {
+                        count: format.number(saved.seatsTaken),
+                        members: (chunks) => (
+                          <span className="numeric font-semibold">
+                            {chunks}
+                          </span>
+                        ),
+                      })}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={reopening}
+                  className="shrink-0 gap-1.5 bg-card"
+                  onClick={() => onReopen(saved)}
+                >
+                  <RotateCcw aria-hidden className="size-3.5" />
+                  {t('reopen')}
+                </Button>
+              </div>
+            ) : null}
             <Card className="gap-0 p-6 sm:p-7">
               <div className="mb-5 border-b pb-4">
                 <SectionHeading
@@ -308,11 +374,6 @@ export function TierBuilder({
                   label={t('name')}
                   required={t('required')}
                   aside={t('nameHint')}
-                  error={
-                    has('title')
-                      ? t('errors.title', { max: MAX_TIER_TITLE })
-                      : null
-                  }
                 >
                   <Input
                     id={`${ids}-name`}
@@ -353,15 +414,12 @@ export function TierBuilder({
                 </div>
 
                 <div className="border-t pt-6">
-                  <h3 className="text-label font-semibold text-foreground">
+                  <h3 className="mb-3 text-label font-semibold text-foreground">
                     {t('cover')}{' '}
                     <span className="font-normal text-muted-foreground">
                       {t('optional')}
                     </span>
                   </h3>
-                  <p className="mt-1.5 mb-3.5 text-label leading-5 text-muted-foreground">
-                    {t('coverHint')}
-                  </p>
                   <input
                     ref={coverInput}
                     type="file"
@@ -374,11 +432,12 @@ export function TierBuilder({
                   <div className="flex flex-wrap items-center gap-3">
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="inverse"
+                      size="sm"
                       disabled={upload.isPending}
                       onClick={() => coverInput.current?.click()}
                     >
-                      <ImageIcon aria-hidden />
+                      <GalleryIcon className="size-4" />
                       {upload.isPending
                         ? t('coverUploading')
                         : draft.coverId
@@ -431,9 +490,6 @@ export function TierBuilder({
                         : t(COVER_PROBLEM_KEY[coverProblem])}
                     </p>
                   ) : null}
-                  <p className="mt-2.5 text-caption text-muted-foreground">
-                    {t('coverSizeHint', { size: maxCoverSize })}
-                  </p>
                 </div>
               </div>
             </Card>
@@ -456,32 +512,28 @@ export function TierBuilder({
                   id={`${ids}-price`}
                   label={t('price')}
                   required={t('required')}
-                  aside={t('priceMinimumHint', {
-                    amount: formatMoney(MIN_TIER_PRICE_TOMAN),
-                  })}
-                  error={
-                    has('price')
-                      ? t('errors.price')
-                      : belowMinimum || has('priceMinimum')
-                        ? t('errors.priceMinimum', {
-                            amount: formatMoney(MIN_TIER_PRICE_TOMAN),
-                          })
-                        : null
-                  }
-                  errorTone={
-                    has('price') || has('priceMinimum') ? 'error' : 'warning'
-                  }
+                  aside={t('priceMinimumHint', { amount: minimum })}
                 >
-                  <InputGroup>
+                  <InputGroup
+                    className={cn(
+                      belowMinimum &&
+                        'border-amber-500 has-[[data-slot=input-group-control]:focus-visible]:border-amber-600 has-[[data-slot=input-group-control]:focus-visible]:ring-amber-600'
+                    )}
+                  >
+                    {/* Grouped as typed; the draft keeps the digits only. */}
                     <InputGroupInput
                       id={`${ids}-price`}
-                      value={draft.price}
+                      value={price === null ? '' : format.number(price)}
                       inputMode="numeric"
                       autoComplete="off"
                       placeholder={format.number(MIN_TIER_PRICE_TOMAN)}
                       aria-invalid={has('price') || has('priceMinimum')}
-                      className="numeric-price font-semibold"
-                      onChange={(event) => changePrice(event.target.value)}
+                      className="numeric-price font-bold rtl:text-end"
+                      onChange={(event) =>
+                        changePrice(
+                          digitsOnly(event.target.value, PRICE_DIGITS)
+                        )
+                      }
                     />
                     <InputGroupAddon
                       align="inline-end"
@@ -492,7 +544,12 @@ export function TierBuilder({
                     </InputGroupAddon>
                   </InputGroup>
                 </Field>
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                {priceWords ? (
+                  <p className="mt-1.5 text-caption font-medium text-brand-700 dark:text-brand-300">
+                    {priceWords}
+                  </p>
+                ) : null}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
                   <span className="me-1 text-caption text-muted-foreground">
                     {t('priceShortcuts')}
                   </span>
@@ -517,6 +574,12 @@ export function TierBuilder({
                     )
                   })}
                 </div>
+                {belowMinimum ? (
+                  <p className="mt-2 flex items-center gap-1.5 text-caption font-medium text-amber-600 dark:text-amber-400">
+                    <AlertCircle aria-hidden className="size-3.5 shrink-0" />
+                    {t('priceBelowMinimum', { amount: minimum })}
+                  </p>
+                ) : null}
               </div>
             </Card>
 
@@ -549,6 +612,7 @@ export function TierBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
+                          className="size-7 text-muted-foreground"
                           disabled={index === 0}
                           aria-label={t('moveBenefitUp', {
                             title: benefit.title,
@@ -565,6 +629,7 @@ export function TierBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
+                          className="size-7 text-muted-foreground"
                           disabled={index === draft.benefits.length - 1}
                           aria-label={t('moveBenefitDown', {
                             title: benefit.title,
@@ -581,6 +646,7 @@ export function TierBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
+                          className="size-7 text-muted-foreground"
                           aria-label={t('editBenefit', {
                             title: benefit.title,
                           })}
@@ -599,7 +665,7 @@ export function TierBuilder({
                           type="button"
                           variant="ghost"
                           size="icon-sm"
-                          className="hover:text-destructive"
+                          className="size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           aria-label={t('removeBenefit', {
                             title: benefit.title,
                           })}
@@ -618,15 +684,12 @@ export function TierBuilder({
                   ))}
                 </ul>
               ) : null}
-              {has('benefits') ? (
-                <p role="alert" className="mt-2 text-caption text-destructive">
-                  {t('errors.benefits', { max: MAX_BENEFIT_TITLE })}
-                </p>
-              ) : null}
               <div className="mt-4">
                 <Button
                   type="button"
                   variant="outline"
+                  size="sm"
+                  className="h-auto px-4 py-2.5"
                   onClick={() => {
                     setPickerKey((key) => key + 1)
                     setPicker({ kind: 'add' })
@@ -675,14 +738,6 @@ export function TierBuilder({
                       <span className="text-label text-muted-foreground">
                         {t('capacityUnit')}
                       </span>
-                      {has('capacity') ? (
-                        <p
-                          role="alert"
-                          className="basis-full text-caption text-destructive"
-                        >
-                          {t('errors.capacity')}
-                        </p>
-                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -699,6 +754,14 @@ export function TierBuilder({
             </Card>
           </fieldset>
 
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-label font-semibold text-destructive"
+            >
+              {formError}
+            </p>
+          ) : null}
           {noPage ? <AliasRequiredNotice /> : null}
           {save.isError &&
           !noPage &&
@@ -713,7 +776,8 @@ export function TierBuilder({
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            {saved ? (
+            {/* An archived tier cannot be deleted again (404): reopen only. */}
+            {saved && !archived ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -723,6 +787,18 @@ export function TierBuilder({
               >
                 <Trash2 aria-hidden />
                 {t('deleteTier')}
+              </Button>
+            ) : saved ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={pending || reopening}
+                className="gap-1.5"
+                onClick={() => onReopen(saved)}
+              >
+                <RotateCcw aria-hidden className="size-3.5" />
+                {t('reopen')}
               </Button>
             ) : (
               <span />
@@ -738,7 +814,7 @@ export function TierBuilder({
               </Button>
               <Button type="submit" disabled={pending} className="px-6">
                 <Check aria-hidden strokeWidth={2.5} />
-                {saveLabel}
+                {bottomSaveLabel}
               </Button>
             </div>
           </div>
@@ -748,8 +824,8 @@ export function TierBuilder({
           aria-label={tPreview('title')}
           className="lg:sticky lg:top-20 lg:col-span-5"
         >
-          <div className="rounded-md border bg-muted/70 p-5">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
+          <div className="rounded-md border bg-muted/70 p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center gap-2 border-b pb-3">
               <span className="text-label font-semibold text-foreground">
                 {tPreview('title')}
               </span>
@@ -763,10 +839,6 @@ export function TierBuilder({
               description={draft.description}
               coverUrl={coverUrl}
               benefits={draft.benefits.map((benefit) => benefit.title)}
-              capacity={
-                draft.capacityEnabled ? draftCapacity(draft.capacity) : null
-              }
-              chatEnabled={draft.chatEnabled}
             />
             <p className="mt-3.5 text-center text-caption text-muted-foreground">
               {tPreview('footer')}
@@ -834,8 +906,6 @@ function Field({
   optional,
   aside,
   hint,
-  error,
-  errorTone = 'error',
   children,
 }: {
   id: string
@@ -845,8 +915,6 @@ function Field({
   optional?: string
   aside?: string
   hint?: string
-  error?: string | null
-  errorTone?: 'error' | 'warning'
   children: ReactNode
 }) {
   return (
@@ -882,19 +950,6 @@ function Field({
         </p>
       ) : null}
       {children}
-      {error ? (
-        <p
-          role={errorTone === 'error' ? 'alert' : undefined}
-          className={cn(
-            'mt-2 flex items-center gap-1.5 text-caption font-medium',
-            errorTone === 'error'
-              ? 'text-destructive'
-              : 'text-amber-700 dark:text-amber-300'
-          )}
-        >
-          {error}
-        </p>
-      ) : null}
     </div>
   )
 }

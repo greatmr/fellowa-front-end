@@ -393,3 +393,39 @@ export function GalleryIcon(props: AppIconProps) {
     </AppIcon>
   )
 }
+
+/** A tick in a rounded square (tier empty state). */
+export function TickSquareIcon(props: AppIconProps) {
+  return (
+    <AppIcon viewBox="0 0 20 20" {...props}>
+      <path
+        d="M3.11683 3.24781C3.93723 2.36764 5.10557 1.875 6.48513 1.875H13.5141C14.8968 1.875 16.0657 2.36737 16.8857 3.24804C17.7011 4.12367 18.125 5.33241 18.125 6.68865V13.3113C18.125 14.6676 17.7011 15.8763 16.8856 16.752C16.0654 17.6327 14.8964 18.125 13.5133 18.125H6.48513C5.10233 18.125 3.93365 17.6326 3.11381 16.7519C2.29868 15.8763 1.875 14.6675 1.875 13.3113V6.68865C1.875 5.33172 2.30098 4.12309 3.11683 3.24781ZM4.03121 4.1001C3.46687 4.70556 3.125 5.59126 3.125 6.68865V13.3113C3.125 14.4095 3.46551 15.2951 4.02876 15.9002C4.58729 16.5002 5.41117 16.875 6.48513 16.875H13.5133C14.5877 16.875 15.412 16.5002 15.9708 15.9001C16.5343 15.295 16.875 14.4094 16.875 13.3113V6.68865C16.875 5.59057 16.5343 4.70497 15.9709 4.09987C15.4122 3.49979 14.588 3.125 13.5141 3.125H6.48513C5.41523 3.125 4.59101 3.49952 4.03121 4.1001Z"
+        fill="currentColor"
+        fillRule="evenodd"
+        clipRule="evenodd"
+      />
+      <path
+        d="M6.8 10.2L9.02 12.42L13.32 7.95"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </AppIcon>
+  )
+}
+
+/** A plain tick (tier guide drawing). */
+export function TickIcon(props: AppIconProps) {
+  return (
+    <AppIcon viewBox="0 0 20 20" {...props}>
+      <path
+        d="M4.5 10.5L8.2 14.2L15.6 6.4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </AppIcon>
+  )
+}

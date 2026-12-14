@@ -1,9 +1,8 @@
 import Image from 'next/image'
-import { Check, MessageCircle, Users } from 'lucide-react'
-import { useFormatter, useTranslations } from 'next-intl'
+import { Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Money } from '@/components/common/money'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -13,14 +12,12 @@ type Props = {
   description: string
   coverUrl: string | null
   benefits: string[]
-  capacity: number | null
-  chatEnabled: boolean
   className?: string
 }
 
 /**
  * The tier card as a supporter sees it (presentation `TiersView` live preview
- * @ d843c3b), drawn from the builder's unsaved state. Display only: the price
+ * @ 4de7f73), drawn from the builder's unsaved state. Display only: the price
  * is the typed amount, formatted, never derived.
  */
 export function TierPreviewCard({
@@ -29,12 +26,9 @@ export function TierPreviewCard({
   description,
   coverUrl,
   benefits,
-  capacity,
-  chatEnabled,
   className,
 }: Props) {
   const t = useTranslations('tiers.preview')
-  const format = useFormatter()
   const name = title.trim()
 
   return (
@@ -66,11 +60,13 @@ export function TierPreviewCard({
         >
           {name || t('namePlaceholder')}
         </h3>
-        <p className="mt-2 flex items-baseline gap-1.5">
+        <p className="mt-2.5 flex items-baseline gap-1.5">
           <span
             className={cn(
-              'numeric-price text-title-sm font-bold',
-              priceToman === null ? 'text-muted-foreground' : 'text-foreground'
+              'numeric-price text-title-md font-bold',
+              priceToman === null
+                ? 'text-ink-300 dark:text-ink-600'
+                : 'text-foreground'
             )}
           >
             <Money amountToman={priceToman ?? 0} />
@@ -115,22 +111,6 @@ export function TierPreviewCard({
             {t('benefitsEmpty')}
           </p>
         )}
-        {capacity !== null || chatEnabled ? (
-          <div className="mt-3.5 flex flex-wrap gap-1.5 border-t pt-3">
-            {capacity !== null ? (
-              <Badge variant="amber" className="rounded-sm px-2 text-micro">
-                <Users aria-hidden />
-                {t('capacity', { count: format.number(capacity) })}
-              </Badge>
-            ) : null}
-            {chatEnabled ? (
-              <Badge variant="neutral" className="rounded-sm px-2 text-micro">
-                <MessageCircle aria-hidden />
-                {t('chat')}
-              </Badge>
-            ) : null}
-          </div>
-        ) : null}
       </div>
     </div>
   )

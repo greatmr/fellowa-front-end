@@ -6,12 +6,14 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 import { ErrorState } from '@/components/common/error-state'
+import { useFormatMoney } from '@/components/common/money'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import {
   useDeleteTierMutation,
+  useReopenTierMutation,
   useTierRolesQuery,
-  useTiersQuery,
+  useTiersWithArchivedQuery,
 } from '@/features/tiers/api/tier-hooks'
 import { TierBuilder } from '@/features/tiers/components/tier-builder'
 import { TierCard } from '@/features/tiers/components/tier-card'
@@ -23,22 +25,26 @@ import {
   emptyTierDraft,
   type TierDraft,
 } from '@/features/tiers/lib/tier-draft'
+import { MIN_TIER_PRICE_TOMAN } from '@/features/tiers/schemas/tier'
 import type { Tier } from '@/features/tiers/types/tier'
 
 type Builder = { key: number; saved: Tier | null; draft: TierDraft }
 
 /**
- * The tiers page (presentation `TiersView` @ cfc9734): the list or its
+ * The tiers page (presentation `TiersView` @ 4de7f73): the list or its
  * empty state, the full-page builder in place of the list while open, the
- * setup guide and the delete dialog.
+ * setup guide and the delete dialog. Archived tiers stay in the list
+ * (BE-TIER-09).
  */
 export function TierManager({ viewerId }: { viewerId: number }) {
   const t = useTranslations('tiers')
   const tCommon = useTranslations('common')
   const tPanel = useTranslations('panel')
-  const tiers = useTiersQuery(viewerId)
+  const formatMoney = useFormatMoney()
+  const tiers = useTiersWithArchivedQuery(viewerId)
   const roles = useTierRolesQuery(viewerId)
   const remove = useDeleteTierMutation(viewerId)
+  const reopen = useReopenTierMutation(viewerId)
   const empty = tiers.isSuccess && tiers.data.length === 0
   const [builder, setBuilder] = useState<Builder | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
@@ -69,7 +75,39 @@ export function TierManager({ viewerId }: { viewerId: number }) {
       onSuccess: () => {
         setDeleteTarget(null)
         setBuilder(null)
-        toast.success(t('deletedToast', { title }))
+        toast.info(t('deletedToast', { title }))
+      },
+    })
+  }
+
+  function reopenTier(tier: Tier) {
+    const reopened = () => {
+      // The open builder keeps its draft; only the tier's state changes.
+      setBuilder((open) =>
+        open?.saved?.id === tier.id
+          ? { ...open, saved: { ...open.saved, archived: false } }
+          : open
+      )
+      toast.success(t('builder.reopenedToast', { title: tier.title }))
+    }
+    reopen.mutate(tier.id, {
+      onSuccess: reopened,
+      onError: (error) => {
+        // Already active (another tab won the race): the list catches up.
+        if (error.code === 'TIER_NOT_ARCHIVED') {
+          reopened()
+          void tiers.refetch()
+        } else if (error.code === 'TIER_PRICE_BELOW_MINIMUM') {
+          toast.error(
+            t('builder.reopenBelowMinimum', {
+              amount: formatMoney(MIN_TIER_PRICE_TOMAN),
+            })
+          )
+        } else if (error.status === 401) {
+          toast.error(t('builder.sessionExpired'))
+        } else {
+          toast.error(t('builder.reopenError'))
+        }
       },
     })
   }
@@ -98,6 +136,8 @@ export function TierManager({ viewerId }: { viewerId: number }) {
             remove.reset()
             setDeleteTarget(tier)
           }}
+          onReopen={reopenTier}
+          reopening={reopen.isPending}
         />
         {deleteDialog}
       </>
@@ -112,7 +152,6 @@ export function TierManager({ viewerId }: { viewerId: number }) {
       >
         <PageHeader
           title={tPanel('pages.tiers.title')}
-          category={tPanel('pages.tiers.category')}
           description={t('overviewHint')}
           className="mb-0"
         />

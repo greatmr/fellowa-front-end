@@ -81,6 +81,8 @@ const rawTierSchema = z.object({
   seatsTaken: z.number().int().nonnegative().safe(),
   // Owner-only, on `GET /tire` (BE-TIER-08); absent from an older server.
   postCount: z.number().int().nonnegative().safe().optional(),
+  // Only with `?include=archived` (BE-TIER-09).
+  status: z.enum(['active', 'archived']).optional(),
 })
 const roleSchema = z.object({
   id,
@@ -156,6 +158,7 @@ export function parseTierList(value: unknown): Tier[] {
     })),
     seatsTaken: row.seatsTaken,
     postCount: row.postCount,
+    archived: row.status === 'archived',
   }))
 }
 

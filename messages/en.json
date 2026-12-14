@@ -320,7 +320,7 @@
         "benefit2": "Step-by-step lessons in design techniques",
         "benefit3": "Access to a private gallery of work in progress"
       },
-      "supporters": "+240 supporters this month"
+      "supporters": "\u2066+240\u2069 supporters this month"
     },
     "features": {
       "support": {
@@ -345,7 +345,7 @@
         "cheer": "Great work, keep going!",
         "newSupporters": {
           "label": "New supporters this week",
-          "value": "+18"
+          "value": "\u2066+18\u2069"
         }
       },
       "tiers": {
@@ -520,7 +520,8 @@
       "next": "Next",
       "start": "Start creating a tier",
       "understood": "Got it",
-      "sampleName": "Loyal companion"
+      "sampleName": "Loyal companion",
+      "illustrationJoin": "Join this tier"
     },
     "edit": "Edit",
     "loadError": "Could not load your tiers",
@@ -551,13 +552,13 @@
       "body": "A price change applies to new supporters only. Existing members stay at the previous price until their renewal, to keep their trust."
     },
     "card": {
-      "moreBenefits": "+ {count} more benefits",
+      "moreBenefits": "<ltr>+{count}</ltr> more benefits...",
       "coverAlt": "Cover of {title}",
       "benefits": "{count, plural, one {{formatted} benefit} other {{formatted} benefits}}",
       "members": "{count} current members",
-      "membersOfCapacity": "{count} of {capacity} current members",
-      "posts": "{count} exclusive posts",
-      "noPosts": "No linked posts"
+      "perMonth": "/ month",
+      "stopped": "Enrolment stopped",
+      "stoppedArchived": "Enrolment stopped (archived)"
     },
     "builder": {
       "back": "Back to tiers",
@@ -581,13 +582,11 @@
       "descriptionHint": "A clear account of what this tier offers makes supporters noticeably more likely to join.",
       "descriptionPlaceholder": "Tell supporters what they get by joining this tier…",
       "cover": "Cover image",
-      "coverHint": "Not required, but a great way to strengthen your brand or make this tier more inviting.",
       "coverUpload": "Upload cover image",
       "coverChange": "Change cover image",
       "coverRemove": "Remove image",
       "coverUploading": "Uploading…",
       "coverPreviewAlt": "Cover preview",
-      "coverSizeHint": "Recommended size: 250 × 150 pixels. JPEG, PNG, WebP or GIF, up to {size}.",
       "coverTypeError": "Choose a JPEG, PNG, WebP or GIF image.",
       "coverTooLarge": "The image is too large. Choose one up to {size}.",
       "coverError": "Could not upload the image. Try again.",
@@ -609,38 +608,42 @@
       "chatHint": "Members of this tier can send you messages.",
       "deleteTier": "Delete this tier",
       "errors": {
-        "title": "Enter a tier name of up to {max} characters.",
-        "price": "Enter the monthly price as a whole number of Toman.",
-        "priceMinimum": "The lowest monthly price is {amount}.",
+        "title": "Enter a name for the tier.",
+        "priceMinimum": "The monthly price must be at least {amount}.",
         "capacity": "Enter the member limit as a whole number above zero.",
         "benefits": "Every benefit needs a title of up to {max} characters."
       },
       "saveError": "Could not save this tier. Try again.",
       "sessionExpired": "Your session has ended. Sign in again.",
-      "createdToast": "Tier “{title}” created",
+      "createdToast": "Tier “{title}” was created",
       "savedToast": "Changes to “{title}” saved",
       "moveBenefitUp": "Move “{title}” up",
       "charCount": "{count} / {max}",
       "moveBenefitDown": "Move “{title}” down",
       "pricingTitle": "Tier pricing",
-      "pricingHint": "Set the monthly rate of this tier."
+      "pricingHint": "Set the monthly rate of this tier.",
+      "create": "Create tier",
+      "priceBelowMinimum": "The lowest amount allowed for a monthly subscription is {amount}.",
+      "archivedTitle": "New enrolment for this tier is stopped",
+      "archivedBody": "This tier is not shown on your public page, but its <members>{count} current members</members> keep its benefits until their subscription period ends.",
+      "reopen": "Reopen enrolment",
+      "reopenedToast": "Enrolment for “{title}” is open again",
+      "reopenError": "Could not reopen enrolment. Try again.",
+      "reopenBelowMinimum": "The saved price of this tier is below {amount}. Correct and save the price, then reopen enrolment."
     },
     "preview": {
       "title": "Tier card preview",
       "badge": "Live view",
       "namePlaceholder": "Tier name",
       "perMonth": "/ month",
-      "join": "Join this tier",
+      "join": "Join",
       "benefitsEmpty": "Benefits you add appear here",
-      "capacity": "Capacity: {count} members",
-      "chat": "Chat with the creator",
       "footer": "This card appears at this size on your public page."
     },
     "picker": {
       "catalogTitle": "Add a new benefit",
       "add": "Add",
       "addTitle": "Add “{title}”",
-      "addHint": "Members of this tier will see this benefit on the tier card and on your public page. Adjust its title to fit your tier.",
       "editTitle": "Edit benefit",
       "editHint": "Adjust this benefit's title to fit your tier.",
       "titleLabel": "Benefit title",
@@ -651,7 +654,8 @@
       "empty": "No preset benefits are available right now.",
       "customTitle": "Custom benefit",
       "customHint": "Write a benefit of your own that fits how you work",
-      "customDetail": "Write the title of your own benefit. It appears on the tier card and on your public page."
+      "customDetail": "Write the title of your own benefit. It appears on the tier card and on your public page.",
+      "addCustomTitle": "Add a custom benefit"
     },
     "delete": {
       "title": "Delete tier “{title}”",
@@ -667,7 +671,7 @@
       "deleting": "Deleting…",
       "error": "Could not delete this tier. Try again."
     },
-    "deletedToast": "Tier “{title}” deleted",
+    "deletedToast": "New enrolment for “{title}” is stopped",
     "createFirst": "Create your first tier"
   },
   "panel": {
@@ -865,7 +869,7 @@
           "title": "You have not set a studio funding goal yet",
           "body": "Like top streamers and creators, set a goal for upgrading your equipment (such as a gaming monitor, a sound card or a microphone) so supporters can help your studio grow with one-time support.",
           "create": "Set your first funding goal",
-          "illustrationDonation": "+50,000 donation"
+          "illustrationDonation": "\u2066+50,000\u2069 donation"
         }
       }
     },

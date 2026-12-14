@@ -4,6 +4,8 @@ import {
   createTier,
   deleteTier,
   listOwnTiers,
+  listOwnTiersWithArchived,
+  reopenTier,
   listTierRoles,
   updateTier,
   uploadTierCover,
@@ -66,6 +68,17 @@ export async function listTiersForHook(
   return execute(async () => listOwnTiers(await authorizedToken(viewerId)))
 }
 
+export async function listAllTiersForHook(
+  viewerId: number
+): Promise<ApiActionResult<Tier[]>> {
+  if (!tierIdSchema.safeParse(viewerId).success) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return execute(async () =>
+    listOwnTiersWithArchived(await authorizedToken(viewerId))
+  )
+}
+
 export async function listTierRolesForHook(
   viewerId: number
 ): Promise<ApiActionResult<TierRole[]>> {
@@ -113,6 +126,16 @@ export async function updateTierForHook(
     if (!parsed.success) invalidTier()
     const { id, ...payload } = parsed.data
     return updateTier(await authorizedToken(viewerId), id, payload)
+  })
+}
+
+export async function reopenTierForHook(
+  viewerId: number,
+  tierId: number
+): Promise<ApiActionResult<number>> {
+  return mutation(async () => {
+    if (!tierIdSchema.safeParse(tierId).success) invalidTier()
+    return reopenTier(await authorizedToken(viewerId), tierId)
   })
 }
 
