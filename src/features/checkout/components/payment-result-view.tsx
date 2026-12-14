@@ -243,7 +243,9 @@ function Notice({
       ) : null}
       {tone === 'warning' ? (
         <Button asChild variant="link" className="h-auto p-0">
-          <Link href="/memberships">{t('viewMemberships')}</Link>
+          <Link href="/payouts?tab=subscriptions&scope=memberships">
+            {t('viewMemberships')}
+          </Link>
         </Button>
       ) : null}
     </div>

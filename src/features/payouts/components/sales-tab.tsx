@@ -6,40 +6,32 @@ import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { Money } from '@/components/common/money'
-import { SearchIcon } from '@/components/icons/app-icons'
+import { SearchIcon, WalletIcon } from '@/components/icons/app-icons'
+import { AppDialog } from '@/components/ui/app-dialog'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { filterEarnings } from '@/features/payouts/lib/filter-payouts'
-import {
-  EARNING_KINDS,
-  type Earning,
-  type EarningKind,
-  type EarningsSummary,
-} from '@/features/payouts/types/payouts'
+import type { Earning } from '@/features/payouts/types/payouts'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
-type KindFilter = 'all' | EarningKind
+/**
+ * «همه تراکنش‌ها» and «عضویت و تمدید»: a membership is all the back-end sells
+ * (FQ-13, FQ-31), so today both list the same payments.
+ */
+const CHIPS = ['all', 'membership'] as const
+type Chip = (typeof CHIPS)[number]
 
 /**
- * The sales tab (presentation `PayoutsView.tsx:933-1162`), memberships only:
- * `GET /payouts/earnings/payments` lists paid payments, and a membership is
- * all the back-end sells (single-post purchase and tips are deferred,
- * FQ-13/FQ-31). KPI cards are this month's totals from the summary; search
- * and the type filter run over the pages loaded so far (the route has no
- * search). Not built: CSV export (FQ-44 (d)), the gateway name (no field).
+ * The sales toolbar and table (presentation `PayoutsView.tsx:1882-2059` @
+ * `4de7f73`): `GET /payouts/earnings/payments` lists paid payments. The search
+ * runs over the pages loaded so far. Not built: CSV export (FQ-59), the
+ * gateway name (fake gateway), buyer avatars (FE-RPT-03: initials for now).
  */
 export function SalesTab({
-  earnings,
   items,
   total,
   hasMore,
@@ -47,7 +39,6 @@ export function SalesTab({
   loadMoreFailed,
   onLoadMore,
 }: {
-  earnings: EarningsSummary
   items: readonly Earning[]
   /** Every paid payment of the page (`page.total`), not only those loaded. */
   total: number
@@ -59,40 +50,17 @@ export function SalesTab({
   const t = useTranslations('payouts')
   const format = useFormatter()
   const [search, setSearch] = useState('')
-  const [kind, setKind] = useState<KindFilter>('all')
+  const [chip, setChip] = useState<Chip>('all')
   const [receipt, setReceipt] = useState<Earning | null>(null)
 
-  const filtered = filterEarnings(items, search, kind)
+  const filtered = filterEarnings(items, search, 'all')
   const clear = () => {
     setSearch('')
-    setKind('all')
+    setChip('all')
   }
-  const kindTone = {
-    purchase: 'text-brand-600 dark:text-brand-400',
-    renewal: 'text-money-600 dark:text-money-400',
-    upgrade: 'text-foreground',
-  } as const satisfies Record<EarningKind, string>
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <SalesKpi
-          label={t('kpi.gross')}
-          amountToman={earnings.month.grossToman}
-          sub={t('sales.totalSub', { count: earnings.month.count })}
-          tone="text-foreground"
-        />
-        {earnings.sources.map((source) => (
-          <SalesKpi
-            key={source.kind}
-            label={t(`kinds.${source.kind}`)}
-            amountToman={source.grossToman}
-            sub={t('sales.kindSub', { count: source.count })}
-            tone={kindTone[source.kind]}
-          />
-        ))}
-      </div>
-
       <Card className="gap-0 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1">
@@ -118,9 +86,9 @@ export function SalesTab({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="dark">
-              <Link href="/payments?tab=payout_history">
-                <FileText aria-hidden />
-                {t('tabs.history')}
+              <Link href="/payments">
+                <WalletIcon className="size-4" />
+                {t('sales.withdraw')}
               </Link>
             </Button>
           </div>
@@ -134,22 +102,22 @@ export function SalesTab({
           <span className="text-label font-medium text-muted-foreground">
             {t('sales.filterLabel')}
           </span>
-          {(['all', ...EARNING_KINDS] as const).map((value) => (
+          {CHIPS.map((value) => (
             <button
               key={value}
               type="button"
-              aria-pressed={kind === value}
-              onClick={() => setKind(value)}
+              aria-pressed={chip === value}
+              onClick={() => setChip(value)}
               className={cn(
                 'cursor-pointer rounded-md px-3 py-1.5 text-label font-semibold transition-colors',
-                kind === value
+                chip === value
                   ? 'bg-inverse text-inverse-foreground'
                   : 'bg-ink-100/70 text-muted-foreground hover:bg-ink-100 dark:bg-white/5 dark:hover:bg-white/10'
               )}
             >
               {value === 'all'
                 ? t('sales.all', { count: total })
-                : t(`kinds.${value}`)}
+                : t('sales.membership')}
             </button>
           ))}
         </div>
@@ -209,17 +177,25 @@ export function SalesTab({
                     className="transition-colors hover:bg-muted/50"
                   >
                     <td className="py-3.5 ps-4 pe-3">
-                      <p className="font-semibold text-foreground">
-                        {sale.buyer.displayName}
-                      </p>
-                      {sale.buyer.alias ? (
-                        <p
-                          className="font-mono text-caption text-ink-400"
-                          dir="ltr"
-                        >
-                          @{sale.buyer.alias}
-                        </p>
-                      ) : null}
+                      <div className="flex items-center gap-2.5">
+                        <BuyerAvatar
+                          name={sale.buyer.displayName}
+                          className="size-8"
+                        />
+                        <div>
+                          <p className="font-semibold text-foreground">
+                            {sale.buyer.displayName}
+                          </p>
+                          {sale.buyer.alias ? (
+                            <p
+                              className="font-mono text-caption text-ink-400"
+                              dir="ltr"
+                            >
+                              @{sale.buyer.alias}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-3 py-3.5">
                       <Badge variant="violet">{t(`kinds.${sale.kind}`)}</Badge>
@@ -242,7 +218,7 @@ export function SalesTab({
                     <td className="py-3.5 ps-3 pe-4 text-end">
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         onClick={() => setReceipt(sale)}
                         className="h-8 px-2.5 text-label"
@@ -282,32 +258,27 @@ export function SalesTab({
   )
 }
 
-function SalesKpi({
-  label,
-  amountToman,
-  sub,
-  tone,
-}: {
-  label: string
-  amountToman: number
-  sub: string
-  tone: string
-}) {
+/** The buyer's initial, until the avatar is read (FE-RPT-03). */
+function BuyerAvatar({ name, className }: { name: string; className: string }) {
   return (
-    <Card className="gap-0 p-4">
-      <p className="text-label text-muted-foreground">{label}</p>
-      <p className={cn('numeric-price mt-1.5 text-title-sm font-bold', tone)}>
-        <Money amountToman={amountToman} />
-      </p>
-      <p className="mt-0.5 text-caption text-muted-foreground">{sub}</p>
-    </Card>
+    <Avatar
+      aria-hidden
+      className={cn(
+        'shrink-0 ring-1 ring-ink-900/10 dark:ring-white/10',
+        className
+      )}
+    >
+      <AvatarFallback className="text-label font-bold">
+        {Array.from(name.trim())[0] ?? ''}
+      </AvatarFallback>
+    </Avatar>
   )
 }
 
 /**
- * The receipt (`PayoutsView.tsx:1266-1356`) from the payment's own four
+ * The receipt (`PayoutsView.tsx:3288-3388`) from the payment's own four
  * amounts. The design's one fee row (a fixed 6 % computed on the client) is
- * two rows of the back-end's fees; no avatar (no field) and no gateway name.
+ * two rows of the back-end's fees (the total is FE-RPT-03); no gateway name.
  */
 function ReceiptDialog({
   sale,
@@ -330,112 +301,102 @@ function ReceiptDialog({
   }
 
   return (
-    <Dialog open={sale !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        closeLabel={tCommon('close')}
-        className="flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md"
-      >
-        {sale ? (
+    <AppDialog
+      open={sale !== null}
+      onClose={onClose}
+      closeLabel={tCommon('close')}
+      size="sm"
+      title={t('receipt.title')}
+      subtitle={sale ? t('receipt.subtitle', { id: sale.id }) : undefined}
+      icon={<Receipt className="size-4 text-link" />}
+      bodyClassName="space-y-4"
+      footerClassName="justify-between"
+      footer={
+        sale ? (
           <>
-            <div className="flex items-center gap-2.5 px-5 py-4 pe-12">
-              <div
-                aria-hidden
-                className="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted text-link"
-              >
-                <Receipt className="size-4" />
-              </div>
-              <div className="min-w-0">
-                <DialogTitle className="truncate text-body-lg font-bold">
-                  {t('receipt.title')}
-                </DialogTitle>
-                <DialogDescription className="mt-0.5 text-label leading-5">
-                  {t('receipt.subtitle', { id: sale.id })}
-                </DialogDescription>
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-5">
-              <div className="flex items-center justify-between rounded-md border bg-muted/70 p-3.5">
-                <div>
-                  <p className="text-body-sm font-bold text-foreground">
-                    {sale.buyer.displayName}
-                  </p>
-                  {sale.buyer.alias ? (
-                    <p
-                      className="font-mono text-caption text-muted-foreground"
-                      dir="ltr"
-                    >
-                      @{sale.buyer.alias}
-                    </p>
-                  ) : null}
-                </div>
-                <Badge variant="money">{t('receipt.paid')}</Badge>
-              </div>
-
-              <dl className="divide-y rounded-md border text-label">
-                <ReceiptRow label={t('receipt.item')}>
-                  <span className="font-semibold text-foreground">
-                    {sale.tier?.title ?? '—'}
-                  </span>
-                </ReceiptRow>
-                <ReceiptRow label={t('receipt.kind')}>
-                  <span className="font-medium text-ink-800 dark:text-ink-200">
-                    {t(`kinds.${sale.kind}`)}
-                  </span>
-                </ReceiptRow>
-                <ReceiptRow label={t('receipt.date')}>
-                  <span className="numeric text-ink-800 dark:text-ink-200">
-                    {format.dateTime(new Date(sale.verifiedAt), {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
-                  </span>
-                </ReceiptRow>
-                <ReceiptRow label={t('receipt.gross')}>
-                  <span className="numeric-price font-semibold text-foreground">
-                    <Money amountToman={sale.grossToman} />
-                  </span>
-                </ReceiptRow>
-                <ReceiptRow label={t('receipt.platformFee')}>
-                  <span className="numeric-price text-red-600 dark:text-red-400">
-                    {'− '}
-                    <Money amountToman={sale.platformFeeToman} />
-                  </span>
-                </ReceiptRow>
-                <ReceiptRow label={t('receipt.gatewayFee')}>
-                  <span className="numeric-price text-red-600 dark:text-red-400">
-                    {'− '}
-                    <Money amountToman={sale.gatewayFeeToman} />
-                  </span>
-                </ReceiptRow>
-                <div className="flex items-center justify-between gap-3 bg-money-50/40 px-3.5 py-3 dark:bg-money-500/6">
-                  <dt className="font-semibold text-ink-800 dark:text-ink-100">
-                    {t('receipt.net')}
-                  </dt>
-                  <dd className="numeric-price font-bold text-money-700 dark:text-money-300">
-                    <Money amountToman={sale.netToman} />
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <DialogFooter className="flex-row items-center justify-between gap-2 border-t px-5 py-3.5 sm:justify-between">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void copyId(sale.id)}
-              >
-                {t('receipt.copyId')}
-              </Button>
-              <Button type="button" size="sm" onClick={onClose}>
-                {tCommon('close')}
-              </Button>
-            </DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void copyId(sale.id)}
+            >
+              {t('receipt.copyId')}
+            </Button>
+            <Button type="button" size="sm" onClick={onClose}>
+              {tCommon('close')}
+            </Button>
           </>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        ) : null
+      }
+    >
+      {sale ? (
+        <>
+          <div className="flex items-center justify-between rounded-md border bg-muted/70 p-3.5">
+            <div className="flex items-center gap-2.5">
+              <BuyerAvatar name={sale.buyer.displayName} className="size-9" />
+              <div>
+                <p className="text-body-sm font-bold text-foreground">
+                  {sale.buyer.displayName}
+                </p>
+                {sale.buyer.alias ? (
+                  <p
+                    className="font-mono text-caption text-muted-foreground"
+                    dir="ltr"
+                  >
+                    @{sale.buyer.alias}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <Badge variant="money">{t('receipt.paid')}</Badge>
+          </div>
+
+          <dl className="divide-y rounded-md border text-label">
+            <ReceiptRow label={t('receipt.item')}>
+              <span className="font-semibold text-foreground">
+                {sale.tier?.title ?? '—'}
+              </span>
+            </ReceiptRow>
+            <ReceiptRow label={t('receipt.kind')}>
+              <span className="font-medium text-ink-800 dark:text-ink-200">
+                {t(`kinds.${sale.kind}`)}
+              </span>
+            </ReceiptRow>
+            <ReceiptRow label={t('receipt.date')}>
+              <span className="numeric text-ink-800 dark:text-ink-200">
+                {format.dateTime(new Date(sale.verifiedAt), {
+                  dateStyle: 'short',
+                  timeStyle: 'short',
+                })}
+              </span>
+            </ReceiptRow>
+            <ReceiptRow label={t('receipt.gross')}>
+              <span className="numeric-price font-semibold text-foreground">
+                <Money amountToman={sale.grossToman} />
+              </span>
+            </ReceiptRow>
+            <ReceiptRow label={t('receipt.platformFee')}>
+              <span className="numeric-price text-red-600 dark:text-red-400">
+                <Money amountToman={sale.platformFeeToman} negative />
+              </span>
+            </ReceiptRow>
+            <ReceiptRow label={t('receipt.gatewayFee')}>
+              <span className="numeric-price text-red-600 dark:text-red-400">
+                <Money amountToman={sale.gatewayFeeToman} negative />
+              </span>
+            </ReceiptRow>
+            <div className="flex items-center justify-between gap-3 bg-money-50/40 px-3.5 py-3 dark:bg-money-500/6">
+              <dt className="font-semibold text-ink-800 dark:text-ink-100">
+                {t('receipt.net')}
+              </dt>
+              <dd className="numeric-price font-bold text-money-700 dark:text-money-300">
+                <Money amountToman={sale.netToman} />
+              </dd>
+            </div>
+          </dl>
+        </>
+      ) : null}
+    </AppDialog>
   )
 }
 

@@ -33,15 +33,27 @@ type MoneyProps = {
   amountToman: number
   /** Styles the unit apart from the figure; the figure inherits from the parent. */
   unitClassName?: string
+  /**
+   * A deduction: the figure carries a minus sign, isolated left-to-right so
+   * the sign stays with it in RTL. Display only.
+   */
+  negative?: boolean
 }
 
 /** For markup: the same text, with the unit in its own element. */
-export function Money({ amountToman, unitClassName }: MoneyProps) {
+export function Money({
+  amountToman,
+  unitClassName,
+  negative = false,
+}: MoneyProps) {
   const t = useTranslations('common')
   const format = useFormatter()
 
+  const amount = format.number(amountToman, AMOUNT_FORMAT)
+
   return t.rich('money', {
-    amount: format.number(amountToman, AMOUNT_FORMAT),
+    // U+2066 … U+2069: a left-to-right isolate.
+    amount: negative ? `\u2066\u2212${amount}\u2069` : amount,
     unit: (chunks) => <span className={unitClassName}>{chunks}</span>,
   })
 }

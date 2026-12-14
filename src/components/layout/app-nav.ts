@@ -94,8 +94,6 @@ const panelPages: Array<{ href: string; page: PanelPage; exact?: boolean }> = [
   { href: '/audience', page: 'audience' },
   { href: '/payouts', page: 'payouts' },
   { href: '/payments', page: 'payments' },
-  // FE-SUP-01's page until FE-RPT-01 moves it into Reports.
-  { href: '/memberships', page: 'payments' },
   { href: '/settings', page: 'settings' },
   { href: '/explore', page: 'explore' },
   { href: '/feed', page: 'feed' },

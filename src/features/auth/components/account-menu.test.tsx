@@ -57,11 +57,6 @@ describe('AccountMenu', () => {
       within(menu).getByRole('menuitem', { name: en.panel.account.viewPage })
     ).toHaveAttribute('href', '/me')
     expect(
-      within(menu).getByRole('menuitem', {
-        name: en.panel.account.memberships,
-      })
-    ).toHaveAttribute('href', '/memberships')
-    expect(
       within(menu).getByRole('menuitem', { name: en.panel.account.settings })
     ).toHaveAttribute('href', '/settings')
     expect(
@@ -153,7 +148,7 @@ describe('AccountMenu', () => {
     )
     expect(
       await screen.findByRole('menuitem', {
-        name: fa.panel.account.memberships,
+        name: fa.panel.account.settings,
       })
     ).toBeInTheDocument()
   })

@@ -1,6 +1,6 @@
 'use client'
 
-import { Users } from 'lucide-react'
+import { ArrowUpLeft, Users } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
@@ -16,7 +16,7 @@ import { publicPageTitle } from '@/lib/page-name'
 import { httpUrlOrNull } from '@/lib/url'
 
 /**
- * A membership card (presentation `SupporterPaymentsView.tsx:222-278`). The
+ * A membership card (presentation `PayoutsView.tsx:1586-1640` @ `4de7f73`). The
  * price is the membership's snapshot, not the tier's price today. A page whose
  * public fields are all `null` (unpublished, or its owner deleted) gives a
  * nameless card: the design has no text for it. Not ported: the yearly cycle
@@ -54,9 +54,13 @@ export function MembershipCard({
             {title && alias ? (
               <Link
                 href={`/${alias}`}
-                className="truncate text-body font-semibold text-foreground transition-colors hover:text-brand-600 dark:hover:text-brand-400"
+                className="inline-flex min-w-0 items-center gap-1 text-body font-semibold text-foreground transition-colors hover:text-brand-600 dark:hover:text-brand-400"
               >
-                <bdi>{title.name}</bdi>
+                <bdi className="truncate">{title.name}</bdi>
+                <ArrowUpLeft
+                  className="size-3.5 shrink-0 ltr:-scale-x-100"
+                  aria-hidden
+                />
               </Link>
             ) : (
               <p className="truncate text-body font-semibold text-foreground">
@@ -70,7 +74,7 @@ export function MembershipCard({
             <span className="mx-1.5 text-ink-300 dark:text-ink-600" aria-hidden>
               ·
             </span>
-            <span className="font-semibold text-foreground tabular-nums">
+            <span className="numeric-price font-semibold text-foreground">
               <Money amountToman={membership.priceToman} />
             </span>{' '}
             {t('perMonth')}
@@ -79,7 +83,7 @@ export function MembershipCard({
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t pt-3">
-        <span className="text-caption text-muted-foreground tabular-nums">
+        <span className="numeric text-caption text-muted-foreground">
           {t.rich('nextRenewal', {
             date: membership.endsAt
               ? format.dateTime(new Date(membership.endsAt), DATE_FORMAT)
@@ -128,7 +132,7 @@ export function MembershipsGrid({
   )
 }
 
-/** The empty card (`:176-211`): none yet, or none matching the search. */
+/** The empty card (`PayoutsView.tsx:1543-1580`): none yet, or no match. */
 export function MembershipsEmpty({
   filtered,
   onClearSearch,
@@ -161,11 +165,7 @@ export function MembershipsEmpty({
         >
           {t('empty.clearSearch')}
         </Button>
-      ) : (
-        <Button asChild size="sm" className="mt-1">
-          <Link href="/explore">{t('discover')}</Link>
-        </Button>
-      )}
+      ) : null}
     </Card>
   )
 }

@@ -875,7 +875,6 @@
       "unnamed": "Your account",
       "viewPage": "View my page",
       "payments": "Payments",
-      "memberships": "My memberships",
       "settings": "Account settings",
       "logout": "Log out",
       "loggingOut": "Logging out…"
@@ -1678,7 +1677,7 @@
   },
   "payouts": {
     "title": "Reports and performance",
-    "description": "Earnings, sales and payments, and fee transparency.",
+    "description": "Track subscriptions, earnings and sales, post feedback and financial goals.",
     "openPayments": "Wallet and payments",
     "sessionExpired": "Your session ended. Sign in again.",
     "pageRequired": "Payouts belong to your page, and your page starts with its address.",
@@ -1695,9 +1694,8 @@
     },
     "tabs": {
       "label": "Report sections",
-      "overview": "Overview and earnings",
-      "history": "Payout history",
-      "sales": "Sales and payments"
+      "subscriptions": "Subscriptions",
+      "earnings": "Earnings and sales"
     },
     "loadError": {
       "title": "Reports did not load",
@@ -1811,21 +1809,18 @@
       "gross": "Gross",
       "platform": "Platform fee ({percent}%)",
       "gateway": "Gateway fee ({percent}%)",
-      "net": "Net paid to you",
-      "deduction": "− {amount}",
+      "net": "Your net share",
       "unavailable": "Fee rates are not configured on the server yet."
     },
     "empty": {
-      "title": "No earnings yet",
-      "body": "Share your page link with your audience to get your first membership or support.",
+      "title": "No report data yet",
+      "body": "Detailed figures appear here after you publish your page and get your first members or payments.",
       "action": "Copy page link",
       "copied": "Your page link was copied",
       "copyFailed": "The link was not copied. Copy it from the address bar."
     },
     "sales": {
-      "totalSub": "from {count, number} successful orders",
-      "kindSub": "{count, number} transactions",
-      "searchPlaceholder": "Search by buyer name, username, item title or ID…",
+      "searchPlaceholder": "Search sales and incoming payments (buyer, item or ID)…",
       "filterLabel": "Type:",
       "all": "All transactions ({count, number})",
       "columns": {
@@ -1843,7 +1838,9 @@
       "noMatchBody": "Change the search or the type filter.",
       "loadMore": "Show more",
       "loadingMore": "Loading…",
-      "loadMoreFailed": "The rest of the list did not load."
+      "loadMoreFailed": "The rest of the list did not load.",
+      "withdraw": "Withdraw and settle earnings",
+      "membership": "Memberships and renewals"
     },
     "receipt": {
       "title": "Digital receipt",
@@ -1859,7 +1856,14 @@
       "copyId": "Copy receipt ID",
       "idCopied": "Receipt ID copied",
       "copyFailed": "The ID was not copied."
-    }
+    },
+    "scope": {
+      "label": "Subscription report scope",
+      "page": "My page",
+      "memberships": "My memberships"
+    },
+    "lastUpdated": "Last updated: today at {time}",
+    "unpublished": "Your page is not published yet. Once you publish it, real visitor and subscription data is recorded live."
   },
   "payments": {
     "title": "Payments and payouts",
@@ -2051,39 +2055,23 @@
     }
   },
   "memberships": {
-    "title": "Payments and memberships",
-    "description": "Manage your active memberships and the receipts of your payments to creators.",
-    "discoverNew": "Discover new creators",
-    "discover": "Discover creators",
-    "tabs": {
-      "label": "Payments and memberships sections",
-      "overview": "Overview",
-      "memberships": "Active memberships",
-      "history": "Payment history"
-    },
     "kpi": {
-      "monthlyTotal": "Monthly membership commitment",
-      "activeCount": "Active memberships",
-      "activeUnit": "pages",
-      "successful": "Successful transactions",
-      "successfulOf": "of {total} transactions"
-    },
-    "overview": {
-      "myMemberships": "My active memberships",
-      "manageAll": "Manage all ({count})",
-      "recent": "Latest transactions",
-      "viewAll": "View all ({count})"
+      "activeCount": "My active memberships",
+      "activeSub": "Your current subscriptions",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "monthlyTotal": "Monthly subscription commitment",
+      "monthlySub": "Total per month"
     },
     "card": {
       "active": "Active",
       "tier": "{title} plan",
       "perMonth": "/ month",
       "nextRenewal": "Next renewal: <b>{date}</b>",
-      "cancel": "Cancel membership"
+      "cancel": "Cancel subscription"
     },
     "empty": {
       "noneTitle": "You are not a member of any page yet",
-      "noneBody": "Join your favourite creators' pages to get their exclusive posts and benefits.",
+      "noneBody": "A report of your active memberships appears here after you join a creator’s page.",
       "noMatchTitle": "No membership matches this search",
       "noMatchBody": "Search for another creator name or plan.",
       "clearSearch": "Clear search"
@@ -2129,11 +2117,7 @@
       "failed": "The membership was not cancelled. Try again.",
       "ended": "This membership's period has already ended."
     },
-    "sessionExpired": "Your session has ended. Sign in again.",
-    "loadError": {
-      "title": "Payments and memberships could not be loaded",
-      "body": "Check the connection and try again."
-    }
+    "sessionExpired": "Your session has ended. Sign in again."
   },
   "checkout": {
     "self": {
