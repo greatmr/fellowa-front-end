@@ -319,6 +319,9 @@ function Performance({
   const [access, setAccess] = useState<InsightsAccess>('all')
   const query = usePostInsightsListQuery(viewerId, timeframe, access)
   const items = query.data?.pages.flatMap((page) => page.items)
+  // Tells «no post at all» from «none under this filter» (the tab's count).
+  const all = usePostInsightsListQuery(viewerId, timeframe, 'all')
+  const hasPosts = (all.data?.pages[0]?.total ?? 0) > 0
 
   return (
     <div className="space-y-3 pt-2">
@@ -370,7 +373,7 @@ function Performance({
             </div>
           ) : items.length === 0 ? (
             <NoPosts
-              filtered={access !== 'all'}
+              filtered={access !== 'all' && hasPosts}
               onShowAll={() => setAccess('all')}
             />
           ) : (
