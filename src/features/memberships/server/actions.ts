@@ -4,17 +4,21 @@ import { authorizedViewerToken } from '@/features/auth/server'
 import {
   cancelMembership,
   getMembershipsSummary,
+  getPaymentSummary,
   listMemberships,
   listPaymentHistory,
 } from '@/features/memberships/api/memberships-api'
 import {
   InvalidMembershipsResponseError,
   membershipIdSchema,
+  paymentStatusSchema,
 } from '@/features/memberships/schemas/memberships'
 import type {
   CancelledMembership,
   MembershipsSummary,
   Page,
+  PaymentStatus,
+  PaymentSummary,
   SupporterMembership,
   SupporterPayment,
 } from '@/features/memberships/types/memberships'
@@ -53,9 +57,20 @@ export async function getMembershipsSummaryAction(
 }
 
 export async function listPaymentHistoryAction(
-  viewerId: number
+  viewerId: number,
+  status: PaymentStatus
 ): Promise<ApiActionResult<SupporterPayment[]>> {
-  return withToken(viewerId, listPaymentHistory)
+  const parsed = paymentStatusSchema.safeParse(status)
+  if (!parsed.success) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return withToken(viewerId, (token) => listPaymentHistory(token, parsed.data))
+}
+
+export async function getPaymentSummaryAction(
+  viewerId: number
+): Promise<ApiActionResult<PaymentSummary>> {
+  return withToken(viewerId, getPaymentSummary)
 }
 
 export async function cancelMembershipAction(

@@ -6,11 +6,14 @@ import {
   parseMembershipsPage,
   parseMembershipsSummary,
   parsePaymentHistory,
+  parsePaymentSummary,
 } from '@/features/memberships/schemas/memberships'
 import type {
   CancelledMembership,
   MembershipsSummary,
   Page,
+  PaymentStatus,
+  PaymentSummary,
   SupporterMembership,
   SupporterPayment,
 } from '@/features/memberships/types/memberships'
@@ -51,12 +54,25 @@ export async function getMembershipsSummary(
   )
 }
 
-/** `GET /payouts/history`: the caller's paid payments, newest first. */
+/** `GET /payouts/history?status=`: the caller's payments, newest first. */
 export async function listPaymentHistory(
-  token: string
+  token: string,
+  status: PaymentStatus
 ): Promise<SupporterPayment[]> {
   return parsePaymentHistory(
-    await apiGet<unknown>('/payouts/history', withBearer(token))
+    await apiGet<unknown>('/payouts/history', {
+      ...withBearer(token),
+      params: { status },
+    })
+  )
+}
+
+/** `GET /payouts/history/summary`: the paid count and total, summed in SQL. */
+export async function getPaymentSummary(
+  token: string
+): Promise<PaymentSummary> {
+  return parsePaymentSummary(
+    await apiGet<unknown>('/payouts/history/summary', withBearer(token))
   )
 }
 

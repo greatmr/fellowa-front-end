@@ -3,7 +3,8 @@
  * prototype: `subscription/supporter-memberships.service.ts`
  * (`SupporterMembershipItem`, `SupporterMembershipsSummary`),
  * `dto/memberships-query.dto.ts`, `membership-cancel.service.ts` and
- * `payouts/payment-view.ts` (`PaymentView`). Only the fields the screen uses.
+ * `payouts/payment-history.service.ts` (`PaymentHistoryItem`, BE-PAY-13).
+ * Only the fields the screen uses.
  */
 
 /** `SUPPORTER_MEMBERSHIP_STATUSES`: no pending or failed checkout. */
@@ -56,22 +57,39 @@ export type CancelledMembership = {
   endsAt: string | null
 }
 
+/** The two lists `GET /payouts/history?status=` answers (BE-PAY-13). */
+export const PAYMENT_STATUSES = ['paid', 'failed'] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
+
+/** `EarningKind` as the payer's history carries it, in the back-end's order. */
+export const PAYMENT_KINDS = ['purchase', 'renewal', 'upgrade'] as const
+export type PaymentKind = (typeof PAYMENT_KINDS)[number]
+
 /**
- * `PaymentView` from `GET /payouts/history`: the caller's paid payments,
- * newest first. `price` is the legacy string of the integer gross Toman; it
- * is read as an integer here, never computed. No page and no kind are on the
- * view: every payment is for a membership (purchase, renewal or upgrade).
+ * `PaymentHistoryItem` from `GET /payouts/history`, newest first. `price` is
+ * the legacy string of the integer gross Toman; it is read as an integer here,
+ * never computed.
  */
 export type SupporterPayment = {
   id: number
   /** The tier the payment bought (`tireId`); `null` with no membership. */
   tierId: number | null
+  status: PaymentStatus
+  kind: PaymentKind
+  /** The page paid; `null` when it is unpublished or its account deleted. */
+  page: MembershipPage | null
   amountToman: number
   trackingCode: string | null
-  /** ISO timestamp of the verification; `null` would be a contract defect. */
+  /** ISO timestamp of the verification; `null` on a failed payment. */
   paidAt: string | null
   /** ISO timestamp. */
   createdAt: string
+}
+
+/** `GET /payouts/history/summary`: the caller's paid payments, all time. */
+export type PaymentSummary = {
+  paidCount: number
+  paidTotalToman: number
 }
 
 export type Page<T> = {

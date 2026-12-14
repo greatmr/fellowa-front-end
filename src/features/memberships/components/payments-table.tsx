@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Copy, ReceiptText } from 'lucide-react'
+import { Check, Copy, ReceiptText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -8,23 +8,28 @@ import { toast } from 'sonner'
 import { Money } from '@/components/common/money'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
+import type {
+  PaymentKind,
+  PaymentStatus,
+} from '@/features/memberships/types/memberships'
 
-/** A history row as the table shows it; the view resolves page and date. */
+/** A history row as the table shows it; page name and date are resolved. */
 export type PaymentRow = {
   id: number
   date: string
   /** The page's public name; `null` when it cannot be told. */
   pageName: string | null
+  kind: PaymentKind
+  status: PaymentStatus
   amountToman: number
   trackingCode: string | null
 }
 
 /**
- * The payments table (presentation `SupporterPaymentsView.tsx:285-434`).
- * Every row is a paid membership payment (`GET /payouts/history` lists paid
- * ones only), so the type is «اشتراک ماهانه» and the status «موفق». Not
- * ported: the row checkboxes and select-all, which only feed the CSV export
- * (dropped, FQ-44 (d)).
+ * The payments table (presentation `SupporterPaymentsView.tsx:559-699` @
+ * `4de7f73`). Every row is a membership payment, so the type is its `kind`,
+ * worded as the reports page words it. Not ported: the row checkboxes and
+ * select-all, which only feed the CSV export (dropped, FQ-44 (d)).
  */
 export function PaymentsTable({
   rows,
@@ -37,6 +42,7 @@ export function PaymentsTable({
   empty: ReactNode
 }) {
   const t = useTranslations('memberships.history')
+  const tKinds = useTranslations('payouts.kinds')
 
   async function copy(reference: string) {
     try {
@@ -89,7 +95,7 @@ export function PaymentsTable({
                     <bdi>{row.pageName ?? t('unknownPage')}</bdi>
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap text-ink-700 dark:text-ink-200">
-                    {t('typeMembership')}
+                    {tKinds(row.kind)}
                   </td>
                   <td className="numeric-price px-4 py-3.5 font-semibold whitespace-nowrap text-foreground">
                     <Money amountToman={row.amountToman} />
@@ -118,9 +124,17 @@ export function PaymentsTable({
                     </div>
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">
-                    <Badge variant="money">
-                      <Check className="size-3" strokeWidth={2.4} aria-hidden />
-                      {t('paid')}
+                    <Badge variant={row.status === 'paid' ? 'money' : 'red'}>
+                      {row.status === 'paid' ? (
+                        <Check
+                          className="size-3"
+                          strokeWidth={2.4}
+                          aria-hidden
+                        />
+                      ) : (
+                        <X className="size-3" strokeWidth={2.4} aria-hidden />
+                      )}
+                      {t(row.status)}
                     </Badge>
                   </td>
                 </tr>

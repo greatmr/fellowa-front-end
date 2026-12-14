@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   cancelMembershipAction,
   getMembershipsSummaryAction,
+  getPaymentSummaryAction,
   listMembershipsAction,
   listPaymentHistoryAction,
 } from '@/features/memberships/server/actions'
@@ -12,6 +13,8 @@ import type {
   CancelledMembership,
   MembershipsSummary,
   Page,
+  PaymentStatus,
+  PaymentSummary,
   SupporterMembership,
   SupporterPayment,
 } from '@/features/memberships/types/memberships'
@@ -28,8 +31,10 @@ export const membershipKeys = {
     ['memberships', 'list', viewerId, 'memberships'] as const,
   summary: (viewerId: number) =>
     ['memberships', 'summary', viewerId, 'memberships'] as const,
-  payments: (viewerId: number) =>
-    ['memberships', 'payments', viewerId] as const,
+  payments: (viewerId: number, status: PaymentStatus) =>
+    ['memberships', 'payments', viewerId, status] as const,
+  paymentSummary: (viewerId: number) =>
+    ['memberships', 'payment-summary', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
     ['memberships', 'mutation', name, viewerId] as const,
 }
@@ -64,13 +69,28 @@ export function useMembershipsSummaryQuery(viewerId: number) {
 
 export function usePaymentHistoryQuery(
   viewerId: number,
-  { fresh = false }: FreshOption = {}
+  {
+    fresh = false,
+    status = 'paid',
+  }: FreshOption & { status?: PaymentStatus } = {}
 ) {
   return useQuery<SupporterPayment[], ApiError>({
-    queryKey: membershipKeys.payments(viewerId),
+    queryKey: membershipKeys.payments(viewerId, status),
     queryFn: async () =>
-      unwrapApiActionResult(await listPaymentHistoryAction(viewerId)),
+      unwrapApiActionResult(await listPaymentHistoryAction(viewerId, status)),
     ...(fresh ? FRESH : {}),
+  })
+}
+
+export function usePaymentSummaryQuery(
+  viewerId: number,
+  { enabled = true }: { enabled?: boolean } = {}
+) {
+  return useQuery<PaymentSummary, ApiError>({
+    queryKey: membershipKeys.paymentSummary(viewerId),
+    queryFn: async () =>
+      unwrapApiActionResult(await getPaymentSummaryAction(viewerId)),
+    enabled,
   })
 }
 

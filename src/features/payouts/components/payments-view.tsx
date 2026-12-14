@@ -18,6 +18,7 @@ import {
   PaymentHistoryTab,
   PaymentsTable,
   usePaymentRows,
+  usePaymentSummaryQuery,
 } from '@/features/memberships'
 import {
   payoutKeys,
@@ -69,7 +70,7 @@ const isPageRequired = (error: ApiError | null) =>
  * refused (a request sends no amount). An account with no page gets 403
  * `PAYOUTS_PAGE_REQUIRED` from the payout routes and sees its own payments
  * only: the API's answer decides, never a role. Not built: CSV export and row
- * selection (FQ-59), the totals, page column and «ناموفق» (FE-PAYOUT-03).
+ * selection (FQ-59).
  */
 export function PaymentsView({ viewerId }: { viewerId: number }) {
   const t = useTranslations('payments')
@@ -84,14 +85,12 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
   const listQuery = useWithdrawalsQuery(viewerId)
   const methodQuery = usePaymentMethodQuery(viewerId)
   const request = useRequestWithdrawalMutation(viewerId)
-  const {
-    rows: paymentRows,
-    membershipsQuery,
-    historyQuery,
-  } = usePaymentRows(viewerId)
+  const { rows: paymentRows, paidQuery, failedQuery } = usePaymentRows(viewerId)
 
   const noPage =
     isPageRequired(statusQuery.error) || isPageRequired(listQuery.error)
+  // The totals sit on the overview, which an account with no page has not.
+  const summaryQuery = usePaymentSummaryQuery(viewerId, { enabled: !noPage })
   const tabs: readonly Tab[] = noPage ? NO_PAGE_TABS : TABS
   const requested = searchParams.get('tab') ?? ''
   const tab: Tab = isOneOf(tabs, requested)
@@ -139,22 +138,17 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
 
   // The payout routes first tell whether there is a page at all; only then do
   // their other answers matter.
+  const historyQueries = [paidQuery, failedQuery]
   const queries = noPage
-    ? [membershipsQuery, historyQuery]
-    : [statusQuery, listQuery, methodQuery, membershipsQuery, historyQuery]
+    ? historyQueries
+    : [statusQuery, listQuery, methodQuery, summaryQuery, ...historyQueries]
   const payouts = listQuery.data
   const method = methodQuery.data
 
   let body: ReactNode
   if (statusQuery.isPending || queries.some((query) => query.isPending)) {
     body = <PaymentsSkeleton />
-  } else if (
-    queries.some(
-      // The memberships only name each payment's page: without them the rows
-      // read unknown, and the wallet must not disappear over that.
-      (query) => query !== membershipsQuery && query.data === undefined
-    )
-  ) {
+  } else if (queries.some((query) => query.data === undefined)) {
     body = (
       <ErrorState
         title={t('loadError.title')}
@@ -181,14 +175,18 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
       </TabsContent>
     )
     body =
-      noPage || !result || !payouts || method === undefined ? (
+      noPage ||
+      !result ||
+      !payouts ||
+      method === undefined ||
+      !summaryQuery.data ? (
         history
       ) : (
         <>
           <TabsContent value="overview" className="space-y-6">
+            <WalletKpis status={status} payments={summaryQuery.data} />
             {status ? (
               <>
-                <WalletKpis status={status} />
                 <PayoutGateCard
                   status={status}
                   method={method}
@@ -267,7 +265,7 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
     value === 'payout_history'
       ? (payouts?.length ?? null)
       : value === 'payment_history'
-        ? historyQuery.data
+        ? paidQuery.data && failedQuery.data
           ? paymentRows.length
           : null
         : null
@@ -374,7 +372,9 @@ function PaymentsSkeleton() {
   const tCommon = useTranslations('common')
   return (
     <div className="space-y-4" role="status" aria-label={tCommon('loading')}>
-      <div className="grid grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
         <Skeleton className="h-24" />
         <Skeleton className="h-24" />
       </div>

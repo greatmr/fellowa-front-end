@@ -1709,7 +1709,10 @@
       "available": "موجودی قابل برداشت",
       "pending": "در انتظار تسویه",
       "gross": "درآمد ناخالص این ماه",
-      "mrr": "درآمد تکرارشونده (MRR)"
+      "mrr": "درآمد تکرارشونده (MRR)",
+      "paidOut": "کل تسویه‌های واریزشده",
+      "myPayments": "پرداخت‌های موفق من",
+      "paymentCount": "({count, number})"
     },
     "gate": {
       "title": "وضعیت درخواست تسویه",
@@ -2092,12 +2095,12 @@
         "status": "وضعیت"
       },
       "unknownPage": "ناشناس",
-      "typeMembership": "اشتراک ماهانه",
       "typeAll": "همه نوع‌ها",
       "typeFilter": "نوع پرداخت",
       "statusAll": "همه وضعیت‌ها",
       "statusFilter": "وضعیت",
       "paid": "موفق",
+      "failed": "ناموفق",
       "clear": "پاک‌کردن",
       "clearFilters": "پاک‌کردن فیلترها",
       "copyReference": "کپی کد پیگیری",
