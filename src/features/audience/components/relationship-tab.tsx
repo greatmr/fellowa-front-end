@@ -7,11 +7,10 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Unlock,
-  Users,
   X,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { ErrorState } from '@/components/common/error-state'
@@ -284,36 +283,13 @@ export function RelationshipTab({
         )}
         aria-busy={listQuery.isPlaceholderData}
       >
-        {rows.length > 0 ? (
-          <AudienceTable
-            rows={rows}
-            onBlock={onBlock}
-            onUnblock={onUnblock}
-            onDetails={onDetails}
-          />
-        ) : filtered ? (
-          <TableNote
-            icon={<SearchIcon className="size-9" />}
-            title={t('noMatch.title')}
-            body={t('noMatch.body')}
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clearAll}
-              >
-                {t('filters.clear')}
-              </Button>
-            }
-          />
-        ) : (
-          <TableNote
-            icon={<Users className="size-9" />}
-            title={t('empty.title')}
-            body={t('empty.body')}
-          />
-        )}
+        <AudienceTable
+          rows={rows}
+          emptyLine={filtered ? t('noMatch.title') : t('empty.title')}
+          onBlock={onBlock}
+          onUnblock={onUnblock}
+          onDetails={onDetails}
+        />
       </Card>
 
       {listQuery.hasNextPage ? (
@@ -353,11 +329,14 @@ export function RelationshipTab({
  */
 function AudienceTable({
   rows,
+  emptyLine,
   onBlock,
   onUnblock,
   onDetails,
 }: {
   rows: readonly AudienceMember[]
+  /** The one line shown inside the frame when there is no row. */
+  emptyLine: string
   onBlock: (member: Identity) => void
   onUnblock: (member: Identity) => void
   onDetails: (row: AudienceMember) => void
@@ -391,6 +370,16 @@ function AudienceTable({
           </tr>
         </thead>
         <tbody className="divide-y">
+          {rows.length === 0 ? (
+            <tr>
+              <td
+                colSpan={6}
+                className="px-4 py-3.5 text-center text-muted-foreground"
+              >
+                {emptyLine}
+              </td>
+            </tr>
+          ) : null}
           {rows.map((row) => (
             <tr
               key={row.member.id}
@@ -516,32 +505,6 @@ function RowMenu({
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
-  )
-}
-
-/** The table's empty and no-match states (`:2457-2495`). */
-function TableNote({
-  icon,
-  title,
-  body,
-  action,
-}: {
-  icon: ReactNode
-  title: string
-  body: string
-  action?: ReactNode
-}) {
-  return (
-    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-      <div className="text-ink-300 dark:text-ink-600" aria-hidden>
-        {icon}
-      </div>
-      <p className="text-body font-semibold text-foreground">{title}</p>
-      <p className="max-w-xs text-label leading-6 text-muted-foreground">
-        {body}
-      </p>
-      {action}
-    </div>
   )
 }
 
