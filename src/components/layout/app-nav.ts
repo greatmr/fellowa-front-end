@@ -7,6 +7,7 @@ import {
   ExploreIcon,
   FeedIcon,
   NotificationIcon,
+  OpenPageIcon,
   PlansIcon,
   PostsIcon,
   ProfileMeIcon,
@@ -33,6 +34,8 @@ export type AppNavItem = {
   icon: ComponentType<{ className?: string }>
   /** Active only on an exact match (the dashboard). */
   exact?: boolean
+  /** A small icon at the row's end (the own page's "opens the page" arrow). */
+  trailing?: ComponentType<{ className?: string }>
 }
 
 export type AppNavSection = {
@@ -50,9 +53,15 @@ export const appNav: AppNavSection[] = [
         icon: DashboardIcon,
         exact: true,
       },
-      // `/me` is a studio page since FE-PAGE-06: a plain item, active
-      // there, without the prototype's "opens elsewhere" arrow.
-      { href: null, label: 'page', icon: ProfileMeIcon },
+      // `/me` is a studio page since FE-PAGE-06 (active there, and the rail
+      // collapses); the row keeps the design's "open page" arrow (FE-SHELL-07,
+      // Sidebar `afterIcon` :292-295 @ 4de7f73).
+      {
+        href: null,
+        label: 'page',
+        icon: ProfileMeIcon,
+        trailing: OpenPageIcon,
+      },
     ],
   },
   {

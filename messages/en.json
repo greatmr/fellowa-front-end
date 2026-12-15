@@ -753,8 +753,8 @@
       "body": "This page will be built in a later step."
     },
     "label": "Fellowa",
-    "collapseSidebar": "Collapse sidebar",
-    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Close panel (icon mode)",
+    "expandSidebar": "Open full panel",
     "dashboard": {
       "title": "Welcome to Fellowa",
       "subtitle": "A few more steps to your first member. Publish whenever you're ready.",
@@ -881,8 +881,10 @@
       "payments": "Payments",
       "settings": "Account settings",
       "logout": "Log out",
-      "loggingOut": "Logging out…"
-    }
+      "loggingOut": "Logging out…",
+      "tooltip": "Account and settings"
+    },
+    "home": "Fellowa (home)"
   },
   "explore": {
     "description": "Find Persian-speaking creators and support their work.",

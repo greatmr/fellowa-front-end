@@ -23,22 +23,23 @@ export function NavGroup({
   const contentId = useId()
 
   return (
-    <div className="mb-2.5 border-t border-border/70 pt-2 group-data-[collapsed=true]/sidebar:border-t-0 first:border-t-0">
+    <div className="mb-2.5 group-data-[collapsed=true]/sidebar:mb-1.5">
+      {/* Icon rail: a short rule between sections (Sidebar:689-694 @ 4de7f73). */}
       <div
-        className="hidden h-px w-8 bg-border group-data-[collapsed=true]/sidebar:mx-auto group-data-[collapsed=true]/sidebar:block"
-        aria-hidden
+        className="mx-auto mt-3.5 mb-2 hidden w-9 border-t border-ink-900/12 group-data-[collapsed=true]/sidebar:block dark:border-white/12"
+        role="separator"
       />
       <button
         type="button"
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={() => setOpen((value) => !value)}
-        className="group/disclosure flex w-full items-center justify-between gap-1 rounded-sm px-3 py-1.5 text-start text-label font-semibold text-muted-foreground transition-[color,transform] outline-none group-data-[collapsed=true]/sidebar:hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99]"
+        className="group/disclosure flex w-full items-center justify-between rounded-sm px-3 py-1.5 text-start text-label font-semibold text-ink-500 transition-[color,transform] outline-none group-data-[collapsed=true]/sidebar:hidden hover:text-ink-900 focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99] dark:text-ink-300 dark:hover:text-white"
       >
         <span className="truncate">{label}</span>
         <ChevronDownIcon
           className={cn(
-            'size-4 shrink-0 text-ink-400 transition-transform duration-300 ease-smooth group-hover/disclosure:text-foreground motion-reduce:transition-none',
+            'size-4 shrink-0 text-ink-400 transition-transform duration-300 ease-smooth group-hover/disclosure:text-ink-700 motion-reduce:transition-none dark:group-hover/disclosure:text-white',
             expanded && 'rotate-180'
           )}
           aria-hidden
@@ -54,8 +55,7 @@ export function NavGroup({
             : '-translate-y-1 grid-rows-[0fr] opacity-0'
         )}
       >
-        {/* Widened onto the rail padding so the start-edge active bar is not clipped. */}
-        <div className="-mx-3 min-h-0 overflow-hidden px-3">{children}</div>
+        <div className="min-h-0 overflow-hidden">{children}</div>
       </div>
     </div>
   )
