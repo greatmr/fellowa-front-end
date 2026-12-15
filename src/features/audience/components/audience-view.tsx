@@ -80,11 +80,12 @@ export function AudienceView({
           </Link>
         </Button>
       </div>
-      {hasPage ? (
-        <AudienceTabs viewerId={viewerId} />
-      ) : (
-        <AliasRequiredNotice returnTo="/audience" body={t('pageRequired')} />
+      {hasPage ? null : (
+        <div className="mb-4">
+          <AliasRequiredNotice returnTo="/audience" body={t('pageRequired')} />
+        </div>
       )}
+      <AudienceTabs viewerId={viewerId} />
     </div>
   )
 }

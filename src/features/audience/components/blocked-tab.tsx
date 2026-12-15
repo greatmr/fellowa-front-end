@@ -1,6 +1,6 @@
 'use client'
 
-import { Ban, Check, ShieldAlert, Unlock, X } from 'lucide-react'
+import { Ban, ShieldAlert, Unlock, X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -193,62 +193,43 @@ export function BlockedTab({
         )}
         aria-busy={listQuery.isPlaceholderData}
       >
-        {rows.length === 0 ? (
-          <div className="p-8 text-center">
-            <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-money-50 text-money-600 dark:bg-money-500/15 dark:text-money-400">
-              <Check className="size-6" aria-hidden />
-            </div>
-            <h3 className="mt-3 text-body-lg font-bold text-foreground">
-              {total === 0 ? t('emptyTitle') : t('noMatchTitle')}
-            </h3>
-            <p className="mx-auto mt-1 max-w-md text-label text-muted-foreground">
-              {total === 0 ? t('emptyBody') : t('noMatchBody')}
-            </p>
-            {search ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setSearch('')}
-                className="mt-3"
-              >
-                {t('clearSearch')}
-              </Button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-body-sm">
-              <thead className="bg-muted/70 text-label font-semibold text-muted-foreground">
+        <div className="overflow-x-auto">
+          <table className="w-full text-start text-body-sm">
+            <thead className="bg-muted/70 text-label font-semibold text-muted-foreground">
+              <tr>
+                <th className="py-3 ps-4 pe-3 text-start">
+                  {t('columns.user')}
+                </th>
+                <th className="px-3 py-3 text-start">{t('columns.reason')}</th>
+                <th className="px-3 py-3 text-start">{t('columns.date')}</th>
+                <th className="px-3 py-3 text-start">{t('columns.status')}</th>
+                <th className="py-3 ps-3 pe-4 text-end">
+                  {t('columns.actions')}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {rows.length === 0 ? (
                 <tr>
-                  <th className="py-3 ps-4 pe-3 text-start">
-                    {t('columns.user')}
-                  </th>
-                  <th className="px-3 py-3 text-start">
-                    {t('columns.reason')}
-                  </th>
-                  <th className="px-3 py-3 text-start">{t('columns.date')}</th>
-                  <th className="px-3 py-3 text-start">
-                    {t('columns.status')}
-                  </th>
-                  <th className="py-3 ps-3 pe-4 text-end">
-                    {t('columns.actions')}
-                  </th>
+                  <td
+                    colSpan={5}
+                    className="px-4 py-3.5 text-center text-muted-foreground"
+                  >
+                    {total === 0 ? t('emptyTitle') : t('noMatchTitle')}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((row) => (
-                  <BlockedRow
-                    key={row.member.id}
-                    row={row}
-                    unblocking={unblockingId === row.member.id}
-                    onUnblock={onUnblock}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ) : null}
+              {rows.map((row) => (
+                <BlockedRow
+                  key={row.member.id}
+                  row={row}
+                  unblocking={unblockingId === row.member.id}
+                  onUnblock={onUnblock}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       {listQuery.hasNextPage ? (

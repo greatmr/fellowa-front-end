@@ -2138,12 +2138,10 @@
       "unblock": "Unblock"
     },
     "empty": {
-      "title": "No one has joined your page yet",
-      "body": "Publish your page and share your profile link; new supporters and members will appear in this table."
+      "title": "No one has joined your page yet"
     },
     "noMatch": {
-      "title": "No supporters or members found",
-      "body": "Nothing matches the current filters. Clear them to see the full list."
+      "title": "No supporters or members found"
     },
     "loadMore": "Show more",
     "loadingMore": "Loading…",
@@ -2191,9 +2189,7 @@
       "accessUntil": "Access until {date}",
       "unblock": "Unblock",
       "emptyTitle": "No blocked users",
-      "emptyBody": "If someone causes trouble, block them here or from the menu beside their name in the members list.",
-      "noMatchTitle": "No user matches this search",
-      "noMatchBody": "Clear the search to see the full list."
+      "noMatchTitle": "No user matches this search"
     },
     "detail": {
       "title": "Contact details",
