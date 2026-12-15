@@ -178,7 +178,7 @@ export const borderRadius = {
 /** Shared shell dimensions, measured from the presentation's studio frame. */
 export const spacing = {
   sidebar: '16.5rem',
-  'sidebar-collapsed': '4.5rem',
+  'sidebar-collapsed': '5.5rem',
   drawer: '17.5rem',
   /*
    * Side gutter of a studio page (`StudioPage`): 1rem, then 1.5rem from

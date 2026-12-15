@@ -83,11 +83,11 @@ export function SidebarRailToggle() {
     <button
       type="button"
       aria-label={label}
-      title={label}
+      title={collapsed ? undefined : label}
       aria-expanded={!collapsed}
       aria-controls={railBodyId}
       onClick={toggle}
-      className="flex size-8 items-center justify-center rounded-md text-ink-400 transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="flex size-8 items-center justify-center rounded-md text-ink-400 transition-colors outline-none hover:bg-ink-100 hover:text-ink-800 focus-visible:ring-2 focus-visible:ring-ring/50 dark:hover:bg-white/10 dark:hover:text-white"
     >
       <Icon className="size-4 rtl:rotate-180" aria-hidden />
     </button>

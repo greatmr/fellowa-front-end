@@ -43,7 +43,7 @@ const logoVariants = {
     {
       variants: {
         variant: {
-          default: 'text-subtitle font-bold',
+          default: 'text-subtitle font-extrabold',
           auth: 'text-title-sm font-black',
           public: 'text-title-sm font-black',
         },
@@ -59,6 +59,7 @@ export function Logo({
   variant,
 }: { className?: string } & VariantProps<typeof logoVariants.tile>) {
   const t = useTranslations('common')
+  const tPanel = useTranslations('panel')
 
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
@@ -67,7 +68,11 @@ export function Logo({
           <LogoGlyph className={logoVariants.glyph({ variant })} />
         )}
       </span>
-      <span className={logoVariants.wordmark({ variant })}>{t('appName')}</span>
+      <span className={logoVariants.wordmark({ variant })}>
+        {variant === 'auth' || variant === 'public'
+          ? t('appName')
+          : tPanel('label')}
+      </span>
     </span>
   )
 }
