@@ -50,7 +50,10 @@ export function PayoutGateCard({
           )}
           <Badge variant="neutral">
             {t('gate.minimum', {
-              amount: formatMoney(status.minimumPayoutToman),
+              amount:
+                status.minimumPayoutToman === null
+                  ? '—'
+                  : formatMoney(status.minimumPayoutToman),
             })}
           </Badge>
         </div>
@@ -59,7 +62,7 @@ export function PayoutGateCard({
         </p>
       </div>
 
-      {status.refusal === null ? (
+      {status.refusal === null && status.balance !== null ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button
             type="button"

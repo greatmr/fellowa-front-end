@@ -93,6 +93,7 @@ export function EarningsChartCard({
         busy={loading}
         className="h-40 gap-2.5"
         minPercent={8}
+        emptyClassName="bg-ink-200/70 dark:bg-white/10"
         barClassName="bg-brand-600/80 dark:bg-brand-500/80"
         activeClassName="bg-brand-600 dark:bg-brand-400"
       />

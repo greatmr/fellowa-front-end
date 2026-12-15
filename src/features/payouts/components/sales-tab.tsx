@@ -55,11 +55,6 @@ export function SalesTab({
   const query = useEarningsListQuery(viewerId, q)
   const items = query.data?.pages.flatMap((page) => page.items)
 
-  const clear = () => {
-    setSearch('')
-    setChip('all')
-  }
-
   return (
     <div className="space-y-5">
       <Card className="gap-0 p-4">
@@ -134,24 +129,6 @@ export function SalesTab({
         <Card className="gap-0 overflow-hidden py-0 shadow-2xs">
           {!items ? (
             <SalesSkeleton />
-          ) : items.length === 0 ? (
-            <div className="p-10 text-center">
-              <p className="text-body font-semibold text-foreground">
-                {t('sales.noMatchTitle')}
-              </p>
-              <p className="mt-1 text-label text-muted-foreground">
-                {t('sales.noMatchBody')}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={clear}
-                className="mt-3"
-              >
-                {t('history.clearFilters')}
-              </Button>
-            </div>
           ) : (
             <div
               className={cn(
@@ -187,6 +164,16 @@ export function SalesTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y">
+                  {items.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-4 py-3.5 text-center text-muted-foreground"
+                      >
+                        {t('sales.noMatchTitle')}
+                      </td>
+                    </tr>
+                  ) : null}
                   {items.map((sale) => (
                     <tr
                       key={sale.id}

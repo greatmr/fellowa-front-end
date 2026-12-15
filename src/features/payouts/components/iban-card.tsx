@@ -50,9 +50,12 @@ function saveErrorMessage(error: ApiError, t: Translate): string {
 export function IbanCard({
   viewerId,
   method,
+  noPage = false,
 }: {
   viewerId: number
   method: PaymentMethod | null
+  /** The account has no page: saving needs one, so the form is disabled. */
+  noPage?: boolean
 }) {
   const t = useTranslations('payouts')
   const mutation = useUpdatePaymentMethodMutation(viewerId)
@@ -68,6 +71,7 @@ export function IbanCard({
   })
   const { errors } = form.formState
   const verified = method?.verifiedAt != null
+  const locked = mutation.isPending || noPage
 
   const submit = form.handleSubmit((values) => {
     mutation.mutate(toUpdatePaymentPayload(values), {
@@ -132,7 +136,7 @@ export function IbanCard({
             placeholder={t('iban.placeholder')}
             aria-invalid={errors.iban ? true : undefined}
             aria-describedby={errors.iban ? 'payout-iban-error' : undefined}
-            disabled={mutation.isPending}
+            disabled={locked}
             className="font-mono"
             {...form.register('iban')}
           />
@@ -155,10 +159,16 @@ export function IbanCard({
                 ? 'payout-iban-error'
                 : undefined
             }
-            disabled={mutation.isPending}
+            disabled={locked}
             {...form.register('holderName')}
           />
         </div>
+
+        {noPage ? (
+          <p className="rounded-md bg-muted px-3 py-2 text-label leading-5 font-medium text-muted-foreground">
+            {t('iban.aliasRequired')}
+          </p>
+        ) : null}
 
         {error ? (
           <p
@@ -196,7 +206,7 @@ export function IbanCard({
         <Button
           type="submit"
           variant={method ? 'dark' : 'default'}
-          disabled={mutation.isPending}
+          disabled={locked}
           className="w-full"
         >
           {mutation.isPending ? t('iban.saving') : t('iban.save')}

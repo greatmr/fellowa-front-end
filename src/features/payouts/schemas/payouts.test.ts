@@ -66,6 +66,8 @@ describe('responses', () => {
   it('parses the withdrawal status, open payout included', () => {
     const status = parseWithdrawalStatus({
       data: {
+        hasPage: true,
+        unavailable: null,
         balance: 0,
         minimumPayoutToman: 500_000,
         holdDays: 7,
@@ -82,6 +84,8 @@ describe('responses', () => {
 
   it('refuses a status with an unknown refusal or a non-integer amount', () => {
     const base = {
+      hasPage: true,
+      unavailable: null,
       balance: 0,
       minimumPayoutToman: 500_000,
       holdDays: 7,

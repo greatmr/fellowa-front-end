@@ -3,7 +3,10 @@ import { Suspense } from 'react'
 
 import { PageContainer } from '@/components/layout/page-container'
 import { getSession } from '@/features/auth/server/session'
-import { PaymentsView } from '@/features/payouts/components/payments-view'
+import {
+  PaymentsSkeleton,
+  PaymentsView,
+} from '@/features/payouts/components/payments-view'
 import { redirect } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 
@@ -23,7 +26,7 @@ export default async function Page({
   return (
     <PageContainer width="wide">
       {/* `?tab=` is read on the client (`useSearchParams`). */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<PaymentsSkeleton />}>
         <PaymentsView viewerId={session.user.id} />
       </Suspense>
     </PageContainer>
