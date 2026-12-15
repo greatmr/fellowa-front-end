@@ -53,7 +53,7 @@ export function NavLink({
         href={href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'group relative flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-body font-medium transition-[color,background-color,box-shadow,transform] duration-150 outline-none group-data-[collapsed=true]/sidebar:w-10 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:px-0 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98]',
+          'group relative flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-body font-medium transition-[color,background-color,box-shadow,transform] duration-150 outline-none group-data-[collapsed=true]/sidebar:w-10 group-data-[collapsed=true]/sidebar:justify-center group-data-[collapsed=true]/sidebar:gap-0 group-data-[collapsed=true]/sidebar:px-0 focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.98]',
           active
             ? 'bg-brand-50 font-semibold text-brand-700 shadow-xs group-data-[collapsed=true]/sidebar:text-brand-600 group-data-[collapsed=true]/sidebar:shadow-none dark:bg-brand-500/15 dark:text-brand-200 dark:group-data-[collapsed=true]/sidebar:bg-brand-500/20 dark:group-data-[collapsed=true]/sidebar:text-brand-300'
             : 'text-ink-700 group-data-[collapsed=true]/sidebar:text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-100/85 dark:group-data-[collapsed=true]/sidebar:text-ink-400 dark:hover:bg-white/8 dark:hover:text-white dark:group-data-[collapsed=true]/sidebar:hover:bg-white/10'

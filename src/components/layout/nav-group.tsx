@@ -26,7 +26,7 @@ export function NavGroup({
     <div className="mb-2.5 group-data-[collapsed=true]/sidebar:mb-1.5">
       {/* Icon rail: a short rule between sections (Sidebar:689-694 @ 4de7f73). */}
       <div
-        className="mx-auto my-2 hidden w-9 border-t border-ink-900/12 group-data-[collapsed=true]/sidebar:block dark:border-white/12"
+        className="mx-auto mt-3.5 mb-2 hidden w-9 border-t border-ink-900/12 group-data-[collapsed=true]/sidebar:block dark:border-white/12"
         role="separator"
       />
       <button

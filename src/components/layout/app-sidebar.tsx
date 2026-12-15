@@ -44,11 +44,11 @@ export function AppSidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 shrink-0 items-center justify-between gap-1 px-3 group-data-[collapsed=true]/sidebar:h-auto group-data-[collapsed=true]/sidebar:flex-col group-data-[collapsed=true]/sidebar:justify-start group-data-[collapsed=true]/sidebar:gap-1.5 group-data-[collapsed=true]/sidebar:py-3">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-1 px-3 group-data-[collapsed=true]/sidebar:h-auto group-data-[collapsed=true]/sidebar:flex-col group-data-[collapsed=true]/sidebar:justify-start group-data-[collapsed=true]/sidebar:gap-1.5 group-data-[collapsed=true]/sidebar:pt-3">
         <RailTooltip label={t('home')}>
           <Link
             href="/dashboard"
-            className="rounded-md px-2 py-1.5 transition-[background-color,transform] outline-none group-data-[collapsed=true]/sidebar:p-1 hover:bg-ink-100 group-data-[collapsed=true]/sidebar:hover:scale-105 group-data-[collapsed=true]/sidebar:hover:bg-transparent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-95 dark:hover:bg-white/8"
+            className="flex rounded-md px-2 py-1.5 transition-[background-color,transform] outline-none group-data-[collapsed=true]/sidebar:p-1 hover:bg-ink-100 group-data-[collapsed=true]/sidebar:hover:scale-105 group-data-[collapsed=true]/sidebar:hover:bg-transparent focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-95 dark:hover:bg-white/8"
           >
             <Logo />
           </Link>
