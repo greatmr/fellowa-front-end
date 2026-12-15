@@ -11,8 +11,6 @@ import {
 } from '@/features/payouts/components/reports-view'
 import { redirect } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
-import { env } from '@/lib/env'
-import { usernameLink } from '@/lib/username-link'
 
 /** Reports: subscriptions and earnings (FE-RPT-01). */
 export default async function Page({
@@ -27,8 +25,7 @@ export default async function Page({
   if (!session.user.isVerified) {
     return redirect({ href: '/auth/verify-email', locale: locale as Locale })
   }
-  // Only for the unpublished card and the share link: the reports render
-  // without them.
+  // Only for the unpublished card: the reports render without it.
   const facts = await getDashboardProfile(session.token, session.user.id).then(
     (profile) => ({ ...profile.facts, hasPost: null }),
     () => null
@@ -42,10 +39,6 @@ export default async function Page({
         <ReportsView
           viewerId={session.user.id}
           page={{
-            shareUrl:
-              published && session.user.alias
-                ? usernameLink(env.NEXT_PUBLIC_APP_URL, session.user.alias).url
-                : null,
             publish: facts
               ? { published, blocked: publishBlockedBy(facts) !== null }
               : null,
