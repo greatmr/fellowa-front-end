@@ -33,7 +33,7 @@ import type {
   PostInsights,
   PostInsightsPage,
   UpdatePaymentPayload,
-  WithdrawalStatusResult,
+  WithdrawalStatus,
 } from '@/features/payouts/types/payouts'
 import { runApiAction, type ApiActionResult } from '@/lib/api/action-result'
 
@@ -59,7 +59,7 @@ async function withToken<T>(
 
 export async function getWithdrawalStatusAction(
   viewerId: number
-): Promise<ApiActionResult<WithdrawalStatusResult>> {
+): Promise<ApiActionResult<WithdrawalStatus>> {
   return withToken(viewerId, getWithdrawalStatus)
 }
 

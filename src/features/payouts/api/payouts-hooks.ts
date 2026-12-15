@@ -31,7 +31,7 @@ import type {
   PostInsights,
   PostInsightsPage,
   UpdatePaymentPayload,
-  WithdrawalStatusResult,
+  WithdrawalStatus,
 } from '@/features/payouts/types/payouts'
 import { unwrapApiActionResult } from '@/lib/api/action-result'
 import type { ApiError } from '@/lib/api/errors'
@@ -60,7 +60,7 @@ export const payoutKeys = {
 }
 
 export function useWithdrawalStatusQuery(viewerId: number) {
-  return useQuery<WithdrawalStatusResult, ApiError>({
+  return useQuery<WithdrawalStatus, ApiError>({
     queryKey: payoutKeys.status(viewerId),
     queryFn: async () =>
       unwrapApiActionResult(await getWithdrawalStatusAction(viewerId)),

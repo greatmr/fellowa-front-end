@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
  * The settlement rules card (presentation `renderSettlementGuideCard`,
  * `SupporterPaymentsView.tsx:400-441` @ `4de7f73`). The minimum and the hold
  * period are read from `GET /payouts/withdrawals/status`; `null` while the
- * server has none (503). The prototype's other rows are values no source holds: a 24-hour payout
+ * server has none (O-8 unset, BE-PAY-14). The prototype's other rows are values no source holds: a 24-hour payout
  * time (settlement is manual, Q-03), an automatic Shahkar inquiry (none
  * exists, FQ-44 (b)) and a 6 % fee (the O-1 rate is unset, FQ-43).
  */

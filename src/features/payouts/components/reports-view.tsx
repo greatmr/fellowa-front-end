@@ -32,9 +32,10 @@ const TABS = ['subscriptions', 'earnings', 'posts', 'goals'] as const
 /**
  * Reports (FE-RPT-01; presentation `PayoutsView.tsx` @ `4de7f73`):
  * subscriptions (the page's members and the account's own memberships),
- * earnings, posts (FE-RPT-05) and goals (FE-RPT-04). Every figure is the back-end's. An account with no page gets 403
- * `PAYOUTS_PAGE_REQUIRED` from the earnings routes: the page's parts then say
- * so, and the account's memberships still show (FQ-56). Not built here: exit
+ * earnings, posts (FE-RPT-05) and goals (FE-RPT-04). Every figure is the
+ * back-end's. The earnings answer says whether the account has a page
+ * (`hasPage`, BE-PAY-14); earnings then shows zeros under the alias notice,
+ * and the other tabs still say so themselves (FE-RPT-06 changes that). Not built here: exit
  * surveys (FQ-14), CSV export (FQ-59).
  */
 export function ReportsView({
@@ -50,12 +51,8 @@ export function ReportsView({
   const [period, setPeriod] = useState<EarningsPeriod>('month')
 
   const earningsQuery = useEarningsQuery(viewerId, period)
-  // Latched: a refetch of a failed query clears its error for a while, and
-  // the tabs must not be torn down (or change their default) over that.
-  const [noPage, setNoPage] = useState(false)
-  if (!noPage && earningsQuery.error?.code === 'PAYOUTS_PAGE_REQUIRED') {
-    setNoPage(true)
-  }
+  // The answer says it (`hasPage`, BE-PAY-14), not an error: nothing to latch.
+  const noPage = earningsQuery.data?.hasPage === false
 
   const requested = searchParams.get('tab') ?? ''
   const tab = isOneOf(TABS, requested) ? requested : 'subscriptions'
@@ -138,8 +135,6 @@ export function ReportsView({
             <TabsContent value="earnings">
               <EarningsTab
                 viewerId={viewerId}
-                page={page}
-                noPage={noPage}
                 earningsQuery={earningsQuery}
                 period={period}
                 onPeriod={setPeriod}
@@ -158,8 +153,11 @@ export function ReportsView({
   )
 }
 
-/** The design's loading state (`PayoutsView.tsx:998-1008`). */
-function ReportsSkeleton() {
+/**
+ * The design's loading state (`PayoutsView.tsx:998-1008`); also the route's
+ * `Suspense` fallback, never a blank.
+ */
+export function ReportsSkeleton() {
   const tCommon = useTranslations('common')
   return (
     <div className="space-y-4" role="status" aria-label={tCommon('loading')}>

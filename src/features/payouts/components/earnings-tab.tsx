@@ -14,12 +14,8 @@ import {
   KpiCard,
   NEUTRAL_KPI_ICON,
 } from '@/features/payouts/components/kpi-card'
-import {
-  ReportsEmpty,
-  ReportsError,
-} from '@/features/payouts/components/report-states'
+import { ReportsError } from '@/features/payouts/components/report-states'
 import { SalesTab } from '@/features/payouts/components/sales-tab'
-import type { ReportsPage } from '@/features/payouts/components/subscriptions-tab'
 import type { EarningsPeriod } from '@/features/payouts/types/payouts'
 import { AliasRequiredNotice } from '@/features/tiers'
 
@@ -30,28 +26,23 @@ const KPI_UNIT_AS_FIGURE = 'text-title-sm font-bold text-foreground'
  * «درآمد و فروش» (presentation `PayoutsView.tsx:1652-2059` @ `4de7f73`): this
  * month's gross, MRR, the all-time total and average, the trend, the sources,
  * the fee example and the sales table, all from
- * `GET /payouts/earnings[/payments]`.
+ * `GET /payouts/earnings[/payments]`. Always the whole layout (FE-PAYOUT-04):
+ * an account with no sales, or with no page, gets zeros and an empty table
+ * frame; with no page (`hasPage`, D6) the alias notice sits above them.
  */
 export function EarningsTab({
   viewerId,
-  page,
-  noPage,
   earningsQuery,
   period,
   onPeriod,
 }: {
   viewerId: number
-  page: ReportsPage
-  noPage: boolean
   earningsQuery: ReturnType<typeof useEarningsQuery>
   period: EarningsPeriod
   onPeriod: (period: EarningsPeriod) => void
 }) {
   const t = useTranslations('payouts')
 
-  if (noPage) {
-    return <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
-  }
   const earnings = earningsQuery.data
   if (!earnings) {
     return (
@@ -61,12 +52,12 @@ export function EarningsTab({
       />
     )
   }
-  if (earnings.allTime.count === 0) {
-    return <ReportsEmpty shareUrl={page.shareUrl} />
-  }
 
   return (
     <div className="space-y-5">
+      {earnings.hasPage ? null : (
+        <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
+      )}
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <KpiCard
           label={t('kpi.gross')}

@@ -1,20 +1,17 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { CreditCard } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 
-import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
-  NoPayments,
   PaymentHistoryTab,
   PaymentsTable,
   usePaymentRows,
@@ -30,17 +27,13 @@ import {
 import { IbanCard } from '@/features/payouts/components/iban-card'
 import { PayoutGateCard } from '@/features/payouts/components/payout-gate-card'
 import { PayoutHistoryTab } from '@/features/payouts/components/payout-history-tab'
-import {
-  PayoutHistoryEmpty,
-  PayoutHistoryTable,
-} from '@/features/payouts/components/payout-history-table'
+import { PayoutHistoryTable } from '@/features/payouts/components/payout-history-table'
 import { SettlementGuideCard } from '@/features/payouts/components/settlement-guide-card'
 import { WalletKpis } from '@/features/payouts/components/wallet-kpis'
 import { gateNote, refusalMessage } from '@/features/payouts/lib/payout-gate'
 import { PAYOUT_REFUSALS } from '@/features/payouts/types/payouts'
 import { TAB_COUNT, TAB_LIST, TAB_TRIGGER } from '@/features/payouts/lib/tabs'
 import { replaceSearchParam } from '@/features/payouts/lib/url-params'
-import type { ApiError } from '@/lib/api/errors'
 import { isOneOf } from '@/lib/utils'
 
 /** The design's four tabs, in its order; `?tab=` names one. */
@@ -52,30 +45,27 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]
 
-/** What an account with no page has: its own payments (FQ-56). */
-const NO_PAGE_TABS = ['payment_history'] as const
-
 /** Rows in the overview's previews (`:880-881`). */
 const PREVIEW_PAYOUTS = 5
 const PREVIEW_PAYMENTS = 4
-
-const isPageRequired = (error: ApiError | null) =>
-  error?.code === 'PAYOUTS_PAGE_REQUIRED'
 
 /**
  * Payments (FE-PAYOUT-02; presentation `SupporterPaymentsView.tsx` @
  * `4de7f73`): the wallet, the payout request, the bank account, and the
  * payout and own-payment histories. Every figure is the back-end's: the
  * withdrawal status decides the balance and whether a request would be
- * refused (a request sends no amount). An account with no page gets 403
- * `PAYOUTS_PAGE_REQUIRED` from the payout routes and sees its own payments
- * only: the API's answer decides, never a role. Not built: CSV export and row
- * selection (FQ-59).
+ * refused (a request sends no amount). Since BE-PAY-14 the reads always
+ * answer: an account with no page, or with O-8 unset, gets the same four
+ * wallet cards, the request card (refused, with the reason) and all four tabs,
+ * with zeros — `hasPage` and `unavailable` are fields of the answer, never an
+ * error to branch on (FE-PAYOUT-04). Not built: CSV export and row selection
+ * (FQ-59).
  */
 export function PaymentsView({ viewerId }: { viewerId: number }) {
   const t = useTranslations('payments')
   const tPayouts = useTranslations('payouts')
   const tCommon = useTranslations('common')
+  const tMemberships = useTranslations('memberships')
   const format = useFormatter()
   const formatMoney = useFormatMoney()
   const searchParams = useSearchParams()
@@ -87,18 +77,11 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
   const request = useRequestWithdrawalMutation(viewerId)
   const { rows: paymentRows, paidQuery, failedQuery } = usePaymentRows(viewerId)
 
-  const noPage =
-    isPageRequired(statusQuery.error) || isPageRequired(listQuery.error)
-  // The totals sit on the overview, which an account with no page has not.
-  const summaryQuery = usePaymentSummaryQuery(viewerId, { enabled: !noPage })
-  const tabs: readonly Tab[] = noPage ? NO_PAGE_TABS : TABS
+  const summaryQuery = usePaymentSummaryQuery(viewerId)
   const requested = searchParams.get('tab') ?? ''
-  const tab: Tab = isOneOf(tabs, requested)
-    ? requested
-    : (tabs[0] ?? 'overview')
+  const tab: Tab = isOneOf(TABS, requested) ? requested : 'overview'
 
-  const result = noPage ? undefined : statusQuery.data
-  const status = result?.kind === 'ready' ? result.status : null
+  const status = statusQuery.data ?? null
 
   function requestPayout() {
     if (!status || request.isPending) return
@@ -136,19 +119,22 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
     })
   }
 
-  // The payout routes first tell whether there is a page at all; only then do
-  // their other answers matter.
-  const historyQueries = [paidQuery, failedQuery]
-  const queries = noPage
-    ? historyQueries
-    : [statusQuery, listQuery, methodQuery, summaryQuery, ...historyQueries]
+  const queries = [
+    statusQuery,
+    listQuery,
+    methodQuery,
+    summaryQuery,
+    paidQuery,
+    failedQuery,
+  ]
   const payouts = listQuery.data
   const method = methodQuery.data
+  const summary = summaryQuery.data
 
   let body: ReactNode
-  if (statusQuery.isPending || queries.some((query) => query.isPending)) {
+  if (queries.some((query) => query.isPending)) {
     body = <PaymentsSkeleton />
-  } else if (queries.some((query) => query.data === undefined)) {
+  } else if (!status || !payouts || method === undefined || !summary) {
     body = (
       <ErrorState
         title={t('loadError.title')}
@@ -169,95 +155,78 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
       />
     )
   } else {
-    const history = (
-      <TabsContent value="payment_history">
-        <PaymentHistoryTab rows={paymentRows} />
-      </TabsContent>
+    body = (
+      <>
+        <TabsContent value="overview" className="space-y-6">
+          <WalletKpis status={status} payments={summary} />
+          <PayoutGateCard
+            status={status}
+            method={method}
+            requesting={request.isPending}
+            onRequest={requestPayout}
+          />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
+            <div className="min-w-0 space-y-4">
+              <PayoutHistoryTable
+                rows={payouts.slice(0, PREVIEW_PAYOUTS)}
+                header={
+                  <PreviewHeader
+                    title={tPayouts('history.recent')}
+                    count={payouts.length}
+                    onViewAll={() =>
+                      replaceSearchParam('tab', 'payout_history')
+                    }
+                  />
+                }
+                emptyLine={tPayouts('history.emptyTitle')}
+              />
+              <PaymentsTable
+                rows={paymentRows.slice(0, PREVIEW_PAYMENTS)}
+                header={
+                  <PreviewHeader
+                    title={t('overview.recentPayments')}
+                    count={paymentRows.length}
+                    onViewAll={() =>
+                      replaceSearchParam('tab', 'payment_history')
+                    }
+                  />
+                }
+                emptyLine={tMemberships('history.emptyTitle')}
+              />
+            </div>
+            <div>
+              <IbanCard
+                viewerId={viewerId}
+                method={method}
+                noPage={!status.hasPage}
+              />
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="methods">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <IbanCard
+              viewerId={viewerId}
+              method={method}
+              noPage={!status.hasPage}
+            />
+            <SettlementGuideCard
+              minimumPayoutToman={status.minimumPayoutToman}
+              holdDays={status.holdDays}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="payout_history">
+          <PayoutHistoryTab payouts={payouts} />
+        </TabsContent>
+
+        <TabsContent value="payment_history">
+          <PaymentHistoryTab rows={paymentRows} />
+        </TabsContent>
+      </>
     )
-    body =
-      noPage ||
-      !result ||
-      !payouts ||
-      method === undefined ||
-      !summaryQuery.data ? (
-        history
-      ) : (
-        <>
-          <TabsContent value="overview" className="space-y-6">
-            <WalletKpis status={status} payments={summaryQuery.data} />
-            {status ? (
-              <>
-                <PayoutGateCard
-                  status={status}
-                  method={method}
-                  requesting={request.isPending}
-                  onRequest={requestPayout}
-                />
-              </>
-            ) : (
-              <EmptyState
-                icon={<CreditCard strokeWidth={1.5} />}
-                title={tPayouts('unavailable.title')}
-                description={tPayouts('unavailable.body')}
-              />
-            )}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
-              <div className="min-w-0 space-y-4">
-                <PayoutHistoryTable
-                  rows={payouts.slice(0, PREVIEW_PAYOUTS)}
-                  header={
-                    <PreviewHeader
-                      title={tPayouts('history.recent')}
-                      count={payouts.length}
-                      onViewAll={() =>
-                        replaceSearchParam('tab', 'payout_history')
-                      }
-                    />
-                  }
-                  empty={
-                    <PayoutHistoryEmpty
-                      title={tPayouts('history.emptyTitle')}
-                      description={tPayouts('history.emptyBody')}
-                    />
-                  }
-                />
-                <PaymentsTable
-                  rows={paymentRows.slice(0, PREVIEW_PAYMENTS)}
-                  header={
-                    <PreviewHeader
-                      title={t('overview.recentPayments')}
-                      count={paymentRows.length}
-                      onViewAll={() =>
-                        replaceSearchParam('tab', 'payment_history')
-                      }
-                    />
-                  }
-                  empty={<NoPayments />}
-                />
-              </div>
-              <div>
-                <IbanCard viewerId={viewerId} method={method} />
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="methods">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <IbanCard viewerId={viewerId} method={method} />
-              <SettlementGuideCard
-                minimumPayoutToman={status?.minimumPayoutToman ?? null}
-                holdDays={status?.holdDays ?? null}
-              />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="payout_history">
-            <PayoutHistoryTab payouts={payouts} />
-          </TabsContent>
-
-          {history}
-        </>
-      )
   }
 
   /** The design's counts: the two histories. */
@@ -270,7 +239,7 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
           : null
         : null
 
-  const needsIban = status !== null && !status.hasPayoutMethod
+  const needsIban = status !== null && status.hasPage && !status.hasPayoutMethod
   const canRequest = status !== null && status.refusal === null
   const requestHint = status
     ? needsIban
@@ -289,30 +258,28 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
             {t('description')}
           </p>
         </div>
-        {result ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Refused: still focusable and clickable, so the click can say
-                why (the prototype's toast); `aria-disabled` tells AT. */}
-            <Button
-              type="button"
-              variant={canRequest ? 'default' : 'dark'}
-              disabled={!status || request.isPending}
-              aria-disabled={status !== null && !canRequest ? true : undefined}
-              aria-describedby={requestHint ? 'payout-request-hint' : undefined}
-              title={requestHint ?? undefined}
-              onClick={requestPayout}
-            >
-              {needsIban
-                ? tPayouts('request.actionNeedsIban')
-                : tPayouts('request.action')}
-            </Button>
-            {requestHint ? (
-              <span id="payout-request-hint" className="sr-only">
-                {requestHint}
-              </span>
-            ) : null}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Refused: still focusable and clickable, so the click can say
+              why (the prototype's toast); `aria-disabled` tells AT. */}
+          <Button
+            type="button"
+            variant={canRequest ? 'default' : 'dark'}
+            disabled={!status || request.isPending}
+            aria-disabled={status !== null && !canRequest ? true : undefined}
+            aria-describedby={requestHint ? 'payout-request-hint' : undefined}
+            title={requestHint ?? undefined}
+            onClick={requestPayout}
+          >
+            {needsIban
+              ? tPayouts('request.actionNeedsIban')
+              : tPayouts('request.action')}
+          </Button>
+          {requestHint ? (
+            <span id="payout-request-hint" className="sr-only">
+              {requestHint}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       <Tabs
@@ -323,7 +290,7 @@ export function PaymentsView({ viewerId }: { viewerId: number }) {
         className="gap-6"
       >
         <TabsList aria-label={t('tabs.label')} className={TAB_LIST}>
-          {tabs.map((value) => {
+          {TABS.map((value) => {
             const count = tabCount(value)
             return (
               <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
@@ -368,7 +335,8 @@ function PreviewHeader({
   )
 }
 
-function PaymentsSkeleton() {
+/** The loading state; also the route's `Suspense` fallback, never a blank. */
+export function PaymentsSkeleton() {
   const tCommon = useTranslations('common')
   return (
     <div className="space-y-4" role="status" aria-label={tCommon('loading')}>

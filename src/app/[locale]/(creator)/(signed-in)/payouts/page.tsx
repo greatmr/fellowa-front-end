@@ -5,7 +5,10 @@ import { PageContainer } from '@/components/layout/page-container'
 import { getSession } from '@/features/auth/server/session'
 import { getDashboardProfile } from '@/features/dashboard/api/dashboard-api'
 import { publishBlockedBy } from '@/features/dashboard/lib/setup-steps'
-import { ReportsView } from '@/features/payouts/components/reports-view'
+import {
+  ReportsSkeleton,
+  ReportsView,
+} from '@/features/payouts/components/reports-view'
 import { redirect } from '@/i18n/navigation'
 import type { Locale } from '@/i18n/routing'
 import { env } from '@/lib/env'
@@ -35,7 +38,7 @@ export default async function Page({
   return (
     <PageContainer width="wide">
       {/* `?tab=` and `?scope=` are read on the client (`useSearchParams`). */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<ReportsSkeleton />}>
         <ReportsView
           viewerId={session.user.id}
           page={{

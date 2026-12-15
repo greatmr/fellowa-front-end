@@ -102,9 +102,11 @@ const payoutSchema = z.object({
 })
 
 const statusSchema = z.object({
-  balance: integer,
-  minimumPayoutToman: integer,
-  holdDays: integer,
+  hasPage: z.boolean(),
+  balance: integer.nullable(),
+  minimumPayoutToman: integer.nullable(),
+  holdDays: integer.nullable(),
+  unavailable: z.literal('INTEGRATION_NOT_CONFIGURED').nullable(),
   hasPayoutMethod: z.boolean(),
   openPayout: payoutSchema.nullable(),
   refusal: z.enum(PAYOUT_REFUSALS).nullable(),
@@ -149,6 +151,7 @@ const totalsShape = {
 }
 
 const earningsSummarySchema = z.object({
+  hasPage: z.boolean(),
   timeZone: z.string().min(1),
   month: z.object({
     ...totalsShape,
@@ -211,6 +214,7 @@ const earningsPageSchema = z.object({
 export function parseEarningsSummary(value: unknown): EarningsSummary {
   const raw = parseEnvelope(earningsSummarySchema, value, invalid)
   return {
+    hasPage: raw.hasPage,
     timeZone: raw.timeZone,
     month: raw.month,
     allTime: raw.allTime,

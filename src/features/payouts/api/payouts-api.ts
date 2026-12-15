@@ -22,36 +22,22 @@ import type {
   PostInsights,
   PostInsightsPage,
   UpdatePaymentPayload,
-  WithdrawalStatusResult,
+  WithdrawalStatus,
 } from '@/features/payouts/types/payouts'
 import { apiGet, apiPost, apiPut, withBearer } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 
 /**
- * `GET /payouts/withdrawals/status` (BE-PAY-08). 503
- * `INTEGRATION_NOT_CONFIGURED` means the server has no minimum payout or hold
- * period yet: the screen says payouts are unavailable instead of failing.
+ * `GET /payouts/withdrawals/status` (BE-PAY-08, BE-PAY-14): always 200. No page
+ * and O-8 unset are fields of the answer (`hasPage`, `unavailable`, nullable
+ * figures), not errors.
  */
 export async function getWithdrawalStatus(
   token: string
-): Promise<WithdrawalStatusResult> {
-  try {
-    return {
-      kind: 'ready',
-      status: parseWithdrawalStatus(
-        await apiGet<unknown>('/payouts/withdrawals/status', withBearer(token))
-      ),
-    }
-  } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.status === 503 &&
-      error.code === 'INTEGRATION_NOT_CONFIGURED'
-    ) {
-      return { kind: 'unavailable' }
-    }
-    throw error
-  }
+): Promise<WithdrawalStatus> {
+  return parseWithdrawalStatus(
+    await apiGet<unknown>('/payouts/withdrawals/status', withBearer(token))
+  )
 }
 
 /** `GET /payouts/withdrawals`: the page's payouts, newest first, unpaginated. */

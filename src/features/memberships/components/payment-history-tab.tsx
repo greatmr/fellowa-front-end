@@ -2,9 +2,8 @@
 
 import { RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
-import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -13,7 +12,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
-  PaymentsEmpty,
   PaymentsTable,
   type PaymentRow,
 } from '@/features/memberships/components/payments-table'
@@ -36,30 +34,12 @@ const STATUS_FILTERS = ['all', ...PAYMENT_STATUSES] as const
 type TypeFilter = (typeof TYPE_FILTERS)[number]
 type StatusFilter = (typeof STATUS_FILTERS)[number]
 
-/** The table's "none yet" panel; `action` is the screen's own call to act. */
-export function NoPayments({ action }: { action?: ReactNode }) {
-  const t = useTranslations('memberships.history')
-  return (
-    <PaymentsEmpty
-      title={t('emptyTitle')}
-      description={t('emptyBody')}
-      action={action}
-    />
-  )
-}
-
 /**
  * The payment history tab (presentation `SupporterPaymentsView.tsx:984-1085`
  * @ `4de7f73`): search, type and status, then the table. Not ported: the bulk
  * selection bar, which only feeds the CSV export (FQ-59).
  */
-export function PaymentHistoryTab({
-  rows,
-  emptyAction,
-}: {
-  rows: readonly PaymentRow[]
-  emptyAction?: ReactNode
-}) {
+export function PaymentHistoryTab({ rows }: { rows: readonly PaymentRow[] }) {
   const t = useTranslations('memberships')
   const tKinds = useTranslations('payouts.kinds')
   const [search, setSearch] = useState('')
@@ -152,27 +132,10 @@ export function PaymentHistoryTab({
 
       <PaymentsTable
         rows={filtered}
-        empty={
-          rows.length === 0 ? (
-            <NoPayments action={emptyAction} />
-          ) : (
-            <PaymentsEmpty
-              title={t('history.noMatchTitle')}
-              description={t('history.noMatchBody')}
-              action={
-                filtering ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={clear}
-                  >
-                    {t('history.clearFilters')}
-                  </Button>
-                ) : null
-              }
-            />
-          )
+        emptyLine={
+          rows.length === 0
+            ? t('history.emptyTitle')
+            : t('history.noMatchTitle')
         }
       />
     </div>

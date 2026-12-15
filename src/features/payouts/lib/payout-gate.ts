@@ -17,6 +17,10 @@ export function refusalMessage(
   formatMoney: FormatMoney
 ): string {
   switch (refusal) {
+    case 'PAYOUTS_PAGE_REQUIRED':
+      return t('pageRequired')
+    case 'INTEGRATION_NOT_CONFIGURED':
+      return t('request.unavailable')
     case 'PAYOUTS_OPEN_PAYOUT':
       return t('request.open')
     case 'PAYOUTS_METHOD_REQUIRED':
@@ -30,22 +34,33 @@ export function refusalMessage(
   }
 }
 
-/** The gate card's line (`SupporterPaymentsView.tsx` `gateNote`). */
+/**
+ * The gate card's line (`SupporterPaymentsView.tsx` `gateNote`): the reason
+ * the back-end gave, or the withdrawable balance when it gave none.
+ */
 export function gateNote(
   status: WithdrawalStatus,
   t: Translate,
   formatMoney: FormatMoney
 ): string {
   switch (status.refusal) {
+    case 'PAYOUTS_PAGE_REQUIRED':
+      return t('pageRequired')
+    case 'INTEGRATION_NOT_CONFIGURED':
+      return t('request.unavailable')
     case 'PAYOUTS_OPEN_PAYOUT':
       return t('gate.noteOpen')
     case 'PAYOUTS_METHOD_REQUIRED':
       return t('gate.noteMethod')
     case 'PAYOUTS_BELOW_MINIMUM':
-      return t('gate.noteMinimum', {
-        amount: formatMoney(status.minimumPayoutToman),
-      })
+      return status.minimumPayoutToman === null
+        ? t('request.unavailable')
+        : t('gate.noteMinimum', {
+            amount: formatMoney(status.minimumPayoutToman),
+          })
     case null:
-      return t('gate.noteBalance', { amount: formatMoney(status.balance) })
+      return status.balance === null
+        ? t('request.unavailable')
+        : t('gate.noteBalance', { amount: formatMoney(status.balance) })
   }
 }

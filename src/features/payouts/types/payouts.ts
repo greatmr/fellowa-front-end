@@ -27,34 +27,39 @@ export type Payout = {
   shebaLast4: string
 }
 
-/** Why `POST /payouts/withdrawals` would be refused now (DP-36 §11). */
+/**
+ * Why `POST /payouts/withdrawals` would be refused now (DP-36 §11), in the
+ * order the back-end checks (BE-PAY-14): no page, O-8 unset, method, an open
+ * payout, the minimum.
+ */
 export const PAYOUT_REFUSALS = [
+  'PAYOUTS_PAGE_REQUIRED',
+  'INTEGRATION_NOT_CONFIGURED',
   'PAYOUTS_METHOD_REQUIRED',
   'PAYOUTS_OPEN_PAYOUT',
   'PAYOUTS_BELOW_MINIMUM',
 ] as const
 export type PayoutRefusal = (typeof PAYOUT_REFUSALS)[number]
 
-/** `GET /payouts/withdrawals/status` (O-8, DP-36 §11). */
+/**
+ * `GET /payouts/withdrawals/status` (O-8, DP-36 §11). Always 200 since
+ * BE-PAY-14: `hasPage` says whether the account has a page, and the three O-8
+ * figures are `null` — never a default — while their server setting is unset.
+ */
 export type WithdrawalStatus = {
+  hasPage: boolean
   /** Withdrawable now: paid, verified and past the hold, less open payouts. */
-  balance: number
-  minimumPayoutToman: number
-  holdDays: number
+  balance: number | null
+  minimumPayoutToman: number | null
+  holdDays: number | null
+  /** `INTEGRATION_NOT_CONFIGURED` while the hold or the minimum is unset. */
+  unavailable: 'INTEGRATION_NOT_CONFIGURED' | null
   hasPayoutMethod: boolean
   openPayout: Payout | null
   refusal: PayoutRefusal | null
   /** The sum of the page's `paid` payouts, all time (BE-PAY-13). */
   paidOutTotalToman: number
 }
-
-/**
- * What the status read answered. `unavailable` is 503
- * `INTEGRATION_NOT_CONFIGURED`: the server has no minimum or hold period yet,
- * so there is no balance to show — not an error and never a zero.
- */
-export type WithdrawalStatusResult =
-  { kind: 'ready'; status: WithdrawalStatus } | { kind: 'unavailable' }
 
 /** `GET /user/payment` (`PaymentInfo`); `null` when none is saved (404). */
 export type PaymentMethod = {
@@ -92,6 +97,8 @@ export type EarningsTotals = {
 
 /** `EarningsSummary` (`GET /payouts/earnings`), the fields this page shows. */
 export type EarningsSummary = {
+  /** False for an account with no page: every figure is then a zero (BE-PAY-14). */
+  hasPage: boolean
   /** `"Asia/Tehran"`: the zone every bucket boundary is drawn in. */
   timeZone: string
   month: EarningsTotals & { startsAt: string; endsAt: string }

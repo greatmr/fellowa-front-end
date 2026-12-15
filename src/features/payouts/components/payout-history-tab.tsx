@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { SearchIcon } from '@/components/icons/app-icons'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -14,10 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import {
-  PayoutHistoryEmpty,
-  PayoutHistoryTable,
-} from '@/features/payouts/components/payout-history-table'
+import { PayoutHistoryTable } from '@/features/payouts/components/payout-history-table'
 import {
   filterPayouts,
   type PayoutStatusFilter,
@@ -115,26 +111,7 @@ export function PayoutHistoryTab({ payouts }: { payouts: readonly Payout[] }) {
 
       <PayoutHistoryTable
         rows={filtered}
-        empty={
-          payouts.length === 0 ? (
-            <PayoutHistoryEmpty
-              title={t('emptyTitle')}
-              description={t('emptyBody')}
-            />
-          ) : (
-            <PayoutHistoryEmpty
-              title={t('noMatchTitle')}
-              description={t('noMatchBody')}
-              action={
-                filtering ? (
-                  <Button variant="outline" size="sm" onClick={clear}>
-                    {t('clearFilters')}
-                  </Button>
-                ) : null
-              }
-            />
-          )
-        }
+        emptyLine={payouts.length === 0 ? t('emptyTitle') : t('noMatchTitle')}
       />
     </div>
   )
