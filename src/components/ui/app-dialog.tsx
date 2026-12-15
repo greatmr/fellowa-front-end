@@ -147,7 +147,6 @@ function AppDialog({
         onInteractOutside={(event) => {
           if (!closeOnBackdrop) event.preventDefault()
         }}
-        overlayClassName="bg-ink-950/55 duration-150"
         className={cn(
           'flex max-h-[90vh] w-[calc(100%-2rem)] flex-col gap-0 overflow-hidden rounded-md border-ink-900/12 bg-white p-0 shadow-panel duration-150 dark:border-white/12 dark:bg-ink-900',
           SIZE_CLASS[size],
