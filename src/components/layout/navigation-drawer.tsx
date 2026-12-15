@@ -59,6 +59,8 @@ export function NavigationDrawer({
       <SheetContent
         side="start"
         closeLabel={closeLabel}
+        // presentation `Sidebar` :630 backdrop is ink-900/40 with no blur.
+        overlayClassName="backdrop-blur-none"
         aria-describedby={undefined}
         className="w-drawer gap-0 sm:max-w-drawer"
       >

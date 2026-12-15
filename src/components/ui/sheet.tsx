@@ -60,15 +60,18 @@ function SheetContent({
   side = 'end',
   closeLabel,
   showCloseButton = true,
+  overlayClassName,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
+  /** Brand delta: lets a shell restyle the backdrop (the mobile nav drawer drops the blur). */
+  overlayClassName?: string
   side?: 'start' | 'end' | 'top' | 'bottom'
   closeLabel: string
   showCloseButton?: boolean
 }) {
   return (
     <SheetPortal>
-      <SheetOverlay />
+      <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(

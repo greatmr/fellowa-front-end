@@ -34,14 +34,16 @@ function DialogOverlay({
   className,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
-  // Brand delta: the prototype's modal backdrop, ink at 50% with a 4px blur
-  // (presentation `CreatorProfileView` :2135 @ af4966f); the registry's is
-  // `bg-black/50`, unblurred.
+  // Brand delta: the prototype's modal backdrop is a 4px blur with NO tint.
+  // Its `ui/Modal` writes `bg-ink-950/55`, but `ink-950` is undefined there, so
+  // the utility emits no CSS and the computed background is transparent
+  // (measured in Chrome, light and dark, FE-FND-14). Do not add a tint; the
+  // registry's is `bg-black/50`.
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-ink-900/50 backdrop-blur-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
+        'fixed inset-0 z-50 backdrop-blur-xs duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0',
         className
       )}
       {...props}
