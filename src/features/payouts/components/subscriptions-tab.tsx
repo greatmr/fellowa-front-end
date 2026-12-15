@@ -13,10 +13,7 @@ import {
   useMembershipsSummaryQuery,
 } from '@/features/memberships'
 import { MyMembershipsPanel } from '@/features/payouts/components/my-memberships-panel'
-import {
-  ReportsEmpty,
-  ReportsError,
-} from '@/features/payouts/components/report-states'
+import { ReportsError } from '@/features/payouts/components/report-states'
 import { SubscriptionInsights } from '@/features/payouts/components/subscription-insights'
 import { replaceSearchParam } from '@/features/payouts/lib/url-params'
 import { AliasRequiredNotice } from '@/features/tiers'
@@ -24,8 +21,6 @@ import { cn, isOneOf } from '@/lib/utils'
 
 /** What the page route knows about the caller's own page. */
 export type ReportsPage = {
-  /** The username link to copy; `null` unless the page is published. */
-  shareUrl: string | null
   /**
    * `null` when the setup facts could not be read: nothing about publishing
    * is then claimed or offered.
@@ -135,22 +130,18 @@ export function SubscriptionsTab({
           membershipsQuery={membershipsQuery}
           summaryQuery={membershipsSummaryQuery}
         />
-      ) : noPage ? (
-        <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
       ) : (
         <>
-          {page.publish && !page.publish.published ? (
+          {noPage ? (
+            <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
+          ) : page.publish && !page.publish.published ? (
             <UnpublishedCard
               text={t('unpublished')}
               viewerId={viewerId}
               blocked={page.publish.blocked}
             />
           ) : null}
-          <MyPage
-            viewerId={viewerId}
-            summaryQuery={summaryQuery}
-            shareUrl={page.shareUrl}
-          />
+          <MyPage viewerId={viewerId} summaryQuery={summaryQuery} />
         </>
       )}
     </div>
@@ -160,11 +151,9 @@ export function SubscriptionsTab({
 function MyPage({
   viewerId,
   summaryQuery,
-  shareUrl,
 }: {
   viewerId: number
   summaryQuery: ReturnType<typeof useAudienceSummaryQuery>
-  shareUrl: string | null
 }) {
   const tCommon = useTranslations('common')
 
@@ -190,14 +179,6 @@ function MyPage({
         onRetry={() => void summaryQuery.refetch()}
       />
     )
-  }
-  // Nobody has joined, followed or paid yet.
-  if (
-    summary.payingCount === 0 &&
-    summary.paidCount === 0 &&
-    summary.followerCount === 0
-  ) {
-    return <ReportsEmpty shareUrl={shareUrl} />
   }
   return (
     <>

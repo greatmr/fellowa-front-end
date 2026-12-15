@@ -1,6 +1,5 @@
 'use client'
 
-import { BarChart3 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -244,35 +243,15 @@ function TrendCard({
         </Select>
       </div>
 
-      {bars.some((bar) => bar.value > 0) ? (
-        <BarChart
-          bars={bars}
-          busy={loading}
-          className="h-48 gap-3"
-          minPercent={10}
-          barClassName={TONES[metric].bar}
-          activeClassName={TONES[metric].hover}
-          emptyClassName="bg-ink-200/70 dark:bg-white/10"
-        />
-      ) : (
-        <div
-          aria-busy={loading}
-          className="flex flex-col items-center justify-center py-14 text-center"
-        >
-          <div
-            aria-hidden
-            className="flex size-11 items-center justify-center rounded-md bg-ink-100 text-ink-600 dark:bg-white/10 dark:text-ink-300"
-          >
-            <BarChart3 className="size-5" />
-          </div>
-          <p className="mt-3 text-body font-semibold text-foreground">
-            {t('noData')}
-          </p>
-          <p className="mt-1 text-label text-muted-foreground">
-            {t(`metrics.${metric}.empty`)}
-          </p>
-        </div>
-      )}
+      <BarChart
+        bars={bars}
+        busy={loading}
+        className="h-48 gap-3"
+        minPercent={10}
+        barClassName={TONES[metric].bar}
+        activeClassName={TONES[metric].hover}
+        emptyClassName="bg-ink-200/70 dark:bg-white/10"
+      />
     </Card>
   )
 }

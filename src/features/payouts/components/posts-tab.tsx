@@ -71,15 +71,19 @@ export function PostsTab({
   page: ReportsPage
   noPage: boolean
 }) {
-  const t = useTranslations('payouts')
-
-  if (noPage) {
-    return <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
-  }
-  return <Posts viewerId={viewerId} page={page} />
+  return <Posts viewerId={viewerId} page={page} noPage={noPage} />
 }
 
-function Posts({ viewerId, page }: { viewerId: number; page: ReportsPage }) {
+function Posts({
+  viewerId,
+  page,
+  noPage,
+}: {
+  viewerId: number
+  page: ReportsPage
+  noPage: boolean
+}) {
+  const tReports = useTranslations('payouts')
   const t = useTranslations('payouts.posts')
   const tWindows = useTranslations('payouts.insights')
   const [timeframe, setTimeframe] = useState<InsightsWindow>('30d')
@@ -88,7 +92,12 @@ function Posts({ viewerId, page }: { viewerId: number; page: ReportsPage }) {
 
   return (
     <div className="space-y-5">
-      {page.publish && !page.publish.published ? (
+      {noPage ? (
+        <AliasRequiredNotice
+          returnTo="/payouts"
+          body={tReports('pageRequired')}
+        />
+      ) : page.publish && !page.publish.published ? (
         <UnpublishedCard
           text={t('unpublished')}
           viewerId={viewerId}
@@ -266,40 +275,23 @@ function Reach({
             ))}
           </div>
 
-          {totals.publishedCount > 0 && totals.views > 0 ? (
-            <div className="overflow-x-auto">
-              <div
-                style={{
-                  minWidth: bars.length * BAR_MIN_PX[series.period],
-                }}
-              >
-                <BarChart
-                  bars={bars}
-                  busy={loading}
-                  className={cn('h-48', bars.length > 12 ? 'gap-1' : 'gap-3')}
-                  minPercent={10}
-                  barClassName="bg-brand-600/85 dark:bg-brand-500/80"
-                  activeClassName="bg-brand-600 dark:bg-brand-400"
-                  emptyClassName="bg-ink-200/70 dark:bg-white/10"
-                />
-              </div>
-            </div>
-          ) : (
+          <div className="overflow-x-auto">
             <div
-              aria-busy={loading}
-              className="flex flex-col items-center justify-center py-14 text-center"
+              style={{
+                minWidth: bars.length * BAR_MIN_PX[series.period],
+              }}
             >
-              <EmptyMark />
-              <p className="mt-3 text-body font-semibold text-foreground">
-                {t('noData')}
-              </p>
-              <p className="mt-1 text-label text-muted-foreground">
-                {totals.publishedCount === 0
-                  ? t('noDataNoPosts')
-                  : t('noDataWindow')}
-              </p>
+              <BarChart
+                bars={bars}
+                busy={loading}
+                className={cn('h-48', bars.length > 12 ? 'gap-1' : 'gap-3')}
+                minPercent={10}
+                barClassName="bg-brand-600/85 dark:bg-brand-500/80"
+                activeClassName="bg-brand-600 dark:bg-brand-400"
+                emptyClassName="bg-ink-200/70 dark:bg-white/10"
+              />
             </div>
-          )}
+          </div>
         </Card>
       </div>
     </>

@@ -34,9 +34,9 @@ const TABS = ['subscriptions', 'earnings', 'posts', 'goals'] as const
  * subscriptions (the page's members and the account's own memberships),
  * earnings, posts (FE-RPT-05) and goals (FE-RPT-04). Every figure is the
  * back-end's. The earnings answer says whether the account has a page
- * (`hasPage`, BE-PAY-14); earnings then shows zeros under the alias notice,
- * and the other tabs still say so themselves (FE-RPT-06 changes that). Not built here: exit
- * surveys (FQ-14), CSV export (FQ-59).
+ * (`hasPage`, BE-PAY-14); with none, every tab renders its zeroed layout
+ * under the alias notice (FE-RPT-06, D6) and nothing is replaced. Not built
+ * here: exit surveys (FQ-14), CSV export (FQ-59).
  */
 export function ReportsView({
   viewerId,
@@ -58,19 +58,11 @@ export function ReportsView({
   const tab = isOneOf(TABS, requested) ? requested : 'subscriptions'
   /** The design's count: payments on «درآمد و فروش». */
   const salesTotal = earningsQuery.data?.allTime.count
-  // «اهداف» counts every goal; asked only once the account is known to have
-  // a page (the route refuses one without).
-  const goalsQuery = useGoalsSummaryQuery(
-    viewerId,
-    earningsQuery.isFetched && !noPage
-  )
+  // «اهداف» counts every goal; without a page the routes answer zeros
+  // (BE-USER-15), so nothing is gated.
+  const goalsQuery = useGoalsSummaryQuery(viewerId)
   // «پست‌ها» counts every post of the page, drafts included.
-  const postsQuery = usePostInsightsListQuery(
-    viewerId,
-    '30d',
-    'all',
-    earningsQuery.isFetched && !noPage
-  )
+  const postsQuery = usePostInsightsListQuery(viewerId, '30d', 'all')
   const counts = {
     subscriptions: undefined,
     earnings: salesTotal,

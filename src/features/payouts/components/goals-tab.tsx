@@ -47,16 +47,12 @@ export function GoalsTab({
   viewerId: number
   noPage: boolean
 }) {
-  const t = useTranslations('payouts')
-
-  if (noPage) {
-    return <AliasRequiredNotice returnTo="/payouts" body={t('pageRequired')} />
-  }
-  return <Goals viewerId={viewerId} />
+  return <Goals viewerId={viewerId} noPage={noPage} />
 }
 
-function Goals({ viewerId }: { viewerId: number }) {
+function Goals({ viewerId, noPage }: { viewerId: number; noPage: boolean }) {
   const t = useTranslations('payouts.goals')
+  const tReports = useTranslations('payouts')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [detail, setDetail] = useState<CreatorGoal | null>(null)
@@ -99,6 +95,12 @@ function Goals({ viewerId }: { viewerId: number }) {
 
   return (
     <div className="space-y-5">
+      {noPage ? (
+        <AliasRequiredNotice
+          returnTo="/payouts"
+          body={tReports('pageRequired')}
+        />
+      ) : null}
       <GoalKpis summary={summary} />
 
       <Card className="gap-0 p-4">

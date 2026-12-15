@@ -1825,13 +1825,6 @@
       "net": "Your net share",
       "unavailable": "Fee rates are not configured on the server yet."
     },
-    "empty": {
-      "title": "No report data yet",
-      "body": "Detailed figures appear here after you publish your page and get your first members or payments.",
-      "action": "Copy page link",
-      "copied": "Your page link was copied",
-      "copyFailed": "The link was not copied. Copy it from the address bar."
-    },
     "sales": {
       "searchPlaceholder": "Search sales and incoming payments (buyer, item or ID)…",
       "filterLabel": "Type:",
@@ -1890,26 +1883,22 @@
         "active": {
           "title": "Active members",
           "hint": "With a running membership",
-          "subtitle": "How supporters with an active membership change over the period",
-          "empty": "No active member in this period yet."
+          "subtitle": "How supporters with an active membership change over the period"
         },
         "new": {
           "title": "New members",
           "hint": "Joined in the period",
-          "subtitle": "New memberships gained at each point",
-          "empty": "No new member in this period."
+          "subtitle": "New memberships gained at each point"
         },
         "cancelled": {
           "title": "Cancelled",
           "hint": "Cancelled or not renewed",
-          "subtitle": "Memberships cancelled or lapsed in the period",
-          "empty": "Good news: no cancellation in this period."
+          "subtitle": "Memberships cancelled or lapsed in the period"
         }
       },
       "periodLabel": "Chart period",
       "people": "{count, plural, one {# person} other {# people}}",
-      "bar": "{label}: {value}",
-      "noData": "No data to show"
+      "bar": "{label}: {value}"
     },
     "tierChanges": {
       "title": "Upgrades and downgrades",
@@ -2013,9 +2002,6 @@
         "viewers": "Seen"
       },
       "viewsCount": "{count, plural, one {# view} other {# views}}",
-      "noData": "There is no data to show",
-      "noDataNoPosts": "After you publish your first post, the views and reading trend appears here.",
-      "noDataWindow": "Nothing has been recorded in this view yet.",
       "performance": "Performance by post",
       "reach": "Views and engagement",
       "accessLabel": "Access:",
