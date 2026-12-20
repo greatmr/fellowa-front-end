@@ -611,7 +611,7 @@ export function ChatVisual() {
           <p className="max-w-4/5 self-start rounded-2xl rounded-es-sm bg-accent px-3.5 py-2.5 text-label leading-6 text-foreground">
             {t('fanMessage')}
           </p>
-          <p className="max-w-4/5 self-end rounded-2xl rounded-ee-sm bg-cover-mix px-3.5 py-2.5 text-label leading-6 text-white">
+          <p className="max-w-4/5 self-end rounded-2xl rounded-ee-sm bg-linear-to-br from-brand-600 to-brand-500 px-3.5 py-2.5 text-label leading-6 text-white">
             {t('creatorMessage')}
           </p>
         </div>
