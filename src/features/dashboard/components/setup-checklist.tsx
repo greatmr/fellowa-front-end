@@ -6,11 +6,9 @@ import {
   ChevronRightIcon,
   MegaphoneIcon,
   MinusIcon,
-  PaletteIcon,
   RocketIcon,
   SettingsIcon,
   SquarePenIcon,
-  TargetIcon,
   type LucideIcon,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
@@ -19,7 +17,6 @@ import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import { useDashboardGoal } from '@/features/dashboard/components/dashboard-goal-provider'
 import { PublicAddressRow } from '@/features/dashboard/components/public-address-row'
 import { usePublishPage } from '@/features/dashboard/components/publish-page-provider'
 import {
@@ -38,9 +35,7 @@ type Href = ComponentProps<typeof Link>['href']
 
 const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   basics: SettingsIcon,
-  goal: TargetIcon,
   firstPost: SquarePenIcon,
-  plans: PaletteIcon,
   publish: RocketIcon,
   promote: MegaphoneIcon,
 }
@@ -48,27 +43,25 @@ const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
 /**
  * Steps whose screen exists link to it. "Basics" (name, photo, bio) goes to
  * the owner's page, where the edit-profile dialog edits them (FE-PAGE-07);
- * settings has none of them. "Goal" opens the goal dialog, "publish" runs
- * the banner's publish action and "promote" copies the page link.
+ * settings has none of them. "Publish" runs the banner's publish action and
+ * "promote" copies the page link.
  */
 const STEP_HREFS: Partial<Record<SetupStepId, Href>> = {
   basics: '/me',
   firstPost: '/posts/new',
-  plans: '/tiers',
 }
 
 const ROW_CLASS =
   'group flex w-full items-center justify-between gap-4 rounded-md px-2 py-4 text-start outline-none transition-colors hover:bg-ink-50/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent dark:hover:bg-white/4'
 
 /**
- * The welcome card (CP-04; presentation `DashboardView` :392-516 @ af4966f,
- * FE-STUDIO-05): title with the draft badge, the collapse control, the page's
- * username link (FQ-37) with its copy button, the progress bar and the six
+ * The welcome card (CP-04; presentation `DashboardView` :399-524 @ a20b536,
+ * FE-DASH-05): title with the draft badge, the collapse control, the page's
+ * username link (FQ-37) with its copy button, the progress bar and the four
  * steps, each with its icon, title, line and a done tick or an arrow. Every
- * step is derived from backend rows on each visit, the goal step from the
- * shared goal cache. Shown on every visit, as designed. The publish row calls
- * the banner's publish action, so both share one request and one pending
- * state. Must sit inside `PublishPageProvider` and `DashboardGoalProvider`.
+ * step is derived from backend rows on each visit. Shown on every visit, as
+ * designed. The publish row calls the banner's publish action, so both share
+ * one request and one pending state. Must sit inside `PublishPageProvider`.
  */
 export function SetupChecklist({
   facts,
@@ -81,11 +74,10 @@ export function SetupChecklist({
   const t = useTranslations('panel.dashboard')
   const format = useFormatter()
   const { publish, pending } = usePublishPage()
-  const { visibleGoal, ready: goalReady, openGoalDialog } = useDashboardGoal()
   const [collapsed, setCollapsed] = useState(false)
   const listId = useId()
   const publishReasonId = useId()
-  const steps = deriveSetupSteps(facts, visibleGoal !== null)
+  const steps = deriveSetupSteps(facts)
   const doneCount = steps.filter((step) => step.done).length
   const publishBlocked = publishBlockedBy(facts)
   const blockedKey = publishBlockedMessageKey(publishBlocked)
@@ -202,21 +194,6 @@ export function SetupChecklist({
                 <Link href={href} className={ROW_CLASS}>
                   {body}
                 </Link>
-              </li>
-            )
-          }
-
-          if (step.id === 'goal') {
-            return (
-              <li key={step.id} className="-mx-2">
-                <button
-                  type="button"
-                  className={ROW_CLASS}
-                  disabled={!goalReady}
-                  onClick={() => openGoalDialog()}
-                >
-                  {body}
-                </button>
               </li>
             )
           }

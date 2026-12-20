@@ -10,9 +10,10 @@ import {
 import { OWN_PAGE_PATH } from '@/features/dashboard/lib/public-address'
 import type { SetupFacts } from '@/features/dashboard/types/dashboard'
 import { Link } from '@/i18n/navigation'
+import { cn } from '@/lib/utils'
 
 /**
- * Publish-status banner (presentation `DashboardView` :275-307 @ d843c3b): a
+ * Publish-status banner (presentation `DashboardView` :223-262 @ a20b536): a
  * full-width band with a bottom border, its content in the dashboard column.
  * Unpublished: the publish action, held back with its reason until the page
  * has a username and a tier (CP-05), with the address step (FE-ONB-02,
@@ -28,13 +29,25 @@ export function PublishBanner({ facts }: { facts: SetupFacts }) {
   return (
     <section
       aria-label={t('banner.label')}
-      className="border-b bg-card py-3 shadow-2xs"
+      className={cn(
+        'border-b py-3 transition-colors',
+        facts.isPublished
+          ? 'bg-card shadow-2xs'
+          : 'border-ink-900/10 bg-ink-100/80 dark:border-white/10 dark:bg-ink-800/75'
+      )}
     >
       <PageContainer
         width="medium"
         className="flex flex-wrap items-center justify-between gap-4"
       >
-        <p className="text-label font-medium text-ink-700 dark:text-ink-200">
+        <p
+          className={cn(
+            'text-label font-medium',
+            facts.isPublished
+              ? 'text-ink-700 dark:text-ink-200'
+              : 'text-ink-800 dark:text-ink-100'
+          )}
+        >
           {facts.isPublished ? t('banner.published') : t('banner.unpublished')}
         </p>
         {facts.isPublished ? (
@@ -56,7 +69,6 @@ export function PublishBanner({ facts }: { facts: SetupFacts }) {
               </Button>
             ) : null}
             <PublishButton
-              variant="inverse"
               withIcon
               blocked={blockedBy !== null}
               blockedReason={blockedKey ? t(blockedKey) : null}

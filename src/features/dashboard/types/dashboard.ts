@@ -1,11 +1,11 @@
 import type { PostBody } from '@/lib/post-body'
 
 /**
- * The six setup steps of CP-04, in the order the welcome card shows them
- * (presentation `DashboardView` :130-195 @ af4966f; FE-STUDIO-05).
+ * The four setup steps of CP-04, in the order the welcome card shows them
+ * (presentation `DashboardView` :127-170 @ a20b536; FE-DASH-05). The goal and
+ * the plans left the list for the "ways to earn" card.
  */
-export type SetupStepId =
-  'basics' | 'goal' | 'firstPost' | 'plans' | 'publish' | 'promote'
+export type SetupStepId = 'basics' | 'firstPost' | 'publish' | 'promote'
 
 /**
  * What the dashboard knows about the signed-in creator, read from the backend
