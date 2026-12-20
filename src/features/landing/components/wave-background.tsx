@@ -80,7 +80,7 @@ const FRAGMENT_SHADER = `
     vec3 finalColor = u_base;
     finalColor = mix(finalColor, u_pale, smoothstep(0.1, 0.8, n1));
     finalColor = mix(finalColor, u_soft, smoothstep(0.3, 0.9, n2));
-    finalColor = mix(finalColor, u_accent, smoothstep(0.6, 1.0, n3));
+    finalColor = mix(finalColor, u_accent, smoothstep(0.62, 1.0, n3));
     gl_FragColor = vec4(finalColor, 1.0);
   }
 `
@@ -92,9 +92,9 @@ const FRAGMENT_SHADER = `
  */
 const TONES = [
   { uniform: 'u_base', className: 'bg-background' },
-  { uniform: 'u_pale', className: 'bg-brand-100 dark:bg-brand-900' },
-  { uniform: 'u_soft', className: 'bg-brand-200 dark:bg-brand-800' },
-  { uniform: 'u_accent', className: 'bg-violet-100 dark:bg-violet-900' },
+  { uniform: 'u_pale', className: 'bg-brand-50 dark:bg-brand-900' },
+  { uniform: 'u_soft', className: 'bg-brand-100 dark:bg-brand-800' },
+  { uniform: 'u_accent', className: 'bg-amber-50 dark:bg-violet-900' },
 ] as const
 
 function createProgram(gl: WebGLRenderingContext) {

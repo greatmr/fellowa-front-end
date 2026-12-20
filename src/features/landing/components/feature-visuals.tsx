@@ -1,17 +1,21 @@
 import {
+  BookmarkIcon,
   CheckIcon,
-  HeartIcon,
+  CopyIcon,
   LockIcon,
   MessageCircleIcon,
   PlayIcon,
   RotateCcwIcon,
   RotateCwIcon,
   UserPlusIcon,
+  VideoIcon,
+  Volume2Icon,
 } from 'lucide-react'
 import Image from 'next/image'
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
+import { LogoHeart } from '@/components/brand/fellowa-logo'
 import { Button } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
 import { getDirection } from '@/i18n/routing'
@@ -160,8 +164,8 @@ export function SupportVisual() {
           className="start-1/7 top-1/8 motion-safe:animate-float-2"
         />
         <FloatingChip className="start-1/6 bottom-1/7 motion-safe:animate-float-3">
-          <span className="flex size-5.5 items-center justify-center rounded-full bg-red-500/10">
-            <HeartIcon className="size-3 fill-red-500 text-red-500" />
+          <span className="flex size-6 items-center justify-center rounded-full bg-brand-50">
+            <LogoHeart filled className="size-3.5 text-brand-600" />
           </span>
           {t('cheer')}
         </FloatingChip>
@@ -301,27 +305,37 @@ export function TiersVisual() {
   )
 }
 
-/** Like count under a post in the collage. */
-function Likes({ count, className }: { count: string; className?: string }) {
+/** A stat pill under a feed-card mock-up (presentation `.g-pill`, `.tx-pill`). */
+function Pill({
+  icon,
+  children,
+  className,
+}: {
+  icon: ReactNode
+  children: ReactNode
+  className?: string
+}) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 text-caption font-semibold',
+        'inline-flex h-6.5 items-center gap-1 rounded-md border px-1.75 text-caption font-semibold',
         className
       )}
     >
-      <HeartIcon className="size-3.25" strokeWidth={2} aria-hidden />
-      {count}
+      {icon}
+      {children}
     </span>
   )
 }
 
 /**
- * The collage is laid out physically left-to-right in both languages, as in
- * the design (presentation `.fw-collage`, `direction: ltr`); the text inside
- * each tile follows the page's direction. Physical offsets below are
- * intentional and `rtl:` variants are avoided inside it, because they would
- * still match through the page's `dir="rtl"`.
+ * The collage mirrors the feed's post cards (presentation `.fw-collage` @
+ * a20b536): video player, photo gallery, text post, locked post and audio
+ * player. It is laid out physically left-to-right in both languages, as in the
+ * design (`direction: ltr`); the text inside each tile follows the page's
+ * direction. Physical offsets below are intentional and `rtl:` variants are
+ * avoided inside it, because they would still match through the page's
+ * `dir="rtl"`.
  */
 export function ContentVisual() {
   const t = useTranslations('landing.features.content')
@@ -331,42 +345,59 @@ export function ContentVisual() {
     <SamplePreview>
       <div
         dir="ltr"
-        className="mx-auto grid max-w-190 grid-cols-2 gap-3 md:grid-cols-12 md:gap-5"
+        className="mx-auto grid max-w-195 grid-cols-2 gap-3 md:grid-cols-12 md:gap-5"
       >
-        <div className="relative col-span-2 h-40 overflow-hidden rounded-card shadow-panel md:col-span-7 md:h-64.5">
+        <div className="relative col-span-2 h-40 overflow-hidden rounded-base border border-ink-900/14 bg-ink-900 shadow-panel md:col-span-7 md:h-64.5">
           <Image
             {...landingImages.stage}
             alt=""
             sizes="(min-width: 48rem) 28rem, 100vw"
             className="size-full object-cover"
           />
-          <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-ink-900/50" />
-          <span className="absolute top-1/2 left-1/2 flex size-14 -translate-1/2 items-center justify-center rounded-full bg-white/95 text-ink-900 shadow-panel">
-            <PlayIcon className="ms-0.5 size-4.5 fill-current" aria-hidden />
+          <div className="absolute inset-0 bg-linear-to-b from-ink-900/18 from-0% via-transparent via-40% to-ink-900/84" />
+          <span
+            dir={dir}
+            className="absolute end-3 top-3 rounded-md bg-ink-900/72 px-2.5 py-1.25 text-caption font-semibold text-white backdrop-blur-xs"
+          >
+            {t('videoCaption')}
           </span>
-          <div className="absolute inset-x-5.5 bottom-3 text-white">
-            <div className="mb-2 h-1 rounded-full bg-white/40">
-              <div className="relative h-full w-3/10 rounded-full bg-white after:absolute after:top-1/2 after:-right-1.5 after:size-3.25 after:-translate-y-1/2 after:rounded-full after:bg-white after:shadow-soft" />
-            </div>
-            <div className="flex justify-between text-label font-semibold">
-              <span>{t('timeStart')}</span>
+          <div className="absolute inset-x-3.5 bottom-3 flex flex-col gap-2.5 text-white">
+            <div className="flex items-center gap-2 text-caption font-semibold text-white/88">
+              <span>{t('videoElapsed')}</span>
+              <span className="h-1 flex-1 rounded-full bg-white/30">
+                <span className="relative block h-full w-8/25 rounded-full bg-violet-400 after:absolute after:top-1/2 after:-right-1.25 after:size-2.75 after:-translate-y-1/2 after:rounded-full after:bg-white after:shadow-soft" />
+              </span>
               <span>{t('timeEnd')}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-ink-900/78 px-2.5 py-1.25 text-caption font-semibold backdrop-blur-xs">
+                <VideoIcon className="size-3.25 text-white/85" aria-hidden />
+                {t('videoElapsed')} / {t('timeEnd')}
+              </span>
+              <span className="flex items-center gap-1.5" aria-hidden>
+                <span className="flex size-8.5 items-center justify-center rounded-md bg-ink-900/72">
+                  <Volume2Icon className="size-3.5" />
+                </span>
+                <span className="flex size-9.5 items-center justify-center rounded-md bg-white text-ink-900 shadow-lift">
+                  <PlayIcon className="size-3.75 fill-current" />
+                </span>
+              </span>
             </div>
           </div>
         </div>
 
         <div className="relative col-span-1 mt-3 h-40 md:col-span-5 md:mt-2.5 md:h-59.5">
           <div
-            className="absolute inset-0 translate-x-3 -translate-y-3 rounded-card bg-linear-140 from-money-500/35 to-amber-500/30 md:translate-x-6.5 md:-translate-y-6.5"
+            className="absolute inset-0 translate-x-3 -translate-y-3 rounded-base border border-ink-900/10 bg-deck-warm md:translate-x-5.5 md:-translate-y-5.5"
             aria-hidden
           />
           <div
-            className="absolute inset-0 translate-x-1.5 -translate-y-1.5 rounded-card bg-linear-140 from-amber-500/45 to-red-500/25 md:translate-x-3.25 md:-translate-y-3.25"
+            className="absolute inset-0 translate-x-1.5 -translate-y-1.5 rounded-base border border-ink-900/10 bg-deck-cool md:translate-x-2.75 md:-translate-y-2.75"
             aria-hidden
           />
           <div
             dir={dir}
-            className="absolute inset-0 overflow-hidden rounded-card shadow-panel"
+            className="absolute inset-0 overflow-hidden rounded-base border border-ink-900/12 shadow-panel"
           >
             <Image
               {...landingImages.brushes}
@@ -374,82 +405,153 @@ export function ContentVisual() {
               sizes="(min-width: 48rem) 20rem, 50vw"
               className="size-full object-cover"
             />
-            <div className="absolute inset-0 bg-linear-to-b from-transparent from-50% to-ink-900/60" />
-            <div className="absolute inset-x-4 bottom-3 text-white">
-              <p className="mb-1 text-body font-bold md:text-body-lg">
-                {t('photoCaption')}
-              </p>
-              <Likes count={t('likes')} className="text-white/90" />
+            <div className="absolute inset-0 bg-linear-to-b from-transparent from-42% to-ink-900/82" />
+            <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-ink-900/74 px-2 py-0.75 text-caption font-semibold text-white backdrop-blur-xs">
+              <CopyIcon className="size-3" aria-hidden />
+              {t('gallery')}
+            </span>
+            <div className="absolute inset-x-3 bottom-2.75 flex flex-col gap-1.75 text-white">
+              <p className="text-body-sm font-extrabold">{t('photoCaption')}</p>
+              <span className="flex items-center gap-1.5">
+                <Pill
+                  icon={<LogoHeart filled className="size-3 text-amber-500" />}
+                  className="border-amber-500/55 bg-amber-500/24 text-amber-100"
+                >
+                  {t('likes')}
+                </Pill>
+                <Pill
+                  icon={<MessageCircleIcon className="size-2.75" aria-hidden />}
+                  className="border-white/22 bg-white/16 text-white backdrop-blur-xs"
+                >
+                  {t('comments')}
+                </Pill>
+              </span>
             </div>
           </div>
         </div>
 
         <div
           dir={dir}
-          className="col-span-2 flex flex-col rounded-card border bg-card p-5 text-start shadow-soft md:col-span-3 md:h-50"
+          className="col-span-2 flex flex-col rounded-base border border-ink-900/12 bg-card p-3.5 text-start shadow-soft md:col-span-3 md:h-53.5"
         >
-          <p className="mb-2 text-body font-bold text-foreground">
-            {t('postTitle')}
-          </p>
-          <p className="flex-1 text-label leading-6 text-muted-foreground">
-            {t('postBody')}
-          </p>
-          <Likes count={t('likes')} className="mt-2 text-muted-foreground" />
-        </div>
-
-        <div className="relative col-span-1 flex h-40 items-center justify-center rounded-card bg-locked-mock shadow-panel max-md:col-start-2 max-md:row-start-2 md:col-span-3 md:h-66">
-          <span
-            dir={dir}
-            className="flex items-center gap-1.5 rounded-full bg-white px-5 py-2.75 text-label font-bold text-ink-900 shadow-panel"
-          >
-            <LockIcon className="size-3.25" strokeWidth={2.2} aria-hidden />
-            {t('locked')}
-          </span>
-        </div>
-
-        <div className="col-span-2 flex h-40 gap-4.5 rounded-card bg-money-700 p-3.5 text-white shadow-panel md:col-span-6 md:h-44.5">
-          <div
-            dir={dir}
-            className="relative w-28 shrink-0 overflow-hidden rounded-lg md:w-37.5"
-          >
-            <Image
-              {...landingImages.greenmic}
-              alt=""
-              sizes="9.5rem"
-              className="size-full object-cover"
-            />
-            <p className="absolute inset-x-2.5 top-2.5 text-caption font-bold">
-              {t('audioTitle')}
-            </p>
-            <span
-              className="absolute bottom-2 left-2 flex flex-col gap-0.5"
-              aria-hidden
-            >
-              <i className="block h-0.75 w-8.5 rounded-full bg-money-300/90" />
-              <i className="block h-0.75 w-6.5 rounded-full bg-money-300/90" />
-              <i className="block h-0.75 w-7.5 rounded-full bg-money-300/90" />
+          <div className="mb-2.5 flex items-center justify-between gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Image
+                {...landingImages.avatar1}
+                alt=""
+                sizes="1.5rem"
+                className="size-5.5 shrink-0 rounded-full border border-ink-900/10 object-cover"
+              />
+              <span className="truncate text-caption font-bold text-foreground">
+                {t('postAuthor')}
+              </span>
+            </span>
+            <span className="shrink-0 rounded-sm border border-brand-600/18 bg-brand-50 px-1.5 py-0.5 text-micro font-bold text-brand-600">
+              {t('membersTag')}
             </span>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col justify-center gap-5">
-            <div className="flex items-center justify-center gap-6.5">
-              <span className="flex items-center gap-1 text-caption font-bold">
-                <RotateCcwIcon className="size-4" aria-hidden />
-                {t('skip')}
+          <p className="mb-1.25 text-body-sm font-extrabold text-foreground">
+            {t('postTitle')}
+          </p>
+          <p className="flex-1 text-caption leading-7 text-ink-500">
+            {t('postBody')}
+          </p>
+          <div className="flex items-center justify-between gap-1 border-t border-ink-900/6 pt-2">
+            <span className="flex items-center gap-1.25">
+              <Pill
+                icon={<LogoHeart filled className="size-3 text-brand-600" />}
+                className="border-brand-600/25 bg-brand-50 text-brand-600"
+              >
+                {t('likes')}
+              </Pill>
+              <Pill
+                icon={<MessageCircleIcon className="size-3" aria-hidden />}
+                className="border-ink-900/10 bg-card text-ink-500"
+              >
+                {t('comments')}
+              </Pill>
+            </span>
+            <span
+              className="flex size-6.5 items-center justify-center rounded-md border border-ink-900/10 text-ink-500"
+              aria-hidden
+            >
+              <BookmarkIcon className="size-3" />
+            </span>
+          </div>
+        </div>
+
+        <div
+          dir={dir}
+          className="col-span-1 flex h-40 flex-col overflow-hidden rounded-base border border-ink-900/12 bg-card shadow-panel max-md:col-start-2 max-md:row-start-2 md:col-span-3 md:h-66.25"
+        >
+          <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-locked-stage p-3.5 text-center">
+            <Image
+              {...landingImages.stage}
+              alt=""
+              sizes="12rem"
+              className="absolute -inset-3 size-[calc(100%+1.5rem)] max-w-none scale-105 object-cover blur-[10px] brightness-45"
+            />
+            <div className="relative flex flex-col items-center gap-1.75 text-white">
+              <span className="flex size-9.5 items-center justify-center rounded-md border border-white/24 bg-ink-900/55 backdrop-blur-sm">
+                <LockIcon className="size-4.25" strokeWidth={2} aria-hidden />
               </span>
-              <span className="flex size-11.5 items-center justify-center rounded-full bg-white text-money-700 shadow-panel">
-                <PlayIcon className="ms-0.5 size-4 fill-current" aria-hidden />
+              <p className="text-label leading-snug font-bold">
+                {t('lockedTitle')}
+              </p>
+              <p className="text-micro text-white/78 max-md:hidden">
+                {t('lockedHint')}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.75 border-t border-ink-900/8 bg-card p-3">
+            <p className="truncate text-caption font-bold text-foreground max-md:hidden">
+              {t('lockedPlan')}
+            </p>
+            <span className="flex h-7.5 items-center justify-center rounded-md bg-brand-600 text-caption font-semibold text-white shadow-[0_2px_6px_rgb(86_29_154/0.25)]">
+              {t('lockedCta')}
+            </span>
+          </div>
+        </div>
+
+        <div className="relative col-span-2 flex h-40 items-center gap-3.5 overflow-hidden rounded-base border border-ink-900/14 bg-audio-emerald p-4 shadow-panel md:col-span-6 md:h-44.5">
+          <Image
+            {...landingImages.greenmic}
+            alt=""
+            sizes="6rem"
+            className="size-20 shrink-0 rounded-md border border-white/16 object-cover md:size-24"
+          />
+          <div
+            dir={dir}
+            className="flex min-w-0 flex-1 flex-col justify-center gap-3.5 text-white"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-caption font-semibold text-white/82">
+                {t('audioMeta')}
               </span>
-              <span className="flex items-center gap-1 text-caption font-bold">
-                {t('skip')}
-                <RotateCwIcon className="size-4" aria-hidden />
+              <span
+                dir="ltr"
+                className="shrink-0 rounded-sm border border-white/22 bg-white/10 px-1.75 py-0.5 text-caption font-bold"
+              >
+                {t('audioSpeed')}
               </span>
             </div>
-            <div className="flex items-center gap-3 text-caption font-semibold">
-              <span>{t('timeStart')}</span>
-              <span className="h-1 flex-1 rounded-full bg-white/35">
-                <span className="relative block h-full w-1/4 rounded-full bg-white after:absolute after:top-1/2 after:-right-1.5 after:size-3 after:-translate-y-1/2 after:rounded-full after:bg-white" />
+            <div dir="ltr" className="flex items-center gap-2.25" aria-hidden>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-white text-ink-900 shadow-soft">
+                <PlayIcon className="size-3.5 fill-current" />
               </span>
-              <span>{t('timeEnd')}</span>
+              <RotateCcwIcon className="size-3.75 shrink-0 text-white/82 max-md:hidden" />
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-caption font-semibold text-white/82">
+                <span>{t('timeStart')}</span>
+                <span className="h-1 flex-1 rounded-full bg-white/25">
+                  <span className="relative block h-full w-[34%] rounded-full bg-white after:absolute after:top-1/2 after:-right-1.25 after:size-2.75 after:-translate-y-1/2 after:rounded-full after:bg-white" />
+                </span>
+                <span>{t('timeEnd')}</span>
+              </span>
+              <RotateCwIcon className="size-3.75 shrink-0 text-white/82 max-md:hidden" />
+            </div>
+            <div className="flex items-center justify-between text-caption text-white/62 max-md:hidden">
+              <span>{t('audioPerk')}</span>
+              <span>{t('audioQuality')}</span>
             </div>
           </div>
         </div>

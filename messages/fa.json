@@ -382,7 +382,21 @@
         "timeStart": "۰:۰۰",
         "timeEnd": "۵۵:۰۸",
         "skip": "۱۵",
-        "likes": "۲۴"
+        "likes": "۲۴",
+        "videoCaption": "پشت‌صحنه ضبط استودیویی",
+        "videoElapsed": "۱۴:۲۲",
+        "gallery": "۱ / ۳",
+        "postAuthor": "سارا بهرامی",
+        "membersTag": "اعضای ویژه",
+        "lockedTitle": "محتوای ویژه اعضا",
+        "lockedHint": "فایل پروژه + ویدیوی کامل",
+        "lockedPlan": "پلن حرفه‌ای · دسترسی کامل",
+        "lockedCta": "عضویت · ۱۲۰,۰۰۰ تومان",
+        "audioMeta": "اپیزود ۱۲ · پشت‌صحنه",
+        "audioSpeed": "1.5x",
+        "audioPerk": "پخش صوتی اختصاصی حامیان",
+        "audioQuality": "کیفیت استودیویی",
+        "comments": "۳۳"
       },
       "chat": {
         "eyebrow": "ارتباط",

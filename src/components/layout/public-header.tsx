@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { SearchIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Logo } from '@/components/layout/logo'
+import { LogoLockup } from '@/components/brand/fellowa-logo'
 import { PublicSearch } from '@/components/layout/public-search'
 import { Link } from '@/i18n/navigation'
 
@@ -25,14 +25,14 @@ export function PublicHeader({
   const t = useTranslations('publicLayout')
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/60 bg-linear-to-b from-card/72 to-brand-100/58 shadow-nav backdrop-blur-xl backdrop-saturate-150 dark:border-border dark:from-background/85 dark:to-brand-900/40 dark:shadow-none">
+    <header className="sticky top-0 z-30 border-b border-white/60 bg-linear-to-b from-ink-50/84 to-brand-50/72 shadow-nav backdrop-blur-xl backdrop-saturate-150 dark:border-border dark:from-background/85 dark:to-brand-900/40 dark:shadow-none">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3.5 sm:px-8 lg:gap-5.5">
         <Link
           href="/"
           aria-label={t('home')}
           className="shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <Logo variant="public" />
+          <LogoLockup variant="auto" className="h-7.5 w-auto" />
         </Link>
         <nav
           aria-label={t('mainNav')}
