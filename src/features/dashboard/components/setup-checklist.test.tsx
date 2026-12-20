@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -41,21 +41,6 @@ const fresh: SetupFacts = {
   isPublished: false,
 }
 
-const visibleGoal: CreatorGoal = {
-  id: 3,
-  title: 'New microphone',
-  description: null,
-  targetAmount: 5_000_000,
-  raisedAmount: 1_250_000,
-  isVisible: true,
-  imageUrl: null,
-  updatedAt: '2026-12-05T10:00:00.000Z',
-  status: 'active' as const,
-  createdAt: '2026-12-05T10:00:00.000Z',
-  endedAt: null,
-  remainingToman: 0,
-}
-
 const link = { display: 'fellowa.test/sara', url: 'https://fellowa.test/sara' }
 
 function renderChecklist(
@@ -89,21 +74,21 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
-  it('shows the six design steps, the welcome title, a draft badge and no progress', () => {
+describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :399-524 @ a20b536)', () => {
+  it('shows the four design steps, the welcome title, a draft badge and no progress', () => {
     renderChecklist(fresh)
 
     expect(
       screen.getByRole('heading', { name: 'Welcome to Fellowa' })
     ).toBeInTheDocument()
     const items = screen.getAllByRole('listitem')
-    expect(items).toHaveLength(6)
-    expect(items[0]).toHaveTextContent('Set up the basics')
+    expect(items).toHaveLength(4)
+    expect(items[0]).toHaveTextContent('Complete your page basics')
     expect(items[0]).toHaveTextContent(
-      'Add a name, a profile photo and a short description'
+      'Add a page name, a profile photo and a short intro'
     )
     expect(screen.getByText('Draft')).toBeInTheDocument()
-    expect(screen.getByText('0 of 6 done')).toBeInTheDocument()
+    expect(screen.getByText('0 of 4 done')).toBeInTheDocument()
     expect(screen.getByText('0%')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
@@ -111,44 +96,15 @@ describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
     )
   })
 
-  it('ticks the goal step from the goal visitors see, not from a hidden one', () => {
-    const { unmount } = renderChecklist(fresh, {
-      goal: { ...visibleGoal, isVisible: false },
-    })
-    expect(
-      within(screen.getAllByRole('listitem')[1]).getByText(/— to do/)
-    ).toBeInTheDocument()
-    unmount()
-
-    renderChecklist(fresh, { goal: visibleGoal })
-    expect(
-      within(screen.getAllByRole('listitem')[1]).getByText(/— done/)
-    ).toBeInTheDocument()
-    expect(screen.getByText('1 of 6 done')).toBeInTheDocument()
-  })
-
   it('links the steps whose screen exists', () => {
     renderChecklist({ ...fresh, username: 'sara' })
 
     expect(
-      screen.getByRole('link', { name: /Set up the basics/ })
+      screen.getByRole('link', { name: /Complete your page basics/ })
     ).toHaveAttribute('href', '/me')
     expect(
       screen.getByRole('link', { name: /Publish your first post/ })
     ).toHaveAttribute('href', '/posts/new')
-    expect(
-      screen.getByRole('link', { name: /Choose your layout and plans/ })
-    ).toHaveAttribute('href', '/tiers')
-  })
-
-  it('opens the goal dialog from the goal step', async () => {
-    const user = userEvent.setup()
-    renderChecklist(fresh)
-
-    await user.click(
-      screen.getByRole('button', { name: /Set a studio funding goal/ })
-    )
-    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
   it('shows the username link inside the card; copy waits for publication', () => {
@@ -171,7 +127,7 @@ describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
     renderChecklist({ ...fresh, username: 'sara', isPublished: true })
 
     await user.click(
-      screen.getByRole('button', { name: /Promote and grow your page/ })
+      screen.getByRole('button', { name: /Share your page link/ })
     )
     expect(writeText).toHaveBeenCalledExactlyOnceWith(
       'https://fellowa.test/sara'
@@ -184,7 +140,7 @@ describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
   it('offers no promote action before the page is public', () => {
     renderChecklist({ ...fresh, username: 'sara' })
     expect(
-      screen.queryByRole('button', { name: /Promote and grow your page/ })
+      screen.queryByRole('button', { name: /Share your page link/ })
     ).not.toBeInTheDocument()
   })
 
@@ -219,25 +175,22 @@ describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
     const expand = screen.getByRole('button', { name: 'Expand checklist' })
     expect(expand).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText('0 of 6 done')).toBeInTheDocument()
+    expect(screen.getByText('0 of 4 done')).toBeInTheDocument()
 
     await user.click(expand)
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
   })
 
   it('stays when every step is done, without the draft badge (no «later»)', () => {
-    renderChecklist(
-      {
-        username: 'sara',
-        hasBasics: true,
-        hasTier: true,
-        hasPost: true,
-        isPublished: true,
-      },
-      { goal: visibleGoal }
-    )
+    renderChecklist({
+      username: 'sara',
+      hasBasics: true,
+      hasTier: true,
+      hasPost: true,
+      isPublished: true,
+    })
     expect(screen.queryByText('Draft')).not.toBeInTheDocument()
-    expect(screen.getByText('6 of 6 done')).toBeInTheDocument()
+    expect(screen.getByText('4 of 4 done')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Later' })
     ).not.toBeInTheDocument()
@@ -246,8 +199,8 @@ describe('SetupChecklist (FE-STUDIO-05, CP-04; DashboardView :392-516)', () => {
   it('renders in Persian with Persian digits', () => {
     renderChecklist(fresh, { locale: 'fa' })
 
-    expect(screen.getByText('۰ از ۶ انجام شد')).toBeInTheDocument()
+    expect(screen.getByText('۰ از ۴ انجام شد')).toBeInTheDocument()
     expect(screen.getByText('به فلووا خوش آمدید')).toBeInTheDocument()
-    expect(screen.getByText('تنظیم اطلاعات پایه')).toBeInTheDocument()
+    expect(screen.getByText('تکمیل اطلاعات پایه صفحه')).toBeInTheDocument()
   })
 })

@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CreatorGoal } from '@/features/creator-page'
@@ -57,16 +56,13 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('GoalManagementCard (FE-STUDIO-05; DashboardView :518-767)', () => {
-  it('shows the visible goal with its status, amounts and the public-page link, and no remaining amount', () => {
+describe('GoalManagementCard (FE-STUDIO-05, FE-DASH-05; DashboardView :667-766 @ a20b536)', () => {
+  it('shows the visible goal with its amounts and the public-page link, and no remaining amount', () => {
     renderCard({ goal })
 
     expect(
-      screen.getByRole('heading', { name: 'Studio funding and donation goal' })
+      screen.getByRole('heading', { name: 'Funding goal and one-time support' })
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Live on your public page • 25% done')
-    ).toBeVisible()
     expect(
       screen.getByRole('heading', { name: 'New microphone' })
     ).toBeInTheDocument()
@@ -82,97 +78,24 @@ describe('GoalManagementCard (FE-STUDIO-05; DashboardView :518-767)', () => {
       screen.getByRole('link', { name: 'View on public page' })
     ).toHaveAttribute('href', '/me')
     expect(
-      screen.getByRole('button', { name: 'Edit studio goal' })
+      screen.getByRole('button', { name: 'Edit funding goal' })
     ).toBeEnabled()
   })
 
-  it('treats a goal hidden from visitors as not set, and edits it', async () => {
-    const user = userEvent.setup()
-    renderCard({ goal: { ...goal, isVisible: false } })
-
-    expect(screen.getByText('Not set • ready to launch')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', {
-        name: 'You have not set a studio funding goal yet',
-      })
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Set a new goal' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText('Goal title')).toHaveValue(
-      'New microphone'
-    )
+  it('renders nothing when no goal is shown to visitors', () => {
+    const { container } = renderCard({ goal: { ...goal, isVisible: false } })
+    expect(container).toBeEmptyDOMElement()
   })
 
-  it('prefills the dialog from an idea: title, text and its preset image', async () => {
-    const user = userEvent.setup()
-    renderCard({ goal: null })
-
-    const ideas = screen.getByRole('group', {
-      name: 'Ideas to get started quickly:',
-    })
-    expect(within(ideas).getAllByRole('button')).toHaveLength(3)
-    await user.click(
-      within(ideas).getByRole('button', {
-        name: /Buy a studio podcast microphone/,
-      })
-    )
-
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByLabelText('Goal title')).toHaveValue(
-      'Buy a studio podcast microphone'
-    )
-    expect(
-      within(dialog).getByLabelText('The story behind the goal')
-    ).toHaveValue(
-      'To record our podcasts with a warm, clear sound, we need a professional studio microphone.'
-    )
-    expect(
-      within(dialog).getByRole('button', { pressed: true })
-    ).toHaveAccessibleName(/microphone/i)
-  })
-
-  it('reads the goal itself when the server could not, and offers a retry on failure', async () => {
-    goalActions.getOwnGoalAction.mockResolvedValue({ ok: false, status: 500 })
-    renderCard(null)
-
-    expect(
-      await screen.findByText('The goal could not be loaded.')
-    ).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
-  })
-
-  it('holds every goal action back before the page has a username, without reading the goal', () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    })
-    renderWithIntl(
-      <QueryClientProvider client={client}>
-        <DashboardGoalProvider viewerId={42} hasPage={false} initial={null}>
-          <GoalManagementCard />
-        </DashboardGoalProvider>
-      </QueryClientProvider>,
-      { locale: 'en', strict: true }
-    )
-
-    // `GET /user/goal` answers 400 without a page: not read, no error card.
-    expect(goalActions.getOwnGoalAction).not.toHaveBeenCalled()
-    expect(
-      screen.queryByText('The goal could not be loaded.')
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Set a new goal' })
-    ).toBeDisabled()
-    expect(
-      screen.getByRole('button', { name: 'Set your first funding goal' })
-    ).toBeDisabled()
+  it('renders nothing when there is no goal', () => {
+    const { container } = renderCard({ goal: null })
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('renders in Persian', () => {
-    renderCard({ goal: null }, 'fa')
-    expect(screen.getByText('تعریف اولین هدف مالی')).toBeInTheDocument()
+    renderCard({ goal }, 'fa')
     expect(
-      screen.getByText('خرید میکروفون استودیویی پادکست')
+      screen.getByRole('heading', { name: 'هدف مالی و حمایت یک‌باره' })
     ).toBeInTheDocument()
   })
 })

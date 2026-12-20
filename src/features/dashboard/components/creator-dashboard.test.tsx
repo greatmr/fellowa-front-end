@@ -77,7 +77,7 @@ describe('CreatorDashboard (FE-STUDIO-03/05)', () => {
       screen.getByRole('heading', { level: 2, name: 'Home' })
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { name: 'Studio funding and donation goal' })
+      screen.getByRole('heading', { name: 'Ways to earn from your page' })
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Publish page' }))
