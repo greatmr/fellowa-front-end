@@ -23,31 +23,31 @@ import type { Config } from 'tailwindcss'
  */
 
 const palette = {
-  /** Trust Blue — primary actions, links, focus. */
+  /** Royal Violet — primary actions, links, focus (brand kit `#561d9a`, presentation `a20b536`). */
   brand: {
-    50: '#EEF3FC',
-    100: '#DCE6F9',
-    200: '#B6C9F1',
-    300: '#86A5E6',
-    400: '#5580D8',
-    500: '#3464CC',
-    600: '#2050C0',
-    700: '#1A42A0',
-    800: '#15357F',
-    900: '#0F265C',
-  },
-  /** Creative Violet — membership, paywall, creator accents. */
-  violet: {
-    50: '#F4EEFC',
+    50: '#F5F0FC',
     100: '#E8DCF8',
-    200: '#D0BAF1',
-    300: '#B292E7',
-    400: '#9368DD',
-    500: '#8250D7',
-    600: '#753BD1',
-    700: '#5F2EAD',
-    800: '#4A2487',
-    900: '#351A61',
+    200: '#D1B8F0',
+    300: '#B38BE6',
+    400: '#915CD9',
+    500: '#7235BF',
+    600: '#561D9A',
+    700: '#461680',
+    800: '#371166',
+    900: '#260B47',
+  },
+  /** Harmonized violet accent — membership, paywall, creator; the same ramp as `brand`. */
+  violet: {
+    50: '#F5F0FC',
+    100: '#E8DCF8',
+    200: '#D1B8F0',
+    300: '#B38BE6',
+    400: '#915CD9',
+    500: '#7235BF',
+    600: '#561D9A',
+    700: '#461680',
+    800: '#371166',
+    900: '#260B47',
   },
   /** Success Green — earnings, paid, active. */
   money: {
@@ -59,15 +59,15 @@ const palette = {
     600: '#08845F',
     700: '#077A58',
   },
-  /** Warning Amber. */
+  /** Golden Amber — secondary brand colour and warning (brand kit `#d48c1c`). */
   amber: {
-    50: '#FEF7E8',
-    100: '#FDEBC5',
-    300: '#FBD27F',
-    400: '#FAC65E',
-    500: '#F9BB3E',
-    600: '#D99A1C',
-    700: '#8A5A00',
+    50: '#FCF5E8',
+    100: '#F8E6C4',
+    300: '#EBB861',
+    400: '#E0A13A',
+    500: '#D48C1C',
+    600: '#B37212',
+    700: '#82510A',
   },
   /** Error Red. */
   red: {
@@ -80,32 +80,33 @@ const palette = {
     700: '#B32E2E',
   },
   /**
-   * Neutrals, Graphite Black → Gallery White.
-   * 25/150/250/550/650 were hardcoded as hex in the presentation's auth,
-   * landing and settings screens (#FAFAFB, #EDEDF0, #D6D6DA, #5B6472,
-   * #40434C) and are named here instead of copied.
-   * 950 is referenced by the presentation (`bg-ink-950`) but never defined
-   * there; its value is a front-end decision pending design confirmation.
+   * Neutrals, Midnight Ink `#120e1d` → Muted Slate `#645e72` → Soft White
+   * `#f8f7fa` (presentation `a20b536`, violet-tinted).
+   * 25/150/250/550/650 were hardcoded in the presentation's screens and are
+   * named here; the design defines no value for them after the rebrand, so
+   * they are the midpoints of their neighbours (a front-end decision, FE-BRAND-01).
+   * 950 is referenced by the presentation but never defined there; its value
+   * is a front-end decision pending design confirmation.
    */
   ink: {
-    25: '#FAFAFB',
-    50: '#F7F7F8',
-    100: '#EFEFEF',
-    150: '#EDEDF0',
-    200: '#E2E3E5',
-    250: '#D6D6DA',
-    300: '#C6C8CC',
-    400: '#90949B',
-    500: '#6B6F76',
-    550: '#5B6472',
-    600: '#4E5157',
-    650: '#40434C',
-    700: '#3A3D42',
-    800: '#1C1D1F',
-    900: '#101010',
-    950: '#0A0A0B',
+    25: '#FBFAFC',
+    50: '#F8F7FA',
+    100: '#F0EEF5',
+    150: '#EAE7F1',
+    200: '#E3E0EC',
+    250: '#D5D1E0',
+    300: '#C7C2D4',
+    400: '#8E889E',
+    500: '#645E72',
+    550: '#58525F',
+    600: '#4C4659',
+    650: '#403A4E',
+    700: '#332D42',
+    800: '#1D172E',
+    900: '#120E1D',
+    950: '#0B0813',
   },
-  mist: '#90949B',
+  mist: '#645E72',
   /**
    * Google's mark (sign-in button, FE-AUTH-04). Brand-mandated values, used
    * only for the "G" glyph.
@@ -225,23 +226,23 @@ export const gridTemplateColumns = {
 } as const
 
 export const boxShadow = {
-  soft: '0 2px 10px -4px rgb(16 16 16 / 0.10)',
-  panel: '0 24px 60px -24px rgb(16 16 16 / 0.30)',
+  soft: '0 2px 10px -4px rgb(18 14 29 / 0.10)',
+  panel: '0 24px 60px -24px rgb(18 14 29 / 0.30)',
   /** Glow under a primary call to action. */
-  brand: '0 10px 30px rgb(32 80 192 / 0.30)',
+  brand: '0 10px 30px rgb(86 29 154 / 0.30)',
   /* The raised sample card of the tier guide drawing (`TiersView` @ 4de7f73). */
-  float: '0 12px 28px rgb(16 16 16 / 0.09)',
+  float: '0 12px 28px rgb(18 14 29 / 0.09)',
   'float-dark': '0 12px 28px rgb(0 0 0 / 0.42)',
   /** Hover lift of an interactive card (`card-tactile`), light and dark. */
-  lift: '0 8px 24px -12px rgb(16 16 16 / 0.12)',
-  'lift-dark': '0 8px 24px -12px rgb(0 0 0 / 0.45)',
+  lift: '0 8px 24px -12px rgb(18 14 29 / 0.12)',
+  'lift-dark': '0 8px 24px -12px rgb(0 0 0 / 0.50)',
   /** The public logo tile's violet drop (presentation `.fw-logo-mark` @ d843c3b). */
-  logo: '0 6px 16px -6px rgb(117 59 209 / 0.40)',
+  logo: '0 6px 16px -6px rgb(86 29 154 / 0.40)',
   /** The landing's sticky glass header (presentation `.fw-nav-outer`). */
-  nav: '0 8px 32px -20px rgb(32 80 192 / 0.25)',
+  nav: '0 8px 32px -20px rgb(86 29 154 / 0.25)',
   /** A glass feature block: soft drop plus a lit top edge (`.fw-block`). */
   block:
-    '0 20px 50px -34px rgb(16 16 16 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.8)',
+    '0 20px 50px -34px rgb(18 14 29 / 0.16), inset 0 1px 0 rgb(255 255 255 / 0.8)',
   /*
    * The studio "create post" button's hover lift and press (presentation
    * `.sidebar-create-btn` @ d843c3b). Pure black/white shadows, as designed.
@@ -294,10 +295,11 @@ export const animation = {
 
 export const backgroundImage = {
   'cover-brand':
-    'radial-gradient(120% 140% at 85% 10%, #86A5E6 0%, #2050C0 45%, #0F265C 100%)',
+    'radial-gradient(120% 140% at 85% 10%, #784AAE 0%, #561D9A 50%, #220C3E 100%)',
   'cover-violet':
-    'radial-gradient(120% 140% at 15% 15%, #B292E7 0%, #753BD1 45%, #351A61 100%)',
-  'cover-mix': 'linear-gradient(135deg, #2050C0 0%, #753BD1 100%)',
+    'radial-gradient(120% 140% at 15% 15%, #915CD9 0%, #561D9A 48%, #120E1D 100%)',
+  'cover-mix':
+    'radial-gradient(120% 140% at 85% 15%, #E5BA77 0%, #D48C1C 52%, #7F5411 100%)',
   /**
    * The auth frame's visual column and its back sample card (presentation
    * `AuthLayout` @ fdb5f6c). Slate values outside the palette, named here as
@@ -307,9 +309,9 @@ export const backgroundImage = {
     'linear-gradient(to bottom right, #10172A 0%, #1E293B 50%, #0F172A 100%)',
   'auth-sample': 'linear-gradient(to top right, #1E293B 0%, #334155 100%)',
   shimmer:
-    'linear-gradient(90deg, rgb(16 16 16 / 0.05) 25%, rgb(16 16 16 / 0.10) 37%, rgb(16 16 16 / 0.05) 63%)',
+    'linear-gradient(90deg, rgb(18 14 29 / 0.05) 25%, rgb(18 14 29 / 0.10) 37%, rgb(18 14 29 / 0.05) 63%)',
   'shimmer-dark':
-    'linear-gradient(90deg, rgb(255 255 255 / 0.05) 25%, rgb(255 255 255 / 0.12) 37%, rgb(255 255 255 / 0.05) 63%)',
+    'linear-gradient(90deg, rgb(248 247 250 / 0.05) 25%, rgb(248 247 250 / 0.12) 37%, rgb(248 247 250 / 0.05) 63%)',
   /*
    * The landing hero's fluted glass (presentation `.fw-flutes`,
    * `.fw-flute-edges`, `.fw-grain`): soft vertical ribs, their lit edges and
@@ -327,7 +329,7 @@ export const backgroundImage = {
    * `.fw-cl-locked`), mapped onto brand-300/400/800 and violet-300.
    */
   'locked-mock':
-    'radial-gradient(circle at 35% 20%, rgb(134 165 230 / 0.88), transparent 55%), radial-gradient(circle at 65% 80%, rgb(178 146 231 / 0.88), transparent 55%), linear-gradient(170deg, #5580D8, #15357F)',
+    'radial-gradient(circle at 35% 20%, rgb(179 139 230 / 0.88), transparent 55%), radial-gradient(circle at 65% 80%, rgb(212 140 28 / 0.55), transparent 55%), linear-gradient(170deg, #915CD9, #371166)',
 } as const
 
 const config = {
