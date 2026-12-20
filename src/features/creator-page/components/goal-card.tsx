@@ -1,10 +1,11 @@
 'use client'
 
-import { CheckCircle2Icon, PenLineIcon, TargetIcon } from 'lucide-react'
+import { PenLineIcon, TargetIcon } from 'lucide-react'
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { GradientHeart } from '@/components/brand/gradient-heart'
 import { Money } from '@/components/common/money'
 import { goalProgressPercent } from '@/features/creator-page/schemas/goal'
 import type { CreatorGoal } from '@/features/creator-page/types/creator-page'
@@ -144,8 +145,8 @@ export function GoalCard({
         <div className="grid gap-2 border-t pt-3">
           {reached ? (
             <div className="flex items-center justify-end text-caption">
-              <span className="inline-flex items-center gap-1 font-semibold text-success-emphasis">
-                <CheckCircle2Icon aria-hidden className="size-3.5" />
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-300">
+                <GradientHeart tone="amber" className="size-4" />
                 {t('reached')}
               </span>
             </div>

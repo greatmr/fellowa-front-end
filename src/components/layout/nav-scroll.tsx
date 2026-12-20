@@ -85,9 +85,9 @@ export function NavScroll({ children }: { children: ReactNode }) {
           )}
           aria-hidden
         >
-          <div className="absolute inset-y-1.5 start-1/2 w-0.5 -translate-x-1/2 rounded-full bg-brand-500/8 rtl:translate-x-1/2 dark:bg-brand-300/10" />
+          <div className="absolute inset-y-1.5 start-1/2 w-0.5 -translate-x-1/2 rounded-full bg-brand-600/10 rtl:translate-x-1/2 dark:bg-brand-300/12" />
           <div
-            className="absolute start-1/2 w-0.75 -translate-x-1/2 rounded-full bg-brand-500/30 transition-[top,height] duration-75 rtl:translate-x-1/2 dark:bg-brand-300/35"
+            className="absolute start-1/2 w-0.75 -translate-x-1/2 rounded-full bg-brand-600/35 transition-[top,height] duration-75 rtl:translate-x-1/2 dark:bg-brand-300/40"
             style={{ top: thumb.top, height: thumb.height }}
           />
         </div>

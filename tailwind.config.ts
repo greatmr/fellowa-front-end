@@ -321,11 +321,12 @@ export const backgroundImage = {
   'audio-emerald': 'linear-gradient(270deg, #16362C 0%, #0E241E 100%)',
   /**
    * The auth frame's visual column and its back sample card (presentation
-   * `AuthLayout` @ fdb5f6c). Slate values outside the palette, named here as
-   * design drift (presentation-sync, FE-AUTH-04). Dark in both themes.
+   * `AuthLayout` @ a20b536): the visual column is violet-black (#1C1333 and
+   * #0D0916 are outside the palette, named here as design drift); the sample
+   * card keeps the design's slate. Dark in both themes.
    */
   'auth-visual':
-    'linear-gradient(to bottom right, #10172A 0%, #1E293B 50%, #0F172A 100%)',
+    'linear-gradient(to bottom right, #120E1D 0%, #1C1333 50%, #0D0916 100%)',
   'auth-sample': 'linear-gradient(to top right, #1E293B 0%, #334155 100%)',
   shimmer:
     'linear-gradient(90deg, rgb(18 14 29 / 0.05) 25%, rgb(18 14 29 / 0.10) 37%, rgb(18 14 29 / 0.05) 63%)',
