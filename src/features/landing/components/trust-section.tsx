@@ -63,7 +63,7 @@ export function TrustSection() {
         <div className="grid gap-5 md:grid-cols-2">
           {CARDS.map(({ key, icon: Icon, tint, delay }) => (
             <Reveal key={key} className={delay}>
-              <article className="h-full card-tactile rounded-card border bg-card px-6 py-6.5 shadow-soft">
+              <article className="h-full rounded-panel border bg-card px-6 py-6.5 shadow-trust transition duration-200 hover:-translate-y-1 hover:shadow-trust-lift motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <span
                   className={cn(
                     'mb-4 flex size-11 items-center justify-center rounded-xl',

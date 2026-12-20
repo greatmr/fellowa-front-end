@@ -23,11 +23,18 @@ export function CompareSection() {
       aria-labelledby="landing-compare-title"
       className="relative scroll-mt-24 overflow-hidden pt-20 pb-22.5"
     >
-      {/* Three soft colour fields (presentation `.fw-compare-wrap`). */}
-      <div className="pointer-events-none absolute inset-0" aria-hidden>
-        <div className="absolute -start-40 -top-60 h-125 w-225 rounded-full bg-brand-100 opacity-80 blur-3xl dark:bg-brand-900 dark:opacity-30" />
-        <div className="absolute -end-60 top-1/6 h-130 w-200 rounded-full bg-brand-200 opacity-60 blur-3xl dark:bg-brand-800 dark:opacity-25" />
-        <div className="absolute start-1/6 -bottom-60 h-115 w-175 rounded-full bg-violet-100 opacity-80 blur-3xl dark:bg-violet-900 dark:opacity-30" />
+      {/* Three soft colour fields (presentation `.fw-compare-wrap`): violet, amber and violet over the page tone. */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-compare-fields dark:hidden"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute inset-0 hidden dark:block"
+        aria-hidden
+      >
+        <div className="absolute -start-40 -top-60 h-125 w-225 rounded-full bg-brand-900 opacity-30 blur-3xl" />
+        <div className="absolute -end-60 top-1/6 h-130 w-200 rounded-full bg-brand-800 opacity-25 blur-3xl" />
+        <div className="absolute start-1/6 -bottom-60 h-115 w-175 rounded-full bg-violet-900 opacity-30 blur-3xl" />
       </div>
       <div className="relative mx-auto max-w-public px-4 sm:px-6">
         <Reveal>
@@ -48,7 +55,7 @@ export function CompareSection() {
            * the row, so each cell names its headers explicitly; the header
            * algorithm only looks back toward the row's start.
            */}
-          <div className="mx-auto max-w-235 overflow-hidden rounded-card border bg-card shadow-panel">
+          <div className="mx-auto max-w-235 overflow-hidden rounded-panel border bg-card shadow-table">
             <table className="w-full table-fixed border-collapse text-label wrap-anywhere sm:text-body">
               <caption className="sr-only">{t('title')}</caption>
               <colgroup>
