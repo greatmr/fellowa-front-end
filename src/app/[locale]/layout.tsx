@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { notFound } from 'next/navigation'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
@@ -41,6 +41,11 @@ const vazirmatn = localFont({
 export const metadata: Metadata = {
   title: 'Fellowa',
   description: 'Creator subscription platform',
+}
+
+/** Royal Violet browser chrome (brand-600). */
+export const viewport: Viewport = {
+  themeColor: '#561d9a',
 }
 
 export function generateStaticParams() {

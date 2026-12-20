@@ -108,6 +108,15 @@ const palette = {
   },
   mist: '#645E72',
   /**
+   * Logo colours outside the ramps (brand kit Assets 9 and 16, presentation
+   * `FellowaBrand.tsx`): the mark's curve on dark surfaces, and the deep violet
+   * of the mark on amber.
+   */
+  logo: {
+    dark: '#A877EC',
+    deep: '#4C1D95',
+  },
+  /**
    * Google's mark (sign-in button, FE-AUTH-04). Brand-mandated values, used
    * only for the "G" glyph.
    */

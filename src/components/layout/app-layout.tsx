@@ -47,7 +47,7 @@ export function AppLayout({
               href="/dashboard"
               className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-95 lg:hidden"
             >
-              <Logo />
+              <Logo compact />
             </Link>
             <AppHeaderTitle />
           </div>

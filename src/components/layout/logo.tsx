@@ -1,9 +1,12 @@
-import { cva, type VariantProps } from 'class-variance-authority'
 import { useTranslations } from 'next-intl'
 
+import { LogoMark, WordmarkFa } from '@/components/brand/fellowa-logo'
 import { cn } from '@/lib/utils'
 
-/** The two-circle mark, in `currentColor`; size it with `className`. */
+/**
+ * The superseded two-circle glyph, kept only for the auth headings until
+ * FE-BRAND-04 replaces them with the official mark.
+ */
 export function LogoGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden className={className}>
@@ -14,65 +17,39 @@ export function LogoGlyph({ className }: { className?: string }) {
 }
 
 /**
- * `default`: the creator sidebar's mark (presentation Sidebar header @
- * fdb5f6c). `auth`: the auth frame's larger solid tile, black wordmark and
- * hover lift (presentation `AuthLayout` @ 01fb04d); its hover follows the
- * nearest `group`, the link around it. `public`: the landing header and
- * footer's plain gradient tile, with no glyph, and heavy wordmark
- * (presentation `LandingView` `.fw-logo` @ d843c3b, FE-LAND-03).
+ * Fellowa mark + Persian wordmark (presentation `Sidebar` @ a20b536: mark
+ * 26px, wordmark 22px; mobile `Header`: 22px and 18px). `compact` is the
+ * header size. In the collapsed rail only the mark remains, at 22px. The
+ * wordmark is the official «فلووا» vector, so the accessible name is a
+ * screen-reader label.
  */
-const logoVariants = {
-  tile: cva('flex items-center justify-center', {
-    variants: {
-      variant: {
-        default: 'size-8 rounded-md bg-cover-mix text-white shadow-xs',
-        auth: 'size-9 rounded-lg bg-primary text-primary-foreground shadow-xs transition-transform motion-safe:group-hover:scale-105',
-        public: 'size-8 rounded-base bg-cover-mix shadow-logo',
-      },
-    },
-    defaultVariants: { variant: 'default' },
-  }),
-  glyph: cva('', {
-    variants: {
-      variant: { default: 'size-4.5', auth: 'size-5', public: 'size-4.5' },
-    },
-    defaultVariants: { variant: 'default' },
-  }),
-  wordmark: cva(
-    'tracking-tight text-foreground group-data-[collapsed=true]/sidebar:sr-only',
-    {
-      variants: {
-        variant: {
-          default: 'text-subtitle font-extrabold',
-          auth: 'text-title-sm font-black',
-          public: 'text-title-sm font-black',
-        },
-      },
-      defaultVariants: { variant: 'default' },
-    }
-  ),
-}
-
-/** Fellowa logo mark + wordmark. */
 export function Logo({
   className,
-  variant,
-}: { className?: string } & VariantProps<typeof logoVariants.tile>) {
-  const t = useTranslations('common')
-  const tPanel = useTranslations('panel')
+  compact = false,
+}: {
+  className?: string
+  /** Header size: mark 22px, wordmark 18px. */
+  compact?: boolean
+  /** Kept for the public and auth call sites until FE-BRAND-03/04. */
+  variant?: 'default' | 'auth' | 'public'
+}) {
+  const t = useTranslations('panel')
 
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <span className={logoVariants.tile({ variant })} aria-hidden>
-        {variant === 'public' ? null : (
-          <LogoGlyph className={logoVariants.glyph({ variant })} />
+    <span className={cn('inline-flex items-center gap-2', className)}>
+      <LogoMark
+        className={cn(
+          compact ? 'h-5.5' : 'h-6.5',
+          'w-auto group-data-[collapsed=true]/sidebar:h-5.5'
         )}
-      </span>
-      <span className={logoVariants.wordmark({ variant })}>
-        {variant === 'auth' || variant === 'public'
-          ? t('appName')
-          : tPanel('label')}
-      </span>
+      />
+      <WordmarkFa
+        className={cn(
+          compact ? 'h-4.5' : 'h-5.5',
+          'w-auto group-data-[collapsed=true]/sidebar:hidden'
+        )}
+      />
+      <span className="sr-only">{t('label')}</span>
     </span>
   )
 }
