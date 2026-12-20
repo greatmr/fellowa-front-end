@@ -1,9 +1,10 @@
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { hasLocale } from 'next-intl'
 import { Suspense } from 'react'
 
 import { AppLayout } from '@/components/layout/app-layout'
+import { GlobalLoading } from '@/components/layout/global-loading'
 import { SidebarAccount } from '@/features/auth/components/sidebar-account'
 import { getSession } from '@/features/auth/server/session'
 import { ownPageHref as ownPageHrefOf } from '@/features/dashboard'
@@ -31,21 +32,9 @@ export default async function CreatorLayout({
   setRequestLocale(locale)
 
   if (!hasLocale(routing.locales, locale)) notFound()
-  const t = await getTranslations('common')
 
   return (
-    <Suspense
-      fallback={
-        <main
-          id="main-content"
-          tabIndex={-1}
-          role="status"
-          className="mx-auto flex min-h-dvh items-center px-6"
-        >
-          {t('loading')}
-        </main>
-      }
-    >
+    <Suspense fallback={<GlobalLoading />}>
       <CreatorFrame>{children}</CreatorFrame>
     </Suspense>
   )
