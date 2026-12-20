@@ -19,13 +19,13 @@ export function FinalCtaSection() {
       className="relative mt-22.5 flex min-h-140 items-center justify-center overflow-hidden px-4 py-20 sm:px-6"
     >
       <Image src={src} alt="" fill sizes="100vw" className="object-cover" />
-      <div className="absolute inset-0 bg-ink-900/20" aria-hidden />
+      <div className="absolute inset-0 bg-final-scrim" aria-hidden />
       <WavePattern
         variant="rings-16"
-        className="absolute -start-36 -bottom-52 z-1 size-215 text-ink-50 opacity-22"
+        className="absolute -bottom-52 -left-36 z-1 size-215 text-ink-50 opacity-22"
       />
       <Reveal className="relative w-full max-w-md">
-        <div className="rounded-card bg-card px-6.5 pt-10 pb-9 text-center shadow-panel sm:px-14 sm:pt-13 sm:pb-12">
+        <div className="rounded-[1.625rem] bg-card px-6.5 pt-10 pb-9 text-center shadow-final sm:px-14 sm:pt-13 sm:pb-12">
           <LogoMark
             variant="primary"
             className="mx-auto mb-5.5 block h-10 w-auto"
@@ -36,12 +36,7 @@ export function FinalCtaSection() {
           >
             {t('title')}
           </h2>
-          <Button
-            asChild
-            size="lg"
-            variant="inverse"
-            className="w-full max-w-xs rounded-full"
-          >
+          <Button asChild size="lg" className="w-full max-w-xs">
             <Link href="/auth">{t('cta')}</Link>
           </Button>
           <p className="mt-5 text-body-sm text-muted-foreground">
@@ -49,7 +44,7 @@ export function FinalCtaSection() {
               link: (chunks) => (
                 <Link
                   href="/auth"
-                  className="rounded-sm font-bold text-foreground underline focus-visible:outline-2 focus-visible:outline-ring"
+                  className="rounded-sm font-bold text-link underline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   {chunks}
                 </Link>

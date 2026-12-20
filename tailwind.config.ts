@@ -177,6 +177,8 @@ export const borderRadius = {
   base: '0.625rem',
   /** Large media and profile cards (presentation `--radius-card`). */
   card: '1.25rem',
+  /** The landing's comparison table and trust cards (`.fw-table`, `.fw-trust-card`: 22px). */
+  panel: '1.375rem',
   /** Popovers and the toast (presentation `rounded-[12px]`, efc3a57). */
   popover: '0.75rem',
   /*
@@ -264,6 +266,13 @@ export const boxShadow = {
   'cta-lift': '0 6px 16px -2px rgb(0 0 0 / 0.32)',
   'cta-lift-dark': '0 6px 18px -2px rgb(255 255 255 / 0.22)',
   'cta-press': '0 2px 6px -1px rgb(0 0 0 / 0.20)',
+  /** The landing comparison table (`.fw-table` @ a20b536). */
+  table: '0 24px 64px -30px rgb(18 14 29 / 0.16)',
+  /** A landing trust card at rest and lifted (`.fw-trust-card`, its `:hover`). */
+  trust: '0 14px 36px -24px rgb(18 14 29 / 0.14)',
+  'trust-lift': '0 22px 48px -24px rgb(86 29 154 / 0.20)',
+  /** The card over the landing's closing photo (`.fw-final-card`). */
+  final: '0 40px 100px -30px rgb(18 14 29 / 0.50)',
 } as const
 
 /** Overlay backdrop blur (presentation `Sheet`, efc3a57). */
@@ -314,6 +323,12 @@ export const backgroundImage = {
     'radial-gradient(120% 140% at 15% 15%, #915CD9 0%, #561D9A 48%, #120E1D 100%)',
   'cover-mix':
     'radial-gradient(120% 140% at 85% 15%, #E5BA77 0%, #D48C1C 52%, #7F5411 100%)',
+  /** The landing comparison section's three colour fields over `ink-50` (`.fw-compare-wrap` @ a20b536). */
+  'compare-fields':
+    'radial-gradient(ellipse 900px 500px at 20% 0%, #E8DCF8 0%, transparent 60%), radial-gradient(ellipse 800px 520px at 85% 30%, #F8E6C4 0%, transparent 58%), radial-gradient(ellipse 700px 460px at 45% 100%, #D1B8F0 0%, transparent 55%)',
+  /** The scrim over the landing's closing photo (`.fw-final::before`). */
+  'final-scrim':
+    'linear-gradient(135deg, rgb(18 14 29 / 0.68), rgb(86 29 154 / 0.58))',
   /** The brand fade: Royal Violet into Golden Amber (hero highlight, eyebrow dot; `.grad` @ a20b536). */
   'brand-fade': 'linear-gradient(120deg, #561D9A 15%, #D48C1C 95%)',
   /** The locked-post tile's stage and the emerald audio card (`.fw-cl-locked`, `.fw-cl-audio` @ a20b536). */
