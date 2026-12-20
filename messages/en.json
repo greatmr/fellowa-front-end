@@ -771,7 +771,7 @@
     "expandSidebar": "Open full panel",
     "dashboard": {
       "title": "Welcome to Fellowa",
-      "subtitle": "A few more steps to your first member. Publish whenever you're ready.",
+      "subtitle": "A few short steps to your first supporter; publish the page whenever you are ready.",
       "draft": "Draft",
       "collapse": "Collapse checklist",
       "expand": "Expand checklist",
@@ -780,29 +780,21 @@
       "stepTodo": "to do",
       "steps": {
         "basics": {
-          "label": "Set up the basics",
-          "description": "Add a name, a profile photo and a short description of what you create."
-        },
-        "goal": {
-          "label": "Set a studio funding goal (Goal)",
-          "description": "Like streamers do, set a goal for new equipment (such as a gaming monitor) so supporters can help it along with donations."
+          "label": "Complete your page basics",
+          "description": "Add a page name, a profile photo and a short intro so your audience can get to know you faster."
         },
         "firstPost": {
           "label": "Publish your first post",
-          "description": "Share work, writing or a welcome message with your audience."
-        },
-        "plans": {
-          "label": "Choose your layout and plans",
-          "description": "Customise your content layout, membership levels and monthly pricing."
+          "description": "Share a welcome message or a sample of your work so visitors get a feel for the page."
         },
         "publish": {
           "label": "Publish your page",
-          "description": "Take your page live for everyone; you can edit it again at any time.",
+          "description": "Publishing activates your link and lets people join; you can always edit it later.",
           "action": "Publish page"
         },
         "promote": {
-          "label": "Promote and grow your page",
-          "description": "Share previews of your posts and your page link on social networks.",
+          "label": "Share your page link",
+          "description": "Copy your page link and post it on social networks so your first supporters can find you.",
           "copied": "Your page link was copied!"
         }
       },
@@ -866,25 +858,37 @@
         "copyFailed": "The address couldn't be copied. Copy it by hand."
       },
       "goal": {
-        "title": "Studio funding and donation goal",
-        "subtitle": "Set a goal for buying or upgrading studio equipment so supporters can share in it with donations and one-time support.",
-        "active": "Live on your public page • {percent} done",
-        "inactive": "Not set • ready to launch",
-        "edit": "Edit studio goal",
-        "create": "Set a new goal",
-        "percentDone": "{percent} done",
+        "title": "Funding goal and one-time support",
+        "subtitle": "The progress of your active funding goal and how much supporters have contributed on your public page",
+        "edit": "Edit funding goal",
         "raised": "Raised:",
         "target": "Total goal: <amount></amount>",
         "viewOnPage": "View on public page",
-        "progressLabel": "Goal progress",
-        "unavailable": "The goal could not be loaded.",
-        "empty": {
-          "badge": "For studios and equipment upgrades",
-          "title": "You have not set a studio funding goal yet",
-          "body": "Like top streamers and creators, set a goal for upgrading your equipment (such as a gaming monitor, a sound card or a microphone) so supporters can help your studio grow with one-time support.",
-          "create": "Set your first funding goal",
-          "illustrationDonation": "⁦+50,000⁩ donation"
-        }
+        "progressLabel": "Goal progress"
+      },
+      "earn": {
+        "title": "Ways to earn from your page",
+        "description": "Your page is a direct line to your audience. Turn on one of the options below so supporters can back your work with ease.",
+        "dismiss": "Close the ways-to-earn card",
+        "dismissTitle": "Close",
+        "plans": {
+          "title": "Set up monthly and annual memberships",
+          "body": "Create membership plans so your audience can support you monthly or annually and get exclusive posts and member perks.",
+          "action": "Start building a plan",
+          "sampleName": "200,000 Toman",
+          "samplePeriod": "/ month",
+          "sampleJoin": "Join this level"
+        },
+        "goal": {
+          "title": "Set a funding goal and one-time support",
+          "body": "Set a clear goal for new equipment or your next project, so visitors can chip in once, without a monthly membership, and help you reach it.",
+          "action": "Set a funding goal",
+          "sampleLabel": "Page funding goal",
+          "samplePercent": "75%",
+          "sampleTitle": "Studio microphone",
+          "sampleAmount": "15,000,000 Toman"
+        },
+        "setGoalHeader": "Set a funding goal"
       }
     },
     "notificationsLink": "View notifications",

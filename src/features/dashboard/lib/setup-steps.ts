@@ -5,23 +5,18 @@ import type {
 } from '@/features/dashboard/types/dashboard'
 
 /**
- * The welcome card's six steps and whether each is done (presentation
- * `DashboardView` :130-195 @ af4966f), derived from real rows on every
- * visit — never a stored progress counter (CP-04). "Goal" is done while the
- * page's goal is shown to visitors (`isVisible`, the design's `isActive`);
- * "promote" once the page is public with a published post, as designed. A
- * step whose data could not be read is not ticked.
+ * The welcome card's four steps and whether each is done (presentation
+ * `DashboardView` :127-170 @ a20b536), derived from real rows on every
+ * visit — never a stored progress counter (CP-04). The goal and the plans
+ * are no longer steps: the "ways to earn" card offers them. "Promote" is done
+ * once the page is public with a published post, as designed. A step whose
+ * data could not be read is not ticked.
  */
-export function deriveSetupSteps(
-  facts: SetupFacts,
-  goalVisible: boolean
-): SetupStep[] {
+export function deriveSetupSteps(facts: SetupFacts): SetupStep[] {
   const hasPost = facts.hasPost === true
   return [
     { id: 'basics', done: facts.hasBasics },
-    { id: 'goal', done: goalVisible },
     { id: 'firstPost', done: hasPost },
-    { id: 'plans', done: facts.hasTier },
     { id: 'publish', done: facts.isPublished },
     { id: 'promote', done: facts.isPublished && hasPost },
   ]

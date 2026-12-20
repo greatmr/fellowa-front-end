@@ -79,7 +79,7 @@ function RecentPostsHeader() {
       >
         {t('title')}
       </h2>
-      <Button asChild size="sm" variant="inverse">
+      <Button asChild size="sm">
         <Link href="/posts/new">
           <SquarePenIcon aria-hidden />
           {t('create')}

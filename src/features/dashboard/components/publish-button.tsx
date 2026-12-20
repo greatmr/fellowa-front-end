@@ -13,9 +13,9 @@ import { usePublishPage } from '@/features/dashboard/components/publish-page-pro
  * missing username has a message: the tier hint was removed by the owner,
  * 2026-12-06, FE-PAGE-08). The request and its pending state are the shared
  * `PublishPageProvider`'s, so this button and the checklist's publish row
- * never send two requests. The banner shows it as the design's dark button
- * with a rocket (`variant="inverse"`, `withIcon`); the creator page's owner
- * bar as the primary button with its own icon.
+ * never send two requests. The banner shows it as the primary button with a
+ * rocket (`withIcon`, as redesigned in a20b536); the creator page's owner
+ * bar with its own icon.
  */
 export function PublishButton({
   blocked,

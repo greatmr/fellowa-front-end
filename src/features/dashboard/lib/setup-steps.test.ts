@@ -19,48 +19,41 @@ const none: SetupFacts = {
 }
 
 describe('deriveSetupSteps', () => {
-  it('lists the six steps in the design order, all open for a new account', () => {
-    expect(deriveSetupSteps(none, false)).toEqual([
+  it('lists the four steps in the design order, all open for a new account', () => {
+    expect(deriveSetupSteps(none)).toEqual([
       { id: 'basics', done: false },
-      { id: 'goal', done: false },
       { id: 'firstPost', done: false },
-      { id: 'plans', done: false },
       { id: 'publish', done: false },
       { id: 'promote', done: false },
     ])
   })
 
   it('marks each step from its own fact; a username alone is not a step', () => {
-    const steps = deriveSetupSteps(
-      { ...none, username: 'sara', hasBasics: true, hasTier: true },
-      true
-    )
+    const steps = deriveSetupSteps({
+      ...none,
+      username: 'sara',
+      hasBasics: true,
+      hasTier: true,
+    })
 
-    expect(steps.map((s) => s.done)).toEqual([
-      true,
-      true,
-      false,
-      true,
-      false,
-      false,
-    ])
+    expect(steps.map((s) => s.done)).toEqual([true, false, false, false])
   })
 
   it('promotes only a published page with a published post', () => {
     const promote = (facts: Partial<SetupFacts>) =>
-      deriveSetupSteps({ ...none, ...facts }, false).find(
-        (s) => s.id === 'promote'
-      )?.done
+      deriveSetupSteps({ ...none, ...facts }).find((s) => s.id === 'promote')
+        ?.done
     expect(promote({ isPublished: true })).toBe(false)
     expect(promote({ hasPost: true })).toBe(false)
     expect(promote({ isPublished: true, hasPost: true })).toBe(true)
   })
 
   it('does not tick the post steps when the posts could not be read', () => {
-    const steps = deriveSetupSteps(
-      { ...none, hasPost: null, isPublished: true },
-      false
-    )
+    const steps = deriveSetupSteps({
+      ...none,
+      hasPost: null,
+      isPublished: true,
+    })
     expect(steps.find((s) => s.id === 'firstPost')?.done).toBe(false)
     expect(steps.find((s) => s.id === 'promote')?.done).toBe(false)
   })
