@@ -131,7 +131,6 @@ export function InterestsForm({
     <div className="w-full">
       <AuthStepIndicator current={3} total={SIGN_UP_STEPS} />
       <AuthScreenHeading
-        tone="inverse"
         title={t('title')}
         description={t('description')}
         className="mb-6"

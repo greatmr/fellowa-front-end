@@ -1,7 +1,8 @@
 import { Suspense, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 
-import { Logo } from '@/components/layout/logo'
+import { LogoLockup } from '@/components/brand/fellowa-logo'
+import { WavePattern } from '@/components/brand/wave-pattern'
 import { SkipLink } from '@/components/layout/skip-link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Link } from '@/i18n/navigation'
@@ -32,7 +33,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               title={t('home')}
               className="group rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Logo variant="auth" />
+              <LogoLockup
+                variant="auto"
+                className="h-9 w-auto transition-transform motion-safe:group-hover:scale-[1.02]"
+              />
             </Link>
             <Suspense fallback={<AuthBackSpacer />}>
               <AuthBackButton />
@@ -58,11 +62,15 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           aria-hidden
           className="relative hidden overflow-hidden bg-auth-visual lg:flex lg:w-1/2 lg:items-center lg:justify-center"
         >
-          <div className="pointer-events-none absolute -start-32 -top-32 size-96 rounded-full bg-money-500/25 blur-3xl" />
-          <div className="pointer-events-none absolute -end-20 top-1/4 size-96 rounded-full bg-brand-600/35 blur-3xl" />
-          <div className="pointer-events-none absolute start-1/4 bottom-10 size-80 rounded-full bg-violet-600/30 blur-3xl" />
-          <div className="pointer-events-none absolute end-10 -bottom-20 size-72 rounded-full bg-amber-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute inset-0 dot-grid opacity-15" />
+          <div className="pointer-events-none absolute -start-32 -top-32 size-96 rounded-full bg-brand-600/35 blur-3xl" />
+          <div className="pointer-events-none absolute -end-20 top-1/4 size-96 rounded-full bg-brand-500/30 blur-3xl" />
+          <div className="pointer-events-none absolute start-1/4 bottom-10 size-80 rounded-full bg-brand-600/25 blur-3xl" />
+          <div className="pointer-events-none absolute end-10 -bottom-20 size-72 rounded-full bg-amber-500/18 blur-3xl" />
+          <WavePattern
+            variant="rings-6"
+            className="absolute -end-24 -bottom-24 size-120 text-brand-300 opacity-16"
+          />
+          <div className="pointer-events-none absolute inset-0 dot-grid opacity-10" />
           <div className="relative z-10 flex w-full max-w-115 items-center justify-center p-8">
             <AuthVisual samples={<SampleCreatorCards />} />
           </div>

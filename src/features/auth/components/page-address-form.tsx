@@ -205,7 +205,6 @@ export function PageAddressForm({
         <AuthStepIndicator current={2} total={SIGN_UP_STEPS} />
       ) : null}
       <AuthScreenHeading
-        tone="inverse"
         title={t('title')}
         description={t('description')}
         className="mb-7"

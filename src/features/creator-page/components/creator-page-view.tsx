@@ -3,7 +3,6 @@ import {
   CheckIcon,
   FolderOpen,
   GlobeIcon,
-  HeartIcon,
   InfoIcon,
   PenLineIcon,
   PlusIcon,
@@ -14,6 +13,7 @@ import {
 import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
 
+import { LogoHeart } from '@/components/brand/fellowa-logo'
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
 import {
@@ -296,7 +296,7 @@ export function CreatorPageView({
                 {t('editPage')}
               </EditProfileButton>,
               <OpenTabButton tab="tiers" size="sm" className={SMALL_ICONS}>
-                <HeartIcon aria-hidden className="fill-current" />
+                <LogoHeart filled />
                 {t('joinOrSupport')}
               </OpenTabButton>
             )}
@@ -1025,7 +1025,7 @@ function CreatorActions({
         <FollowButton creatorId={creatorId} following={following} />
       )}
       <OpenTabButton tab="tiers" size="sm" className={SMALL_ICONS}>
-        <HeartIcon aria-hidden className="fill-current" />
+        <LogoHeart filled />
         {t('join')}
       </OpenTabButton>
     </>

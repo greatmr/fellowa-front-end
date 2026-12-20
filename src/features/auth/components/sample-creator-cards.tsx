@@ -33,7 +33,7 @@ export function SampleCreatorCards() {
       <div className="absolute end-2 bottom-4 w-82 -rotate-2 rounded-card border border-white bg-white/95 p-5 text-ink-900 shadow-panel backdrop-blur-xl transition-transform hover:rotate-0 rtl:rotate-2 rtl:hover:rotate-0">
         <Cover
           tag={t('podcaster.tag')}
-          className="h-36 bg-linear-to-tr from-brand-600 to-violet-600"
+          className="h-36 bg-linear-to-tr from-brand-600 to-brand-500"
           tagClassName="bg-brand-600 shadow-xs"
         />
         <Price

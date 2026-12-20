@@ -26,7 +26,7 @@ export function CreatorPreviewCard({
 
   return (
     <div className="w-full max-w-92 overflow-hidden rounded-3xl border border-border bg-card text-card-foreground shadow-panel">
-      <div className="relative h-28 w-full overflow-hidden bg-linear-to-r from-brand-600 via-violet-600 to-money-500">
+      <div className="relative h-28 w-full overflow-hidden bg-linear-to-r from-brand-600 via-brand-500 to-amber-500">
         <div className="absolute inset-0 dot-grid-sm opacity-25" />
         <span className="absolute end-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-caption font-bold text-brand-600 shadow-xs">
           {t('preview.badge')}

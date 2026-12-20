@@ -1,9 +1,9 @@
 'use client'
 
-import { HeartIcon } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useId, useState } from 'react'
 
+import { LogoHeart } from '@/components/brand/fellowa-logo'
 import { useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -57,7 +57,7 @@ export function SupportCard({
       <Card className="gap-0 overflow-hidden border-ink-900/14 p-0 shadow-sm dark:border-white/14">
         <div className="flex shrink-0 items-center gap-2.5 border-b px-5 py-4">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-xs">
-            <HeartIcon aria-hidden className="size-4 fill-current" />
+            <LogoHeart filled className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="text-body-lg font-bold text-foreground">
@@ -141,7 +141,7 @@ export function SupportCard({
             disabled
             aria-describedby={`${ids}-soon`}
           >
-            <HeartIcon aria-hidden className="fill-current" />
+            <LogoHeart filled />
             <span className="numeric-price">
               {amount !== null && amount >= NAMED_FROM
                 ? t('payAmount', { amount: formatMoney(amount) })

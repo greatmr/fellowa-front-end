@@ -1,6 +1,8 @@
 import { cn } from '@/lib/utils'
 
 import {
+  RINGS_6,
+  RINGS_6_VIEWBOX,
   RINGS_7,
   RINGS_7_VIEWBOX,
   RINGS_16,
@@ -8,6 +10,7 @@ import {
 } from './fellowa-pattern-paths'
 
 const patterns = {
+  'rings-6': { viewBox: RINGS_6_VIEWBOX, elements: RINGS_6 },
   'rings-7': { viewBox: RINGS_7_VIEWBOX, elements: RINGS_7 },
   'rings-16': { viewBox: RINGS_16_VIEWBOX, elements: RINGS_16 },
 } as const
