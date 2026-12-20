@@ -8,6 +8,7 @@ import {
   MARK_HEART,
   WORDMARK_FA,
 } from './fellowa-logo-paths'
+import { HEART } from './fellowa-pattern-paths'
 
 /*
  * The official Fellowa logo (brand kit Assets 4–16; presentation
@@ -126,6 +127,35 @@ export function LogoLockup({
       {LOCKUP_WORD.map((d) => (
         <path key={d} d={d} className={fill.word} />
       ))}
+    </svg>
+  )
+}
+
+/**
+ * The geometric heart (brand kit Asset 17) for like, support and goal icons.
+ * Outlined by default, solid with `filled`; takes its colour from
+ * `currentColor` (presentation `FellowaHeart`: viewBox padded for the stroke).
+ */
+export function LogoHeart({
+  filled = false,
+  className,
+  ...props
+}: SvgProps & { filled?: boolean }) {
+  return (
+    <svg
+      viewBox="-12 -12 195.09 190.31"
+      aria-hidden
+      className={cn('shrink-0', className)}
+      {...props}
+    >
+      <path
+        d={HEART}
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth={filled ? 6.4 : 16}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
     </svg>
   )
 }

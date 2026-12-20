@@ -2,7 +2,8 @@ import { useTranslations } from 'next-intl'
 
 import { LanguageSwitch } from '@/components/common/language-switch'
 import { ThemeSwitch } from '@/components/common/theme-switch'
-import { Logo } from '@/components/layout/logo'
+import { LogoLockup } from '@/components/brand/fellowa-logo'
+import { WavePattern } from '@/components/brand/wave-pattern'
 import { Link } from '@/i18n/navigation'
 
 const footerLinkClass =
@@ -19,8 +20,12 @@ export function PublicFooter() {
   const t = useTranslations('publicLayout')
 
   return (
-    <footer className="dark bg-ink-900 text-foreground">
-      <div className="mx-auto max-w-public px-4 pt-16 pb-8 sm:px-6">
+    <footer className="dark relative overflow-hidden bg-ink-900 text-foreground">
+      <WavePattern
+        variant="rings-7"
+        className="absolute -start-24 -bottom-36 hidden size-115 text-brand-400 opacity-10 md:block"
+      />
+      <div className="relative mx-auto max-w-public px-4 pt-16 pb-8 sm:px-6">
         <div className="flex flex-col gap-7 border-b border-foreground/10 pb-11 md:flex-row md:items-start md:gap-9">
           <div className="md:flex-3">
             <Link
@@ -28,7 +33,7 @@ export function PublicFooter() {
               aria-label={t('home')}
               className="mb-4 inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <Logo variant="public" />
+              <LogoLockup variant="violet" className="h-7.5 w-auto" />
             </Link>
             <p className="max-w-62.5 text-body-sm leading-7 text-foreground/55">
               {t('tagline')}

@@ -382,7 +382,21 @@
         "timeStart": "0:00",
         "timeEnd": "55:08",
         "skip": "15",
-        "likes": "24"
+        "likes": "24",
+        "videoCaption": "Behind the scenes of the studio recording",
+        "videoElapsed": "14:22",
+        "gallery": "1 / 3",
+        "postAuthor": "Sara Bahrami",
+        "membersTag": "Members only",
+        "lockedTitle": "Members-only content",
+        "lockedHint": "Project file + the full video",
+        "lockedPlan": "Professional plan · full access",
+        "lockedCta": "Join · 120,000 Toman",
+        "audioMeta": "Episode 12 · Behind the scenes",
+        "audioSpeed": "1.5x",
+        "audioPerk": "Audio exclusive to supporters",
+        "audioQuality": "Studio quality",
+        "comments": "33"
       },
       "chat": {
         "eyebrow": "Connection",

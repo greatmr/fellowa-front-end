@@ -112,6 +112,11 @@ const palette = {
    * `FellowaBrand.tsx`): the mark's curve on dark surfaces, and the deep violet
    * of the mark on amber.
    */
+  /** The two sheets stacked behind the landing photo gallery (`.fw-cl-stack .sheet` @ a20b536). */
+  deck: {
+    warm: '#F4E9D7',
+    cool: '#EAE1F6',
+  },
   logo: {
     dark: '#A877EC',
     deep: '#4C1D95',
@@ -309,6 +314,11 @@ export const backgroundImage = {
     'radial-gradient(120% 140% at 15% 15%, #915CD9 0%, #561D9A 48%, #120E1D 100%)',
   'cover-mix':
     'radial-gradient(120% 140% at 85% 15%, #E5BA77 0%, #D48C1C 52%, #7F5411 100%)',
+  /** The brand fade: Royal Violet into Golden Amber (hero highlight, eyebrow dot; `.grad` @ a20b536). */
+  'brand-fade': 'linear-gradient(120deg, #561D9A 15%, #D48C1C 95%)',
+  /** The locked-post tile's stage and the emerald audio card (`.fw-cl-locked`, `.fw-cl-audio` @ a20b536). */
+  'locked-stage': 'linear-gradient(155deg, #561D9A 0%, #241042 100%)',
+  'audio-emerald': 'linear-gradient(270deg, #16362C 0%, #0E241E 100%)',
   /**
    * The auth frame's visual column and its back sample card (presentation
    * `AuthLayout` @ fdb5f6c). Slate values outside the palette, named here as
@@ -324,13 +334,13 @@ export const backgroundImage = {
   /*
    * The landing hero's fluted glass (presentation `.fw-flutes`,
    * `.fw-flute-edges`, `.fw-grain`): soft vertical ribs, their lit edges and
-   * a faint noise. The slate tints (#9EAECC, #92A3C7) are outside the palette
-   * and kept as design drift (presentation-sync, FE-LAND-02).
+   * a faint noise. The violet-grey tint (#A594C4) is outside the palette and kept
+   * as design drift (presentation-sync, FE-BRAND-03).
    */
   flutes:
-    'repeating-linear-gradient(90deg, rgb(255 255 255 / 0.40) 0px, rgb(255 255 255 / 0.05) 16px, rgb(255 255 255 / 0) 40px, rgb(158 174 204 / 0.09) 60px, rgb(255 255 255 / 0.34) 70px, rgb(255 255 255 / 0.40) 72px)',
+    'repeating-linear-gradient(90deg, rgb(255 255 255 / 0.40) 0px, rgb(255 255 255 / 0.05) 16px, rgb(255 255 255 / 0) 40px, rgb(165 148 196 / 0.09) 60px, rgb(255 255 255 / 0.34) 70px, rgb(255 255 255 / 0.40) 72px)',
   'flute-edges':
-    'repeating-linear-gradient(90deg, transparent 0px, transparent 70px, rgb(255 255 255 / 0.8) 70px, rgb(255 255 255 / 0.8) 71px, rgb(146 163 199 / 0.16) 71px, rgb(146 163 199 / 0.16) 72.5px)',
+    'repeating-linear-gradient(90deg, transparent 0px, transparent 70px, rgb(255 255 255 / 0.8) 70px, rgb(255 255 255 / 0.8) 71px, rgb(165 148 196 / 0.14) 71px, rgb(165 148 196 / 0.14) 72.5px)',
   grain:
     "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
   /*

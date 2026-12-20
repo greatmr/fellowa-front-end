@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
+import { WavePattern } from '@/components/brand/wave-pattern'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
@@ -87,6 +88,10 @@ export function HeroSection() {
         <div className="absolute start-1/2 -bottom-50 h-160 w-220 -translate-x-1/2 rounded-full bg-brand-200 opacity-90 blur-3xl motion-safe:animate-drift-1 rtl:translate-x-1/2 dark:bg-brand-900 dark:opacity-60" />
         <div className="absolute -end-30 -top-40 h-118 w-135 rounded-full bg-violet-100 opacity-70 blur-3xl motion-safe:animate-drift-2 dark:bg-violet-900 dark:opacity-40" />
         <div className="absolute -start-35 top-1/6 h-102 w-115 rounded-full bg-amber-100 opacity-50 blur-3xl motion-safe:animate-drift-3 dark:hidden" />
+        <WavePattern
+          variant="rings-16"
+          className="absolute -end-44 -top-44 size-245 text-brand-600 opacity-7"
+        />
         <div className="absolute inset-0 bg-white/10 backdrop-blur-lg backdrop-saturate-110 dark:bg-transparent" />
         <div className="absolute inset-0 bg-flutes dark:opacity-10" />
         <div className="absolute inset-0 bg-flute-edges dark:opacity-10" />
@@ -96,14 +101,14 @@ export function HeroSection() {
       <div className="relative mx-auto grid max-w-public items-center gap-11 px-4 pt-8 pb-24 sm:px-6 lg:grid-cols-2 lg:pt-12">
         <div>
           <p className="mb-6.5 inline-flex items-center gap-2 rounded-full border border-white/85 bg-card/55 px-4 py-2 text-label font-semibold text-link shadow-soft backdrop-blur-lg dark:border-border">
-            <span className="size-2 shrink-0 rounded-full bg-cover-mix" />
+            <span className="size-2 shrink-0 rounded-full bg-brand-fade" />
             {t('eyebrow')}
           </p>
           <h1 className="mb-5 text-hero font-black text-foreground">
             {t.rich('title', {
               br: () => <br />,
               highlight: (chunks) => (
-                <span className="bg-cover-mix bg-clip-text text-transparent dark:bg-none dark:text-link">
+                <span className="bg-brand-fade bg-clip-text text-transparent dark:bg-none dark:text-link">
                   {chunks}
                 </span>
               ),
