@@ -5,13 +5,13 @@ import {
   BarChart3,
   ChevronRight,
   Eye,
-  Heart,
   Info,
   LockIcon,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { LogoHeart } from '@/components/brand/fellowa-logo'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -510,7 +510,7 @@ function PostRow({ row }: { row: PostInsightRow }) {
       </td>
       <td className="numeric py-3.5 ps-3 pe-4 font-medium text-foreground">
         <span className="inline-flex items-center gap-1">
-          <Heart className="size-3.5 text-ink-400" aria-hidden />
+          <LogoHeart className="size-3.5 text-ink-400" />
           {format.number(row.likes)}
         </span>
       </td>

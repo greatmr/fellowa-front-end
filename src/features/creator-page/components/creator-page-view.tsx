@@ -14,6 +14,7 @@ import Image from 'next/image'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { LogoHeart } from '@/components/brand/fellowa-logo'
+import { WavePattern } from '@/components/brand/wave-pattern'
 import { ErrorState } from '@/components/common/error-state'
 import { Money } from '@/components/common/money'
 import {
@@ -331,6 +332,12 @@ export function CreatorPageView({
                   : undefined
               }
             >
+              {profile.coverUrl ? null : (
+                <WavePattern
+                  variant="rings-16"
+                  className="absolute -start-24 -bottom-32 size-140 text-ink-50 opacity-16"
+                />
+              )}
               <div className="absolute inset-0 bg-linear-to-t from-black/55 via-black/15 to-transparent" />
             </div>
             {ownerOr(
