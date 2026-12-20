@@ -367,8 +367,8 @@ html .toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
 
 /* A 4px scrollbar that stays hidden until hover, and shows while the element
  * carries `is-scrolling` (presentation `.custom-scrollbar` @ cfc9734,
- * FE-FND-13). The design's off-palette blues are mapped to brand-500 (light)
- * and brand-300 (dark) at the same alphas. WebKit pseudo-elements only, as
+ * FE-FND-13). The design's light tint is Royal Violet `#561d9a` (brand-600)
+ * at its alphas; dark maps to brand-300. WebKit pseudo-elements only, as
  * designed: a standard `scrollbar-color` would make Chrome ignore them.
  */
 @utility scrollbar-fade {
@@ -391,22 +391,22 @@ html .toaster[data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
     transition: background-color 0.4s ease-out;
   }
   &:hover::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-500 / 12%);
+    background-color: --theme(--color-brand-600 / 14%);
   }
   &.is-scrolling::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-500 / 22%);
+    background-color: --theme(--color-brand-600 / 24%);
   }
   &.is-scrolling:hover::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-500 / 35%);
+    background-color: --theme(--color-brand-600 / 38%);
   }
   &:is(.dark *):hover::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-300 / 12%);
+    background-color: --theme(--color-brand-300 / 14%);
   }
   &:is(.dark *).is-scrolling::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-300 / 25%);
+    background-color: --theme(--color-brand-300 / 26%);
   }
   &:is(.dark *).is-scrolling:hover::-webkit-scrollbar-thumb {
-    background-color: --theme(--color-brand-300 / 40%);
+    background-color: --theme(--color-brand-300 / 42%);
   }
 }
 
