@@ -1536,18 +1536,21 @@
       "unsupportedTitle": "This kind of post cannot be edited yet",
       "unsupportedBody": "Editing link posts comes later. From the posts list you can publish it, move it to drafts or delete it.",
       "mediaChoice": {
-        "title": "Add to the post",
-        "hint": "A post holds one kind of media: images, a video, an audio or a poll.",
+        "title": "Part two · Content below the post",
+        "hint": "Media, a podcast, a poll or attached files always appear in order under the text.",
         "image": "Images",
         "video": "Video",
-        "audio": "Audio",
+        "audio": "Voice / podcast",
         "poll": "Poll",
         "remove": {
           "image": "Remove images",
           "video": "Remove video",
           "audio": "Remove audio",
-          "poll": "Remove poll"
-        }
+          "poll": "Remove poll",
+          "gallery": "Remove images and videos"
+        },
+        "gallery": "Images and video",
+        "removeBlock": "Remove the closing block"
       },
       "media": {
         "savedNote": "Saved on this post. A saved file cannot be replaced yet.",
@@ -1573,26 +1576,32 @@
         "audio": {
           "title": "Audio",
           "hint": "MP3, M4A, AAC, OGG or WAV, up to 2 GB.",
-          "add": "Upload audio",
+          "add": "Upload audio file",
           "uploading": "Uploading audio…",
           "remove": "Discard the uploaded audio",
           "unnamed": "Untitled audio",
           "typeError": "This file type is not accepted. Choose MP3, M4A, AAC, OGG or WAV.",
           "sizeError": "The audio can be at most 2 GB.",
-          "required": "Upload the audio before publishing, or remove the block."
+          "required": "Upload the audio before publishing, or remove the block.",
+          "cover": {
+            "title": "Podcast / voice thumbnail",
+            "upload": "Upload thumbnail image",
+            "alt": "Audio thumbnail"
+          }
         }
       },
       "poll": {
-        "title": "Poll",
-        "hint": "Readers with full access can vote. Each option can be up to 160 characters.",
         "optionLabel": "Option {index, number}",
         "optionPlaceholder": "Option {index, number}",
-        "removeOption": "Remove option {index, number}",
-        "addOption": "Add option",
+        "removeOption": "Remove option",
+        "addOption": "Add a new option",
         "multiSelect": "Allow choosing more than one option",
-        "closesAt": "Voting closes {date}.",
-        "lockedNote": "Once someone votes, the poll can no longer be edited.",
-        "required": "A poll needs at least {count, number} options to publish."
+        "closesAt": "Until {date}",
+        "required": "A poll needs at least {count, number} options to publish.",
+        "durationLabel": "Poll duration",
+        "days": "{days, number} days",
+        "optionsTitle": "Poll options (at least 2)",
+        "optionCount": "{count, number} of {max, number} options"
       },
       "uploadErrors": {
         "sessionExpired": "Your session ended. Sign in again, then retry.",
@@ -1613,6 +1622,31 @@
         "loading": "Loading collections…",
         "loadError": "Collections could not be loaded.",
         "syncFailed": "The post was saved, but its collections were not updated: {reason}"
+      },
+      "gallery": {
+        "uploadImage": "Upload image",
+        "uploadVideo": "Upload video",
+        "emptyTitle": "Add one or more images and videos",
+        "emptyHint": "A single photo, a photo gallery, one or several videos, or photos and videos mixed",
+        "itemsTitle": "Gallery items ({summary})",
+        "orderHint": "Shown from top to bottom",
+        "imageCount": "{count, number} images",
+        "videoCount": "{count, number} videos",
+        "imageBadge": "Image",
+        "videoBadge": "Video",
+        "previewAlt": "Media preview",
+        "unnamedImage": "Unnamed image",
+        "unnamedVideo": "Unnamed video",
+        "captionPlaceholder": "A line under this image or video (optional)…",
+        "captionLabel": "Caption of item {index}",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "remove": "Remove",
+        "thumbnail": "Video thumbnail",
+        "uploadThumbnail": "Upload thumbnail",
+        "maxItems": "A gallery holds at most {count, number} items.",
+        "typeError": "This file type is not accepted. Choose JPEG, PNG, WebP or GIF.",
+        "sizeError": "An image can be at most 10 MB."
       }
     },
     "collections": {

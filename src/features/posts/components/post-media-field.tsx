@@ -2,19 +2,22 @@
 
 import {
   useEffect,
-  useId,
   useImperativeHandle,
   useRef,
   useState,
   type ChangeEvent,
   type Ref,
 } from 'react'
-import { Headphones, Video, X } from 'lucide-react'
+import Image from 'next/image'
+import { Headphones, Loader2, Upload, Video, X } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
 import { PostMediaPlayer } from '@/components/common/post-media-player'
 import { Button } from '@/components/ui/button'
-import { useUploadPostMediaMutation } from '@/features/posts/api/post-hooks'
+import {
+  useUploadPostImageMutation,
+  useUploadPostMediaMutation,
+} from '@/features/posts/api/post-hooks'
 import {
   MediaUploadCancelledError,
   type MediaUploadProgress,
@@ -26,7 +29,11 @@ import {
 import type { MediaPickerHandle } from '@/features/posts/lib/media-picker'
 import { sharedUploadLine } from '@/features/posts/lib/post-errors'
 import type { DraftUpload } from '@/features/posts/lib/post-draft'
-import { fileProblem } from '@/features/posts/lib/upload-limits'
+import {
+  MAX_POST_IMAGE_BYTES,
+  POST_IMAGE_TYPES,
+  fileProblem,
+} from '@/features/posts/lib/upload-limits'
 import type { MediaUploadKind } from '@/features/posts/types/post'
 import { uploadProblem, type UploadProblem } from '@/lib/api/upload-problem'
 
@@ -75,11 +82,14 @@ export function PostMediaField({
   const input = useRef<HTMLInputElement>(null)
   const cancelled = useRef(false)
   const mutation = useUploadPostMediaMutation(viewerId)
+  const coverInput = useRef<HTMLInputElement>(null)
+  const coverUpload = useUploadPostImageMutation(viewerId)
+  const [coverBusy, setCoverBusy] = useState(false)
+  const tCover = useTranslations('posts.composer.media.audio.cover')
   const [progress, setProgress] = useState<MediaUploadProgress | null>(null)
   const [problem, setProblem] = useState<Problem>(null)
   // Cancel takes effect after the chunk in flight, which can take minutes.
   const [cancelling, setCancelling] = useState(false)
-  const headingId = useId()
   const types = MEDIA_TYPES_BY_KIND[kind]
   const Icon = icons[kind]
 
@@ -136,6 +146,32 @@ export function PostMediaField({
     )
   }
 
+  /**
+   * An audio's cover (FE-POST-10, BE-CONT-19): an image upload whose id the
+   * save sends as `coverId`; the picture itself is shown from the first
+   * response. Only audio has one: a video's thumbnails live in the gallery.
+   */
+  async function pickCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !upload || coverBusy) return
+    const refused = fileProblem(file, POST_IMAGE_TYPES, MAX_POST_IMAGE_BYTES)
+    setProblem(refused)
+    if (refused) return
+    setCoverBusy(true)
+    try {
+      const image = await coverUpload.mutateAsync(file)
+      onUploaded({ ...upload, coverId: image.id, pickedCoverUrl: image.url })
+    } catch (error) {
+      const found = uploadProblem(error as Parameters<typeof uploadProblem>[0])
+      if (found === 'noPage') onNoPage()
+      else if (found === 'sessionExpired') onSessionExpired()
+      else setProblem(found)
+    } finally {
+      setCoverBusy(false)
+    }
+  }
+
   function problemLine(problem: Exclude<Problem, null>): string {
     if (problem === 'type') return t('typeError')
     if (problem === 'size') return t('sizeError')
@@ -154,14 +190,7 @@ export function PostMediaField({
   useImperativeHandle(ref, () => ({ kind, start }))
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-3">
-      <div>
-        <h2 id={headingId} className="text-body font-semibold text-foreground">
-          {t('title')}
-        </h2>
-        <p className="mt-1 text-label text-muted-foreground">{t('hint')}</p>
-      </div>
-
+    <section aria-label={t('title')} className="grid gap-3">
       {upload ? (
         <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
@@ -201,6 +230,56 @@ export function PostMediaField({
           src={upload.playbackUrl}
           title={upload.name ?? t('unnamed')}
         />
+      ) : null}
+
+      {kind === 'audio' && upload ? (
+        <div className="flex items-center gap-3 rounded-md border p-3">
+          <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
+            {(upload.pickedCoverUrl ?? upload.coverUrl) ? (
+              <Image
+                src={(upload.pickedCoverUrl ?? upload.coverUrl) as string}
+                alt={tCover('alt')}
+                fill
+                unoptimized
+                className="object-cover"
+              />
+            ) : (
+              <Headphones aria-hidden className="size-5" />
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-label font-semibold text-foreground">
+              {tCover('title')}
+            </p>
+          </div>
+          <input
+            ref={coverInput}
+            type="file"
+            accept={POST_IMAGE_TYPES.join(',')}
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            data-testid="post-audio-cover-input"
+            onChange={(event) => void pickCover(event)}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={coverBusy}
+            onClick={() => coverInput.current?.click()}
+          >
+            {coverBusy ? (
+              <Loader2
+                aria-hidden
+                className="animate-spin motion-reduce:animate-none"
+              />
+            ) : (
+              <Upload aria-hidden />
+            )}
+            {tCover('upload')}
+          </Button>
+        </div>
       ) : null}
 
       {active ? (
@@ -269,12 +348,6 @@ export function PostMediaField({
           </Button>
         </>
       ) : null}
-
-      {upload || uploading ? null : (
-        <p className="text-caption text-muted-foreground">
-          {tMedia('playbackNote')}
-        </p>
-      )}
 
       {problem ? (
         <p role="alert" className="text-label text-destructive">
