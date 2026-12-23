@@ -295,6 +295,7 @@ export const postWriteSchema = z
       .optional(),
     typeSelect: z.boolean().optional(),
     endDataPublished: z.iso.datetime({ offset: true }).optional(),
+    replaceMedia: z.boolean().optional(),
   })
   .strict()
 

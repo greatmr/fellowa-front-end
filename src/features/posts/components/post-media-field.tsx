@@ -218,18 +218,17 @@ export function PostMediaField({
           {upload.attached ? tMedia('savedNote') : tMedia('pendingNote')}
         </p>
       </div>
-      {upload.attached ? null : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t('remove')}
-          title={t('remove')}
-          onClick={() => onUploaded(null)}
-        >
-          <X aria-hidden />
-        </Button>
-      )}
+      {/* A saved file too: a new upload replaces it on save (BE-CONT-21). */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('remove')}
+        title={t('remove')}
+        onClick={() => onUploaded(null)}
+      >
+        <X aria-hidden />
+      </Button>
     </div>
   ) : null
   const progressBlock = active ? (

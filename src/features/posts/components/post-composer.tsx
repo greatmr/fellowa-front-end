@@ -1,10 +1,9 @@
 'use client'
 
-import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useIsMutating } from '@tanstack/react-query'
 import {
-  AlignRight,
   ArrowRight,
   BarChart2,
   Eye,
@@ -35,10 +34,9 @@ import { PostMediaField } from '@/features/posts/components/post-media-field'
 import { PostPollField } from '@/features/posts/components/post-poll-field'
 import { PostsAliasNotice } from '@/features/posts/components/posts-alias-notice'
 import { useAttachmentQueue } from '@/features/posts/hooks/use-attachment-queue'
-import type { MediaPickerHandle } from '@/features/posts/lib/media-picker'
-import { MEDIA_TYPES_BY_KIND } from '@/features/posts/lib/media-upload-limits'
 import {
   draftFromPost,
+  mediaKindOf,
   draftProblems,
   emptyPoll,
   emptyPostDraft,
@@ -102,11 +100,11 @@ const PostPreviewDialog = dynamic(
   { ssr: false }
 )
 
-// The design's tabs and order (`ComposerView.tsx:884-900` @ a20b536): plain
-// text first (no block), then the blocks. The poll tab is hidden as in the
-// design (`FEATURES.composerPoll`); a saved poll still opens on it.
+// The design's block tabs and order (`ComposerView.tsx:884-900` @ a20b536)
+// without its plain-text tab (owner, 2026-12-23: no text tab; no block is a
+// plain-text post). The poll tab is hidden as in the design
+// (`FEATURES.composerPoll`); a saved poll still opens on it.
 const mediaChoices = [
-  { kind: 'none', Icon: AlignRight },
   { kind: 'gallery', Icon: ImageIcon },
   { kind: 'audio', Icon: Headphones },
   { kind: 'poll', Icon: BarChart2 },
@@ -121,13 +119,6 @@ function wordCount(html: string): number {
     new DOMParser().parseFromString(html, 'text/html').body.textContent ?? ''
   return text.split(/\s+/).filter(Boolean).length
 }
-
-// Only the audio block opens the native picker from its chooser; the gallery
-// has its own two upload buttons.
-const pickerTypes: Record<'audio', readonly string[]> = {
-  audio: MEDIA_TYPES_BY_KIND.audio,
-}
-const fileKinds = Object.keys(pickerTypes) as (keyof typeof pickerTypes)[]
 
 /**
  * The composer (presentation `ComposerView` @ d843c3b): title, rich-text body
@@ -205,11 +196,6 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
     initial: pageTitle?.initial ?? authorName.slice(0, 1),
     avatarUrl: byline.avatarUrl,
   }
-  // The chooser opens the native picker inside its own click (as the design
-  // does), so these inputs stay mounted when the chooser gives way to the
-  // block; the picked file goes to the block through its handle.
-  const pickers = useRef<Partial<Record<'audio', HTMLInputElement>>>({})
-  const mediaBlock = useRef<MediaPickerHandle>(null)
   const attachments = useAttachmentQueue(viewerId, {
     keepSent: saved === null,
     onSessionExpired: sessionExpired,
@@ -217,14 +203,10 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
 
   const problems = checkedFor ? draftProblems(draft, checkedFor) : []
   const isPublished = Boolean(saved?.publishedAt)
-  // A saved text post can still take a media block through its route's PUT;
-  // a poll cannot (`PUT /content/poll/:id` needs the poll to exist).
-  // The draft too: after a draft save attaches media, `saved` changes only
-  // once its refetch succeeds, and a saved file must not be dropped here.
-  const canChooseMedia =
-    (saved === null || saved.type === 'text') &&
-    !draft.upload?.attached &&
-    !draft.gallery.some((item) => item.attached)
+  // A saved post switches blocks through `replaceMedia` (BE-CONT-21); only a
+  // poll stays a poll (`PUT /content/poll/:id` needs the poll to exist, and
+  // no route removes one).
+  const canChooseMedia = saved?.type !== 'poll'
   // A poll only on a new post (FQ-30); the design hides the tab altogether
   // (`FEATURES.composerPoll`), the saved poll still opens on it.
   const choices = mediaChoices.filter(
@@ -246,24 +228,18 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
   }
 
   function chooseMedia(media: PostMediaKind | null) {
-    // Leaving a block drops what it held and was not saved (FQ-30).
-    setDraft({ media, gallery: [], upload: null, poll: emptyPoll() })
+    // Leaving a block drops what it held (FQ-30); coming back to the saved
+    // post's own block brings its saved media back. A tab only shows its
+    // block: each block has its own upload buttons.
+    const own =
+      saved && mediaKindOf(saved) === media ? draftFromPost(saved) : null
+    setDraft({
+      media,
+      gallery: own?.gallery ?? [],
+      upload: own?.upload ?? null,
+      poll: own?.poll ?? emptyPoll(),
+    })
     setCheckedFor(null)
-  }
-
-  function pickMedia(media: PostMediaKind) {
-    chooseMedia(media)
-    // Synchronously, while the click still counts as a user gesture.
-    if (media === 'audio') pickers.current.audio?.click()
-  }
-
-  function picked(kind: 'audio', event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    // Only the block the picker was opened for takes the file; one that
-    // changed while the dialog was open drops it (desktop dialogs are modal).
-    const block = mediaBlock.current
-    if (file && block?.kind === kind) block.start(file)
   }
 
   function sessionExpired() {
@@ -650,24 +626,17 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
                   </Button>
                 ) : null}
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {choices.map(({ kind, Icon }) => {
-                  const active =
-                    kind === 'none'
-                      ? draft.media === null
-                      : draft.media === kind
+                  const active = draft.media === kind
                   return (
                     <button
                       key={kind}
                       type="button"
                       aria-pressed={active}
-                      // A saved media post keeps its block: the routes
-                      // cannot change a post's type.
                       disabled={busy || (!active && !canChooseMedia)}
                       onClick={() => {
-                        if (active) return
-                        if (kind === 'none') chooseMedia(null)
-                        else pickMedia(kind)
+                        if (!active) chooseMedia(kind)
                       }}
                       className={cn(
                         'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2.5 py-3 text-label font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
@@ -724,27 +693,10 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
                       onNoPage={() => setNoPage(true)}
                       onSessionExpired={sessionExpired}
                       showRequired={problems.includes('media')}
-                      ref={mediaBlock}
                     />
                   )}
                 </div>
               )}
-              {fileKinds.map((kind) => (
-                <input
-                  key={kind}
-                  ref={(node) => {
-                    if (node) pickers.current[kind] = node
-                    else delete pickers.current[kind]
-                  }}
-                  type="file"
-                  accept={pickerTypes[kind].join(',')}
-                  className="sr-only"
-                  tabIndex={-1}
-                  aria-hidden
-                  data-testid={`post-${kind}-picker`}
-                  onChange={(event) => picked(kind, event)}
-                />
-              ))}
             </fieldset>
             {/* Outside the fieldset: after a new post's first save, its
                 attachments stay live while everything else is locked. A
