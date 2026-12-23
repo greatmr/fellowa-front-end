@@ -683,6 +683,7 @@ export function CreatorPageView({
                               <JoinTierButton
                                 creatorId={profile.id}
                                 tierId={tier.id}
+                                highlighted={tier.highlighted}
                                 viewer={viewer}
                                 preview={isOwner}
                               />
@@ -1088,24 +1089,34 @@ function FollowFirstPostButton({
 function JoinTierButton({
   creatorId,
   tierId,
+  highlighted,
   viewer,
   preview,
 }: {
   creatorId: number
   tierId: number
+  highlighted: boolean
   viewer: CreatorPageViewer
   preview: boolean
 }) {
   const t = useTranslations('creatorPage')
   if (preview) {
     return (
-      <Button variant="dark" className="w-full py-2.5" disabled>
+      <Button
+        variant={highlighted ? 'default' : 'dark'}
+        className="w-full py-2.5"
+        disabled
+      >
         {t('join')}
       </Button>
     )
   }
   return (
-    <Button asChild variant="dark" className="w-full py-2.5">
+    <Button
+      asChild
+      variant={highlighted ? 'default' : 'dark'}
+      className="w-full py-2.5"
+    >
       <Link
         href={
           viewer === 'anonymous'
@@ -1125,7 +1136,7 @@ function JoinTierButton({
 /**
  * One tier (presentation :1200-1353 @ af4966f): cover, name, monthly price,
  * description, the call to action above the perks, a rule, then the perks.
- * Not ported: «محبوب‌ترین» and the yearly price (no contract, FQ-40).
+ * «محبوب‌ترین» on the cover (BE-TIER-10). Not ported: the yearly price (BE-TIER-11).
  */
 function TierCard({
   tier,
@@ -1151,6 +1162,11 @@ function TierCard({
             className="size-full object-cover"
           />
           <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
+          {tier.highlighted ? (
+            <span className="absolute end-3 top-3 rounded-sm bg-brand-600 px-2.5 py-0.5 text-caption font-bold text-white shadow-xs">
+              {t('tierHighlighted')}
+            </span>
+          ) : null}
         </div>
       ) : null}
       <div className="flex flex-1 flex-col p-6">

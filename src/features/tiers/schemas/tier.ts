@@ -71,6 +71,7 @@ const rawTierSchema = z.object({
   description: z.string().nullish(),
   price: z.union([z.number(), z.string()]),
   chatEnabled: z.boolean(),
+  highlighted: z.boolean().optional(),
   // `GET /tire`: `{id, tireId, image, url}`; `image` is the storage key and
   // `url` (BE-TIER-07) is a string whenever `cover` is an object.
   cover: z.object({ id: z.string().min(1), url: z.string().min(1) }).nullable(),
@@ -149,6 +150,7 @@ export function parseTierList(value: unknown): Tier[] {
     description: row.description ?? '',
     priceToman: parseTierPrice(row.price),
     chatEnabled: row.chatEnabled,
+    highlighted: row.highlighted ?? false,
     capacity: row.advanced[0]?.limitNumberUser ?? null,
     cover: row.cover ? toCover(row.cover) : null,
     benefits: row.benefits.map((benefit) => ({
@@ -201,6 +203,7 @@ export const tierInputSchema = z.object({
   description: z.string().trim().optional(),
   price: z.number().int().positive().safe().max(MAX_TIER_PRICE_TOMAN),
   chatEnabled: z.boolean().optional(),
+  highlighted: z.boolean().optional(),
   tireAdvanced: advancedInputSchema.optional(),
   benefits: z.array(benefitInputSchema).optional(),
   coverTireId: coverIdSchema.optional(),

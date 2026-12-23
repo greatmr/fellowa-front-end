@@ -739,6 +739,15 @@ export function TierBuilder({
                     onCheckedChange={(chatEnabled) => setDraft({ chatEnabled })}
                   />
                 </div>
+                <div className="pt-4">
+                  <SwitchRow
+                    id={`${ids}-highlighted`}
+                    title={t('highlighted')}
+                    hint={t('highlightedHint')}
+                    checked={draft.highlighted}
+                    onCheckedChange={(highlighted) => setDraft({ highlighted })}
+                  />
+                </div>
               </div>
             </Card>
           </fieldset>
@@ -827,6 +836,7 @@ export function TierBuilder({
               priceToman={price}
               description={draft.description}
               coverUrl={coverUrl}
+              highlighted={draft.highlighted}
               benefits={draft.benefits.map((benefit) => benefit.title)}
             />
             <p className="mt-3.5 text-center text-caption text-muted-foreground">

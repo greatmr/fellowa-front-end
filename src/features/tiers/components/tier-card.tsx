@@ -46,11 +46,19 @@ export function TierCard({ tier, onEdit }: Props) {
             <span className="absolute start-2.5 top-2.5 rounded-sm bg-ink-900/80 px-2 py-0.5 text-micro font-semibold text-white backdrop-blur-xs">
               {t('card.stopped')}
             </span>
+          ) : tier.highlighted ? (
+            <span className="absolute start-2.5 top-2.5 rounded-sm bg-brand-600 px-2 py-0.5 text-micro font-semibold text-white">
+              {t('card.highlighted')}
+            </span>
           ) : null}
         </div>
       ) : tier.archived ? (
         <p className="bg-ink-200/80 px-4 py-1 text-center text-micro font-semibold text-ink-700 dark:bg-white/10 dark:text-ink-200">
           {t('card.stoppedArchived')}
+        </p>
+      ) : tier.highlighted ? (
+        <p className="bg-brand-600 px-4 py-1 text-center text-micro font-semibold text-white">
+          {t('card.highlightedStrip')}
         </p>
       ) : null}
       <div className="flex flex-1 flex-col p-5">

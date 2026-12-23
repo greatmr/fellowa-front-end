@@ -11,6 +11,7 @@ type Props = {
   priceToman: number | null
   description: string
   coverUrl: string | null
+  highlighted?: boolean
   benefits: string[]
   className?: string
 }
@@ -25,6 +26,7 @@ export function TierPreviewCard({
   priceToman,
   description,
   coverUrl,
+  highlighted = false,
   benefits,
   className,
 }: Props) {
@@ -48,7 +50,16 @@ export function TierPreviewCard({
             unoptimized
             className="object-cover"
           />
+          {highlighted ? (
+            <span className="absolute end-2.5 top-2.5 rounded-sm bg-brand-600 px-2 py-0.5 text-micro font-semibold text-white">
+              {t('highlighted')}
+            </span>
+          ) : null}
         </div>
+      ) : highlighted ? (
+        <p className="bg-brand-600 px-3 py-1 text-center text-micro font-semibold text-white">
+          {t('highlightedStrip')}
+        </p>
       ) : null}
       <div className="p-5">
         <h3

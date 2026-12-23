@@ -23,6 +23,7 @@ const tier: Tier = {
   description: 'Monthly support',
   priceToman: 150000,
   chatEnabled: true,
+  highlighted: false,
   capacity: 25,
   cover: { id: coverId, url: `https://cdn.example/${coverId}` },
   benefits: [{ id: 2, title: 'Special posts', roleId: 1 }],

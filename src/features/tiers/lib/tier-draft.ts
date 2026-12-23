@@ -25,6 +25,7 @@ export type TierDraft = {
   /** That cover's URL, saved or uploaded in this session. */
   coverUrl: string | null
   chatEnabled: boolean
+  highlighted: boolean
   capacityEnabled: boolean
   capacity: string
   benefits: DraftBenefit[]
@@ -41,6 +42,7 @@ export function emptyTierDraft(): TierDraft {
     coverId: null,
     coverUrl: null,
     chatEnabled: false,
+    highlighted: false,
     capacityEnabled: false,
     capacity: '',
     benefits: [],
@@ -55,6 +57,7 @@ export function draftFromTier(tier: Tier): TierDraft {
     coverId: tier.cover?.id ?? null,
     coverUrl: tier.cover?.url ?? null,
     chatEnabled: tier.chatEnabled,
+    highlighted: tier.highlighted,
     capacityEnabled: tier.capacity !== null,
     capacity: tier.capacity === null ? '' : String(tier.capacity),
     benefits: tier.benefits.map(({ id, title, roleId }) => ({
@@ -140,6 +143,7 @@ export function payloadFromDraft(
     description: draft.description.trim(),
     price,
     chatEnabled: draft.chatEnabled,
+    highlighted: draft.highlighted,
     tireAdvanced:
       capacity === null
         ? { limitedUser: false }
