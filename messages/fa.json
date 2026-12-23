@@ -921,7 +921,9 @@
     "categoriesLabel": "فیلتر بر اساس دسته‌بندی",
     "allCategories": "همه",
     "clearFilters": "پاک کردن جستجو و فیلترها",
-    "publicTitle": "کاوش کریتورها"
+    "publicTitle": "کاوش کریتورها",
+    "clearSearch": "پاک کردن جستجو",
+    "moreCategories": "مشاهده موضوعات بیشتر"
   },
   "creatorPage": {
     "unnamed": "کریتور بی‌نام",

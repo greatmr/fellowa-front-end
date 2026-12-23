@@ -1,9 +1,15 @@
 'use client'
 
-import { SearchIcon, SearchXIcon, UsersIcon } from 'lucide-react'
+import {
+  ChevronRightIcon,
+  SearchIcon,
+  SearchXIcon,
+  UsersIcon,
+  XIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
@@ -67,6 +73,7 @@ export function ExploreView({
     : null
   const [draft, setDraft] = useState(alias)
   const [syncedAlias, setSyncedAlias] = useState(alias)
+  const strip = useRef<HTMLDivElement>(null)
 
   // The URL is the source of truth for the search, so it survives a reload.
   // When it changes from outside (Back, the sidebar link), the box follows it
@@ -104,6 +111,14 @@ export function ExploreView({
     })
   }
 
+  /** The design's «more topics» button: one step along the strip, toward its end. */
+  function scrollCategories() {
+    const node = strip.current
+    if (!node) return
+    const toward = getComputedStyle(node).direction === 'rtl' ? -1 : 1
+    node.scrollBy({ left: toward * 240, behavior: 'smooth' })
+  }
+
   function clearFilters() {
     setDraft('')
     replaceSearchParams({ q: null, category: null })
@@ -112,48 +127,71 @@ export function ExploreView({
   return (
     <>
       {heading}
-      <p className="text-body text-muted-foreground">{t('description')}</p>
-
-      <div className="relative mt-5">
-        <SearchIcon
-          aria-hidden
-          className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={draft}
-          maxLength={MAX_ALIAS_SEARCH_LENGTH}
-          onChange={(event) => setDraft(event.target.value)}
-          aria-label={t('searchLabel')}
-          placeholder={t('searchPlaceholder')}
-          className="h-12 rounded-full ps-10"
-        />
+      <div className="mx-auto max-w-130">
+        <div className="relative">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4 text-ink-400"
+          />
+          <Input
+            type="search"
+            value={draft}
+            maxLength={MAX_ALIAS_SEARCH_LENGTH}
+            onChange={(event) => setDraft(event.target.value)}
+            aria-label={t('searchLabel')}
+            placeholder={t('searchPlaceholder')}
+            className="bg-ink-50/75 ps-10 pe-9 focus:bg-card dark:bg-ink-800/80 dark:focus:bg-ink-800"
+          />
+          {draft ? (
+            <button
+              type="button"
+              onClick={() => setDraft('')}
+              aria-label={t('clearSearch')}
+              className="absolute inset-y-0 end-2.5 my-auto flex size-6 items-center justify-center rounded-sm text-ink-400 hover:bg-ink-900/5 hover:text-ink-700 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              <XIcon aria-hidden className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {categories.length > 0 ? (
-        <div
-          role="group"
-          aria-label={t('categoriesLabel')}
-          className="mt-4 flex flex-wrap gap-1.5"
-        >
-          {[{ id: null, title: t('allCategories') }, ...categories].map(
-            (category) => {
-              const selected = category.id === categoryId
-              return (
-                <Button
-                  key={category.id ?? 'all'}
-                  type="button"
-                  size="sm"
-                  variant={selected ? 'inverse' : 'outline'}
-                  aria-pressed={selected}
-                  onClick={() => selectCategory(category.id)}
-                  className="h-8 rounded-full px-3.5"
-                >
-                  {category.title}
-                </Button>
-              )
-            }
-          )}
+        <div className="mt-5 flex items-center gap-2">
+          <div
+            ref={strip}
+            role="group"
+            aria-label={t('categoriesLabel')}
+            className="no-scrollbar flex flex-1 items-center gap-2 overflow-x-auto py-0.5"
+          >
+            {[{ id: null, title: t('allCategories') }, ...categories].map(
+              (category) => {
+                const selected = category.id === categoryId
+                return (
+                  <Button
+                    key={category.id ?? 'all'}
+                    type="button"
+                    size="sm"
+                    variant={selected ? 'inverse' : 'outline'}
+                    aria-pressed={selected}
+                    onClick={() => selectCategory(category.id)}
+                    className="shrink-0"
+                  >
+                    {category.title}
+                  </Button>
+                )
+              }
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={t('moreCategories')}
+            onClick={scrollCategories}
+            className="hidden sm:flex"
+          >
+            <ChevronRightIcon aria-hidden className="rtl:rotate-180" />
+          </Button>
         </div>
       ) : null}
 

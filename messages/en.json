@@ -921,7 +921,9 @@
     "categoriesLabel": "Filter by category",
     "allCategories": "All",
     "clearFilters": "Clear search and filters",
-    "publicTitle": "Explore creators"
+    "publicTitle": "Explore creators",
+    "clearSearch": "Clear search",
+    "moreCategories": "Show more topics"
   },
   "creatorPage": {
     "unnamed": "Unnamed creator",
