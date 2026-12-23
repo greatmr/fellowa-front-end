@@ -34,11 +34,22 @@ type ReaderPostBase = {
 
 export type ReaderFile = { id: number; url: string | null }
 
+/** One image or video of a gallery post, in the owner's order (BE-CONT-19). */
+export type ReaderGalleryItem = {
+  id: number
+  kind: 'image' | 'video'
+  url: string | null
+  playbackUrl: string | null
+  caption: string | null
+}
+
 export type FullReaderPost = ReaderPostBase & {
   access: 'FULL'
   /** `text` in its `bodyFormat` (Q-83); `null` without a body. */
   body: PostBody | null
   images: ReaderFile[]
+  /** Images and videos in order with captions; `[]` from an older server. */
+  gallery: ReaderGalleryItem[]
   attachments: ReaderFile[]
   links: { id: number; url: string | null }[]
   /**

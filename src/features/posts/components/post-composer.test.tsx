@@ -999,7 +999,12 @@ describe('PostComposer', () => {
       )
       mocks.mediaPending = false
       act(() => {
-        options.onSuccess({ id: 70, name: 'clip.mp4', playbackUrl: null })
+        options.onSuccess({
+          id: 70,
+          name: 'clip.mp4',
+          playbackUrl: null,
+          coverUrl: null,
+        })
         options.onSettled()
       })
       expect(await screen.findByText('clip.mp4')).toBeInTheDocument()
@@ -1120,7 +1125,9 @@ describe('PostComposer', () => {
       renderComposer(
         ownerPost({
           type: 'video',
-          videos: [{ id: 70, name: 'clip.mp4', playbackUrl: null }],
+          videos: [
+            { id: 70, name: 'clip.mp4', playbackUrl: null, coverUrl: null },
+          ],
         })
       )
       expect(screen.getByText('clip.mp4')).toBeInTheDocument()
@@ -1141,7 +1148,9 @@ describe('PostComposer', () => {
       const { unmount } = renderComposer(
         ownerPost({
           type: 'video',
-          videos: [{ id: 70, name: 'clip.mp4', playbackUrl: url }],
+          videos: [
+            { id: 70, name: 'clip.mp4', playbackUrl: url, coverUrl: null },
+          ],
         })
       )
       const saved = screen.getByLabelText('Video: clip.mp4')
@@ -1171,7 +1180,9 @@ describe('PostComposer', () => {
       const { container } = renderComposer(
         ownerPost({
           type: 'video',
-          videos: [{ id: 70, name: 'clip.mp4', playbackUrl: null }],
+          videos: [
+            { id: 70, name: 'clip.mp4', playbackUrl: null, coverUrl: null },
+          ],
         })
       )
       expect(container.querySelector('video, audio')).toBeNull()
@@ -1249,6 +1260,7 @@ describe('PostComposer', () => {
           id: 70,
           name: 'clip.mp4',
           playbackUrl: null,
+          coverUrl: null,
         })
       )
       expect(
@@ -1262,7 +1274,9 @@ describe('PostComposer', () => {
           ownerPost({
             type: 'video',
             publishedAt: null,
-            videos: [{ id: 70, name: 'clip.mp4', playbackUrl: null }],
+            videos: [
+              { id: 70, name: 'clip.mp4', playbackUrl: null, coverUrl: null },
+            ],
           })
         )
       )
@@ -1487,6 +1501,7 @@ describe('PostComposer', () => {
           id: 70,
           name: 'clip.mp4',
           playbackUrl: null,
+          coverUrl: null,
         })
         ;(options.onSettled as () => void)()
       })

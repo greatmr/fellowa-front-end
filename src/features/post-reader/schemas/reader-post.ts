@@ -63,6 +63,18 @@ const fullSchema = z.object({
   access: z.literal('FULL'),
   text: z.string().nullable(),
   images: z.array(file),
+  /** BE-CONT-19: images and videos in the owner's order; absent from older servers. */
+  gallery: z
+    .array(
+      z.object({
+        id,
+        kind: z.enum(['image', 'video']),
+        url: z.string().nullish(),
+        playbackUrl: z.string().nullish(),
+        caption: z.string().nullish(),
+      })
+    )
+    .optional(),
   attachments: z.array(file),
   links: z.array(z.object({ id, link: z.string().nullable() })),
   /** BE-CONT-16 `playbackUrl`: `null` for Arvan, absent from older servers. */
@@ -123,6 +135,13 @@ export function parseReaderPost(value: unknown): ReaderPost {
         images: raw.images.map((f) => ({
           id: f.id,
           url: httpUrlOrNull(f.url),
+        })),
+        gallery: (raw.gallery ?? []).map((item) => ({
+          id: item.id,
+          kind: item.kind,
+          url: httpUrlOrNull(item.url),
+          playbackUrl: httpUrlOrNull(item.playbackUrl),
+          caption: item.caption?.trim() ? item.caption : null,
         })),
         attachments: raw.attachments.map((f) => ({
           id: f.id,

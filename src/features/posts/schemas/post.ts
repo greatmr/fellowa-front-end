@@ -21,6 +21,10 @@ export const MAX_POST_TITLE = 200
 export const PAYWALL_POSITION_MAX = 2_147_483_647
 /** `PollOptionItemDto.option` @MaxLength(160), `poll_option.label` varchar(160). */
 export const MAX_POLL_OPTION = 160
+/** `CreateGalleryContentDto.items` @ArrayMaxSize. */
+export const MAX_GALLERY_ITEMS = 20
+/** `GalleryItemDto.caption` @MaxLength. */
+export const MAX_MEDIA_CAPTION = 300
 /** `InitUploadDto.fileName` @MaxLength(255), `post_media.file_name`. */
 export const MAX_UPLOAD_FILE_NAME = 255
 
@@ -45,9 +49,20 @@ const rawFileSchema = z.object({ id, url: z.string().nullable() })
 const rawCloudMediaSchema = z.object({
   id,
   fileNameCloud: z.string().nullable(),
+  // BE-CONT-19: a video's thumbnail, an audio's cover; absent from an older server.
+  coverUrl: z.string().nullish(),
   // BE-CONT-16: the object-storage URL, `null` for an Arvan asset; absent
   // from a server older than it.
   playbackUrl: z.string().nullish(),
+})
+
+const rawGalleryItemSchema = z.object({
+  id,
+  kind: z.enum(['image', 'video']),
+  url: z.string().nullish(),
+  playbackUrl: z.string().nullish(),
+  coverUrl: z.string().nullish(),
+  caption: z.string().nullish(),
 })
 
 const rawPollSchema = z.object({
@@ -68,6 +83,8 @@ const rawPostSchema = z.object({
     textPreview: z.string().nullish(),
   }),
   images: z.array(rawFileSchema),
+  // BE-CONT-19; absent from a server older than it.
+  gallery: z.array(rawGalleryItemSchema).optional(),
   attachments: z.array(rawFileSchema),
   videos: z.array(rawCloudMediaSchema),
   audios: z.array(rawCloudMediaSchema),
@@ -95,6 +112,7 @@ const toMedia = (media: z.infer<typeof rawCloudMediaSchema>): PostMedia => ({
   id: media.id,
   name: media.fileNameCloud,
   playbackUrl: httpUrlOrNull(media.playbackUrl),
+  coverUrl: httpUrlOrNull(media.coverUrl),
 })
 
 function toPost(raw: RawPost): OwnerPost {
@@ -113,6 +131,16 @@ function toPost(raw: RawPost): OwnerPost {
     textPreview: raw.visibility.textPreview ?? null,
     dateEarly: raw.visibility.dateEarly ?? null,
     images: raw.images.map(toFile),
+    gallery: (raw.gallery ?? []).map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      url: httpUrlOrNull(item.url),
+      playbackUrl: httpUrlOrNull(item.playbackUrl),
+      coverUrl: httpUrlOrNull(item.coverUrl),
+      caption: item.caption ?? null,
+      name:
+        raw.videos.find((video) => video.id === item.id)?.fileNameCloud ?? null,
+    })),
     attachments: raw.attachments.map(toFile),
     videos: raw.videos.map(toMedia),
     audios: raw.audios.map(toMedia),
@@ -186,6 +214,7 @@ export function parseFinalizedMedia(value: unknown): PostMedia {
     id: data.id,
     name: data.fileNameCloud ?? null,
     playbackUrl: httpUrlOrNull(data.playbackUrl),
+    coverUrl: null,
   }
 }
 
@@ -230,6 +259,19 @@ export const postWriteSchema = z
     imageIds: z.array(id).optional(),
     videoId: id.optional(),
     audioId: id.optional(),
+    coverId: id.nullable().optional(),
+    items: z
+      .array(
+        z
+          .object({
+            mediaId: id,
+            caption: z.string().max(MAX_MEDIA_CAPTION).nullable(),
+            coverId: id.nullable().optional(),
+          })
+          .strict()
+      )
+      .max(MAX_GALLERY_ITEMS)
+      .optional(),
     options: z
       .array(
         z
@@ -247,7 +289,14 @@ export const postWriteSchema = z
   })
   .strict()
 
-const writeKindSchema = z.enum(['text', 'image', 'video', 'audio', 'poll'])
+const writeKindSchema = z.enum([
+  'text',
+  'image',
+  'video',
+  'audio',
+  'poll',
+  'gallery',
+])
 
 const pollKeys = ['options', 'typeSelect', 'endDataPublished'] as const
 
@@ -259,6 +308,9 @@ function keysFitKind(
   if (kind !== 'image' && payload.imageIds) return false
   if (kind !== 'video' && payload.videoId !== undefined) return false
   if (kind !== 'audio' && payload.audioId !== undefined) return false
+  if (kind !== 'audio' && payload.coverId !== undefined) return false
+  if (kind !== 'gallery' && payload.items !== undefined) return false
+  if (kind === 'gallery' && payload.items === undefined) return false
   const hasPollKeys = pollKeys.some((key) => payload[key] !== undefined)
   if (kind !== 'poll') return !hasPollKeys
   return payload.options !== undefined

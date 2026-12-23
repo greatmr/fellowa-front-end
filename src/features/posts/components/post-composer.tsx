@@ -9,7 +9,6 @@ import {
   Headphones,
   ImageIcon,
   Trash2,
-  Video,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -25,21 +24,19 @@ import {
 import { PostAccessPanel } from '@/features/posts/components/post-access-panel'
 import { PostAttachments } from '@/features/posts/components/post-attachments'
 import { PostCollectionsField } from '@/features/posts/components/post-collections-field'
-import { PostImagesField } from '@/features/posts/components/post-images-field'
+import { PostGalleryField } from '@/features/posts/components/post-gallery-field'
 import { PostMediaField } from '@/features/posts/components/post-media-field'
 import { PostPollField } from '@/features/posts/components/post-poll-field'
 import { PostsAliasNotice } from '@/features/posts/components/posts-alias-notice'
 import { useAttachmentQueue } from '@/features/posts/hooks/use-attachment-queue'
-import type {
-  MediaFileKind,
-  MediaPickerHandle,
-} from '@/features/posts/lib/media-picker'
+import type { MediaPickerHandle } from '@/features/posts/lib/media-picker'
 import { MEDIA_TYPES_BY_KIND } from '@/features/posts/lib/media-upload-limits'
 import {
   draftFromPost,
   draftProblems,
   emptyPoll,
   emptyPostDraft,
+  galleryFromPost,
   savedUpload,
   saveInputFromDraft,
   type PostDraft,
@@ -47,7 +44,6 @@ import {
   type SaveIntent,
 } from '@/features/posts/lib/post-draft'
 import { NO_PAGE, postErrorKey } from '@/features/posts/lib/post-errors'
-import { POST_IMAGE_TYPES } from '@/features/posts/lib/upload-limits'
 import { MAX_POST_TITLE } from '@/features/posts/schemas/post'
 import type { OwnerPost } from '@/features/posts/types/post'
 import { Link, useRouter } from '@/i18n/navigation'
@@ -82,18 +78,17 @@ const PostBodyEditor = dynamic(
 )
 
 const mediaChoices = [
-  { kind: 'image', Icon: ImageIcon },
-  { kind: 'video', Icon: Video },
+  { kind: 'gallery', Icon: ImageIcon },
   { kind: 'audio', Icon: Headphones },
   { kind: 'poll', Icon: BarChart2 },
 ] as const
 
-const pickerTypes: Record<MediaFileKind, readonly string[]> = {
-  image: POST_IMAGE_TYPES,
-  video: MEDIA_TYPES_BY_KIND.video,
+// Only the audio block opens the native picker from its chooser; the gallery
+// has its own two upload buttons.
+const pickerTypes: Record<'audio', readonly string[]> = {
   audio: MEDIA_TYPES_BY_KIND.audio,
 }
-const fileKinds = Object.keys(pickerTypes) as MediaFileKind[]
+const fileKinds = Object.keys(pickerTypes) as (keyof typeof pickerTypes)[]
 
 /**
  * The composer (presentation `ComposerView` @ d843c3b): title, rich-text body
@@ -155,7 +150,7 @@ export function PostComposer({ viewerId, saved }: Props) {
   // The chooser opens the native picker inside its own click (as the design
   // does), so these inputs stay mounted when the chooser gives way to the
   // block; the picked file goes to the block through its handle.
-  const pickers = useRef<Partial<Record<MediaFileKind, HTMLInputElement>>>({})
+  const pickers = useRef<Partial<Record<'audio', HTMLInputElement>>>({})
   const mediaBlock = useRef<MediaPickerHandle>(null)
   const attachments = useAttachmentQueue(viewerId, {
     keepSent: saved === null,
@@ -171,7 +166,7 @@ export function PostComposer({ viewerId, saved }: Props) {
   const canChooseMedia =
     (saved === null || saved.type === 'text') &&
     !draft.upload?.attached &&
-    !draft.images.some((image) => image.attached)
+    !draft.gallery.some((item) => item.attached)
   const choices = mediaChoices.filter(
     (choice) => saved === null || choice.kind !== 'poll'
   )
@@ -188,17 +183,17 @@ export function PostComposer({ viewerId, saved }: Props) {
 
   function chooseMedia(media: PostMediaKind | null) {
     // Leaving a block drops what it held and was not saved (FQ-30).
-    setDraft({ media, images: [], upload: null, poll: emptyPoll() })
+    setDraft({ media, gallery: [], upload: null, poll: emptyPoll() })
     setCheckedFor(null)
   }
 
   function pickMedia(media: PostMediaKind) {
     chooseMedia(media)
     // Synchronously, while the click still counts as a user gesture.
-    if (media !== 'poll') pickers.current[media]?.click()
+    if (media === 'audio') pickers.current.audio?.click()
   }
 
-  function picked(kind: MediaFileKind, event: ChangeEvent<HTMLInputElement>) {
+  function picked(kind: 'audio', event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
     // Only the block the picker was opened for takes the file; one that
@@ -307,7 +302,7 @@ export function PostComposer({ viewerId, saved }: Props) {
     }
     setDraftState((current) => ({
       ...current,
-      images: post.images.map((image) => ({ ...image, attached: true })),
+      gallery: galleryFromPost(post),
       upload: savedUpload(post) ?? current.upload,
       // Saved as free, the post lost its tier links: nothing to keep.
       tiers:
@@ -512,19 +507,18 @@ export function PostComposer({ viewerId, saved }: Props) {
               ) : null}
               {draft.media === null ? null : (
                 <div className="mt-5 grid gap-2">
-                  {draft.media === 'image' ? (
-                    <PostImagesField
+                  {draft.media === 'gallery' ? (
+                    <PostGalleryField
                       viewerId={viewerId}
-                      images={draft.images}
+                      items={draft.gallery}
                       onUpdate={(update) =>
                         setDraftState((current) => ({
                           ...current,
-                          images: update(current.images),
+                          gallery: update(current.gallery),
                         }))
                       }
                       onNoPage={() => setNoPage(true)}
                       onSessionExpired={sessionExpired}
-                      ref={mediaBlock}
                     />
                   ) : draft.media === 'poll' ? (
                     <PostPollField

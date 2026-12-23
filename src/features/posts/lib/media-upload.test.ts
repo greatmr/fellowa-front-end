@@ -38,6 +38,7 @@ function steps(): MediaUploadSteps & {
       id: 70,
       name: 'clip.mp4',
       playbackUrl: null,
+      coverUrl: null,
     })),
   }
 }
@@ -69,7 +70,12 @@ describe('uploadMediaFile', () => {
       uploadToken: 'upload-token',
     })
     expect(progress).toEqual([0, 10, 20, 25, 25])
-    expect(media).toEqual({ id: 70, name: 'clip.mp4', playbackUrl: null })
+    expect(media).toEqual({
+      id: 70,
+      name: 'clip.mp4',
+      playbackUrl: null,
+      coverUrl: null,
+    })
   })
 
   it('stops between chunks when cancelled, and never finalizes', async () => {
