@@ -58,6 +58,7 @@ import {
   PostConfirmDialog,
   type ConfirmKind,
 } from '@/features/posts/components/post-confirm-dialog'
+import { PostListSkeleton } from '@/features/posts/components/post-skeletons'
 import { PostsAliasNotice } from '@/features/posts/components/posts-alias-notice'
 import { isEditableType, statusInput } from '@/features/posts/lib/post-draft'
 import { postErrorKey } from '@/features/posts/lib/post-errors'
@@ -369,9 +370,7 @@ export function PostsManager({ viewerId }: { viewerId: number }) {
         }
       />
     ) : (
-      <p role="status" className="py-12 text-center text-muted-foreground">
-        {tCommon('loading')}
-      </p>
+      <PostListSkeleton />
     )
   } else {
     const counts = tabCounts(posts.data)

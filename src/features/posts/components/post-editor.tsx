@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/common/error-state'
 import { Button } from '@/components/ui/button'
 import { usePostQuery } from '@/features/posts/api/post-hooks'
 import { PostComposer } from '@/features/posts/components/post-composer'
+import { PostComposerSkeleton } from '@/features/posts/components/post-skeletons'
 import { isEditableType } from '@/features/posts/lib/post-draft'
 import { postErrorKey } from '@/features/posts/lib/post-errors'
 import { Link } from '@/i18n/navigation'
@@ -72,9 +73,5 @@ export function PostEditor({
       />
     )
   }
-  return (
-    <p role="status" className="py-12 text-center text-muted-foreground">
-      {tCommon('loading')}
-    </p>
-  )
+  return <PostComposerSkeleton />
 }
