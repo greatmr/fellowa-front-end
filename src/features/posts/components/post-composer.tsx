@@ -8,8 +8,8 @@ import {
   BarChart2,
   Headphones,
   ImageIcon,
+  Trash2,
   Video,
-  X,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -450,87 +450,106 @@ export function PostComposer({ viewerId, saved }: Props) {
               editable={created === null}
               onChange={(parts) => setDraft(parts)}
             />
-            {draft.media === null ? (
-              <section aria-labelledby={`${ids}-media`} className="grid gap-3">
+            <Card
+              aria-labelledby={`${ids}-media`}
+              className="gap-0 p-5"
+              role="group"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
                 <div>
                   <h2
                     id={`${ids}-media`}
-                    className="text-body font-semibold text-foreground"
+                    className="text-body font-bold text-foreground"
                   >
                     {t('mediaChoice.title')}
                   </h2>
-                  <p className="mt-1 text-label text-muted-foreground">
+                  <p className="mt-0.5 text-label text-muted-foreground">
                     {t('mediaChoice.hint')}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {choices.map(({ kind, Icon }) => (
-                    <Button
-                      key={kind}
-                      type="button"
-                      variant="outline"
-                      onClick={() => pickMedia(kind)}
-                    >
-                      <Icon aria-hidden />
-                      {t(`mediaChoice.${kind}`)}
-                    </Button>
-                  ))}
-                </div>
-              </section>
-            ) : (
-              <div className="grid gap-2">
-                {draft.media === 'image' ? (
-                  <PostImagesField
-                    viewerId={viewerId}
-                    images={draft.images}
-                    onUpdate={(update) =>
-                      setDraftState((current) => ({
-                        ...current,
-                        images: update(current.images),
-                      }))
-                    }
-                    onNoPage={() => setNoPage(true)}
-                    onSessionExpired={sessionExpired}
-                    ref={mediaBlock}
-                  />
-                ) : draft.media === 'poll' ? (
-                  <PostPollField
-                    poll={draft.poll}
-                    onChange={(poll) => setDraft({ poll })}
-                    showRequired={problems.includes('poll')}
-                  />
-                ) : (
-                  <PostMediaField
-                    key={draft.media}
-                    viewerId={viewerId}
-                    kind={draft.media}
-                    upload={draft.upload}
-                    onUploaded={(upload) =>
-                      setDraftState((current) => ({ ...current, upload }))
-                    }
-                    onNoPage={() => setNoPage(true)}
-                    onSessionExpired={sessionExpired}
-                    showRequired={problems.includes('media')}
-                    ref={mediaBlock}
-                  />
-                )}
-                {/* After the block, so the upload area and its progress come
-                    first and the remove chip never sits ahead of them. */}
-                {canChooseMedia ? (
+                {draft.media !== null && canChooseMedia ? (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     disabled={busy}
-                    className="justify-self-end"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => chooseMedia(null)}
                   >
-                    <X aria-hidden />
+                    <Trash2 aria-hidden />
                     {t(`mediaChoice.remove.${draft.media}`)}
                   </Button>
                 ) : null}
               </div>
-            )}
+              {canChooseMedia ? (
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {choices.map(({ kind, Icon }) => {
+                    const active = draft.media === kind
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={busy}
+                        onClick={() => {
+                          if (!active) pickMedia(kind)
+                        }}
+                        className={cn(
+                          'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2.5 py-3 text-label font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                          active
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'bg-card text-muted-foreground hover:border-foreground/25 hover:text-foreground'
+                        )}
+                      >
+                        <Icon aria-hidden className="size-4" />
+                        <span className="truncate">
+                          {t(`mediaChoice.${kind}`)}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
+              {draft.media === null ? null : (
+                <div className="mt-5 grid gap-2">
+                  {draft.media === 'image' ? (
+                    <PostImagesField
+                      viewerId={viewerId}
+                      images={draft.images}
+                      onUpdate={(update) =>
+                        setDraftState((current) => ({
+                          ...current,
+                          images: update(current.images),
+                        }))
+                      }
+                      onNoPage={() => setNoPage(true)}
+                      onSessionExpired={sessionExpired}
+                      ref={mediaBlock}
+                    />
+                  ) : draft.media === 'poll' ? (
+                    <PostPollField
+                      poll={draft.poll}
+                      onChange={(poll) => setDraft({ poll })}
+                      showRequired={problems.includes('poll')}
+                    />
+                  ) : (
+                    <PostMediaField
+                      key={draft.media}
+                      viewerId={viewerId}
+                      kind={draft.media}
+                      upload={draft.upload}
+                      onUploaded={(upload) =>
+                        setDraftState((current) => ({ ...current, upload }))
+                      }
+                      onNoPage={() => setNoPage(true)}
+                      onSessionExpired={sessionExpired}
+                      showRequired={problems.includes('media')}
+                      ref={mediaBlock}
+                    />
+                  )}
+                </div>
+              )}
+            </Card>
             {fileKinds.map((kind) => (
               <input
                 key={kind}
