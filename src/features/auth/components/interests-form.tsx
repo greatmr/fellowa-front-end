@@ -201,7 +201,6 @@ export function InterestsForm({
         <div className="pt-4">
           <Button
             type="submit"
-            variant="inverse"
             size="lg"
             className="h-12 w-full rounded-xl"
             disabled={pickedIds.length === 0 || pending}

@@ -220,7 +220,6 @@ export function VerificationForm({
           <Button
             type="submit"
             size="lg"
-            variant="inverse"
             className="w-full"
             disabled={disabled || locked}
           >

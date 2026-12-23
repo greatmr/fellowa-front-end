@@ -1252,7 +1252,16 @@
     "save": "Save",
     "saving": "Saving…",
     "saveFailed": "That didn't save. Try again.",
-    "sessionExpired": "Your session ended. Sign in again."
+    "sessionExpired": "Your session ended. Sign in again.",
+    "publicPage": {
+      "title": "Public page display settings",
+      "description": "Control which details visitors see on your public page.",
+      "statsLabel": "Show page stats (members and followers)",
+      "statsHint": "On by default. When off, the member and follower counts are hidden on your public page.",
+      "statsAria": "Show public page stats",
+      "statsOn": "Public page stats are now shown.",
+      "statsOff": "Public page stats are now hidden from visitors."
+    }
   },
   "publicLayout": {
     "home": "Fellowa home",

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { FirstPasswordForm } from '@/features/settings/components/first-password-form'
 import { PasswordForm } from '@/features/settings/components/password-form'
+import { PublicPageSettings } from '@/features/settings/components/public-page-settings'
 import { PersonalForm } from '@/features/settings/components/personal-form'
 import type {
   PasswordState,
@@ -31,6 +32,7 @@ export function SettingsView({
   isVerified,
   personal,
   password,
+  showPublicStats = null,
   heading,
 }: {
   viewerId: number
@@ -40,6 +42,8 @@ export function SettingsView({
   isVerified: boolean
   personal: PersonalDetails
   password: PasswordState
+  /** `null`: no page, or not readable. */
+  showPublicStats?: boolean | null
   heading: ReactNode
 }) {
   const t = useTranslations('settings')
@@ -120,6 +124,15 @@ export function SettingsView({
               </Button>
             </div>
           )}
+        </Section>
+      )}
+
+      {showPublicStats === null ? null : (
+        <Section
+          title={t('publicPage.title')}
+          description={t('publicPage.description')}
+        >
+          <PublicPageSettings viewerId={viewerId} initial={showPublicStats} />
         </Section>
       )}
 

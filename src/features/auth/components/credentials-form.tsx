@@ -170,13 +170,7 @@ export function CredentialsForm({
             />
           </fieldset>
           {!pending && <AuthFeedback state={state} returnTo={returnTo} />}
-          <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-            variant="inverse"
-            disabled={pending}
-          >
+          <Button type="submit" className="w-full" size="lg" disabled={pending}>
             {pending && (
               <LoaderCircleIcon
                 className="animate-spin motion-reduce:animate-none"
