@@ -103,6 +103,7 @@ const tiers: CreatorTier[] = [
     description: 'Monthly support',
     priceToman: 50000,
     coverUrl: 'https://cdn.test/tier.png',
+    highlighted: false,
     benefits: [{ id: 2, title: 'Early posts' }],
   },
 ]

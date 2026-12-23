@@ -57,6 +57,8 @@ export type CreatorTier = {
   /** Integer Toman as stored by the backend; display only. */
   priceToman: number
   coverUrl: string | null
+  /** BE-TIER-10: the owner's «recommended» mark; `false` from an older server. */
+  highlighted: boolean
   benefits: { id: number; title: string }[]
 }
 

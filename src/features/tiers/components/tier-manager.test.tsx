@@ -15,6 +15,9 @@ const saved: Tier = {
   description: 'Monthly support',
   priceToman: 150000,
   chatEnabled: false,
+  highlighted: false,
+  yearlyDiscountPercent: null,
+  yearlyPrice: null,
   capacity: null,
   cover: null,
   benefits: [

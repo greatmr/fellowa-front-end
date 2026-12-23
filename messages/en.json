@@ -572,7 +572,9 @@
       "members": "{count} current members",
       "perMonth": "/ month",
       "stopped": "Enrolment stopped",
-      "stoppedArchived": "Enrolment stopped (archived)"
+      "stoppedArchived": "Enrolment stopped (archived)",
+      "highlighted": "Recommended",
+      "highlightedStrip": "Most recommended tier"
     },
     "builder": {
       "back": "Back to tiers",
@@ -624,7 +626,8 @@
         "title": "Enter a name for the tier.",
         "priceMinimum": "The monthly price must be at least {amount}.",
         "capacity": "Enter the member limit as a whole number above zero.",
-        "benefits": "Every benefit needs a title of up to {max} characters."
+        "benefits": "Every benefit needs a title of up to {max} characters.",
+        "yearlyDiscount": "The discount must be between 1% and 50%."
       },
       "saveError": "Could not save this tier. Try again.",
       "sessionExpired": "Your session has ended. Sign in again.",
@@ -642,7 +645,15 @@
       "reopen": "Reopen enrolment",
       "reopenedToast": "Enrolment for “{title}” is open again",
       "reopenError": "Could not reopen enrolment. Try again.",
-      "reopenBelowMinimum": "The saved price of this tier is below {amount}. Correct and save the price, then reopen enrolment."
+      "reopenBelowMinimum": "The saved price of this tier is below {amount}. Correct and save the price, then reopen enrolment.",
+      "highlighted": "Show as the recommended tier",
+      "highlightedHint": "This tier's card stands out with a frame and a badge on the public page.",
+      "yearly": "Yearly subscription",
+      "yearlyHint": "Each tier can have its own yearly discount.",
+      "yearlyDiscount": "Yearly discount",
+      "yearlyRange": "1% to 50%",
+      "yearlyPresets": "Suggested:",
+      "yearlyTotal": "Yearly total (Toman)"
     },
     "preview": {
       "title": "Tier card preview",
@@ -651,7 +662,9 @@
       "perMonth": "/ month",
       "join": "Join",
       "benefitsEmpty": "Benefits you add appear here",
-      "footer": "This card appears at this size on your public page."
+      "footer": "This card appears at this size on your public page.",
+      "highlighted": "Recommended",
+      "highlightedStrip": "Recommended tier"
     },
     "picker": {
       "catalogTitle": "Add a new benefit",
@@ -1195,7 +1208,8 @@
     },
     "noLinks": "This page has no external links.",
     "tiersBarHint": "Go to Tiers to add a new tier or change a price.",
-    "addLinks": "Add social links"
+    "addLinks": "Add social links",
+    "tierHighlighted": "Most popular"
   },
   "settings": {
     "account": {

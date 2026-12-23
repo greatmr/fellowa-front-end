@@ -25,13 +25,22 @@ export type TierDraft = {
   /** That cover's URL, saved or uploaded in this session. */
   coverUrl: string | null
   chatEnabled: boolean
+  highlighted: boolean
+  yearlyEnabled: boolean
+  /** As typed; a whole percent, 1 to 50. */
+  yearlyDiscount: string
   capacityEnabled: boolean
   capacity: string
   benefits: DraftBenefit[]
 }
 
 export type TierDraftError =
-  'title' | 'price' | 'priceMinimum' | 'capacity' | 'benefits'
+  | 'title'
+  | 'price'
+  | 'priceMinimum'
+  | 'yearlyDiscount'
+  | 'capacity'
+  | 'benefits'
 
 export function emptyTierDraft(): TierDraft {
   return {
@@ -41,6 +50,9 @@ export function emptyTierDraft(): TierDraft {
     coverId: null,
     coverUrl: null,
     chatEnabled: false,
+    highlighted: false,
+    yearlyEnabled: false,
+    yearlyDiscount: '',
     capacityEnabled: false,
     capacity: '',
     benefits: [],
@@ -55,6 +67,12 @@ export function draftFromTier(tier: Tier): TierDraft {
     coverId: tier.cover?.id ?? null,
     coverUrl: tier.cover?.url ?? null,
     chatEnabled: tier.chatEnabled,
+    highlighted: tier.highlighted,
+    yearlyEnabled: tier.yearlyDiscountPercent !== null,
+    yearlyDiscount:
+      tier.yearlyDiscountPercent === null
+        ? ''
+        : String(tier.yearlyDiscountPercent),
     capacityEnabled: tier.capacity !== null,
     capacity: tier.capacity === null ? '' : String(tier.capacity),
     benefits: tier.benefits.map(({ id, title, roleId }) => ({
@@ -64,6 +82,10 @@ export function draftFromTier(tier: Tier): TierDraft {
     })),
   }
 }
+
+/** FQ-61: the discount the yearly switch starts at, and the quick picks (presentation). */
+export const DEFAULT_YEARLY_DISCOUNT = 20
+export const YEARLY_DISCOUNT_SHORTCUTS = [10, 15, 20, 25, 30] as const
 
 /** A whole number typed with any digits and group separators, or null. */
 function wholeNumber(value: string, max: number): number | null {
@@ -78,6 +100,11 @@ function wholeNumber(value: string, max: number): number | null {
 /** The typed price as integer Toman, or null. Reads the input; computes nothing. */
 export function draftPrice(value: string): number | null {
   return wholeNumber(value, MAX_TIER_PRICE_TOMAN)
+}
+
+/** The typed yearly discount percent (1 to 50), or null. */
+export function draftYearlyDiscount(value: string): number | null {
+  return wholeNumber(value, 50)
 }
 
 /** The typed member limit, or null. */
@@ -101,6 +128,12 @@ export function draftErrors(
   if (price === null) errors.push('price')
   else if (price < MIN_TIER_PRICE_TOMAN && price !== savedPrice) {
     errors.push('priceMinimum')
+  }
+  if (
+    draft.yearlyEnabled &&
+    draftYearlyDiscount(draft.yearlyDiscount) === null
+  ) {
+    errors.push('yearlyDiscount')
   }
   if (draft.capacityEnabled && draftCapacity(draft.capacity) === null) {
     errors.push('capacity')
@@ -140,6 +173,10 @@ export function payloadFromDraft(
     description: draft.description.trim(),
     price,
     chatEnabled: draft.chatEnabled,
+    highlighted: draft.highlighted,
+    yearlyDiscountPercent: draft.yearlyEnabled
+      ? draftYearlyDiscount(draft.yearlyDiscount)
+      : null,
     tireAdvanced:
       capacity === null
         ? { limitedUser: false }

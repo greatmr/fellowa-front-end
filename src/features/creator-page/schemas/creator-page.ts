@@ -66,6 +66,7 @@ const rawTierSchema = z.object({
   description: z.string().nullable(),
   price: z.union([z.number(), z.string()]),
   cover: url,
+  highlighted: z.boolean().optional(),
   benefits: z.array(z.object({ id, title: z.string() })),
 })
 
@@ -199,6 +200,7 @@ export function parseCreatorTiers(value: unknown): CreatorTier[] {
       description: raw.description,
       priceToman,
       coverUrl: raw.cover,
+      highlighted: raw.highlighted ?? false,
       benefits: raw.benefits,
     }
   })

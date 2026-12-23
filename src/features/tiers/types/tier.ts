@@ -13,6 +13,12 @@ export type Tier = {
   priceToman: number
   /** Q-69: whether this tier's members may chat with the page owner. */
   chatEnabled: boolean
+  /** BE-TIER-10: the owner's «recommended» mark; `false` from a server older than that. */
+  highlighted: boolean
+  /** BE-TIER-11, FQ-61: whole percent 1–50, `null` = no yearly plan. */
+  yearlyDiscountPercent: number | null
+  /** Server-computed integer Toman for twelve months; shown, never derived here. */
+  yearlyPrice: number | null
   /** `tier.capacity_limit`; `null` is unlimited (O-19). */
   capacity: number | null
   /** `GET /tire` `cover` `{id, url}` (`url` since BE-TIER-07); `null` for none. */
@@ -72,6 +78,9 @@ export type CreateTierPayload = {
   description?: string
   price: number
   chatEnabled?: boolean
+  highlighted?: boolean
+  /** `null` clears the yearly plan; left out keeps it. */
+  yearlyDiscountPercent?: number | null
   tireAdvanced?: TierAdvancedPayload
   benefits?: TierBenefitPayload[]
   /** The id `POST /tire/cover` returned; left out for no cover. */
