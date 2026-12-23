@@ -24,6 +24,8 @@ const tier: Tier = {
   priceToman: 150000,
   chatEnabled: true,
   highlighted: false,
+  yearlyDiscountPercent: null,
+  yearlyPrice: null,
   capacity: 25,
   cover: { id: coverId, url: `https://cdn.example/${coverId}` },
   benefits: [{ id: 2, title: 'Special posts', roleId: 1 }],

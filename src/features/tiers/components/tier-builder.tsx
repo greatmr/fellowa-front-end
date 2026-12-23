@@ -53,7 +53,10 @@ import {
   coverChange,
   coverForCreate,
   draftErrors,
+  DEFAULT_YEARLY_DISCOUNT,
+  YEARLY_DISCOUNT_SHORTCUTS,
   draftPrice,
+  draftYearlyDiscount,
   moveBenefit,
   payloadFromDraft,
   priceChange,
@@ -166,6 +169,15 @@ export function TierBuilder({
   const archived = saved?.archived === true
   const minimum = formatMoney(MIN_TIER_PRICE_TOMAN)
   const priceWords = price === null ? '' : moneyInWords(price)
+  // The server's own figure, shown only while it still matches what is typed;
+  // an edited price or percent has no yearly total until it is saved.
+  const yearlyTotalShown =
+    saved &&
+    saved.yearlyPrice !== null &&
+    saved.yearlyDiscountPercent === draftYearlyDiscount(draft.yearlyDiscount) &&
+    saved.priceToman === price
+      ? saved.yearlyPrice
+      : null
   // One box above the bottom buttons, as the design has it: the first reason
   // the draft cannot be saved, or the server's price refusal.
   const firstError = visibleErrors[0] ?? (serverPriceMinimum && 'priceMinimum')
@@ -174,11 +186,13 @@ export function TierBuilder({
       ? t('errors.title')
       : firstError === 'price' || firstError === 'priceMinimum'
         ? t('errors.priceMinimum', { amount: minimum })
-        : firstError === 'capacity'
-          ? t('errors.capacity')
-          : firstError === 'benefits'
-            ? t('errors.benefits', { max: MAX_BENEFIT_TITLE })
-            : null
+        : firstError === 'yearlyDiscount'
+          ? t('errors.yearlyDiscount')
+          : firstError === 'capacity'
+            ? t('errors.capacity')
+            : firstError === 'benefits'
+              ? t('errors.benefits', { max: MAX_BENEFIT_TITLE })
+              : null
   // Display only: the limit in megabytes (1 MB = 1024 × 1024 bytes).
   const maxCoverSize = format.number(MAX_TIER_COVER_BYTES / (1024 * 1024), {
     style: 'unit',
@@ -569,6 +583,104 @@ export function TierBuilder({
                     {t('priceBelowMinimum', { amount: minimum })}
                   </p>
                 ) : null}
+                <div className="mt-5 rounded-md border bg-card p-4 shadow-2xs">
+                  <SwitchRow
+                    id={`${ids}-yearly`}
+                    title={`${t('yearly')} ${t('optional')}`}
+                    hint={t('yearlyHint')}
+                    checked={draft.yearlyEnabled}
+                    onCheckedChange={(yearlyEnabled) =>
+                      setDraft({
+                        yearlyEnabled,
+                        yearlyDiscount:
+                          yearlyEnabled && draft.yearlyDiscount === ''
+                            ? String(DEFAULT_YEARLY_DISCOUNT)
+                            : draft.yearlyDiscount,
+                      })
+                    }
+                  />
+                  {draft.yearlyEnabled ? (
+                    <div className="mt-4 space-y-4 border-t pt-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <div className="mb-1.5 flex items-center justify-between">
+                            <label
+                              htmlFor={`${ids}-yearly-discount`}
+                              className="text-label font-semibold text-foreground"
+                            >
+                              {t('yearlyDiscount')}
+                            </label>
+                            <span className="text-caption text-muted-foreground">
+                              {t('yearlyRange')}
+                            </span>
+                          </div>
+                          <Input
+                            id={`${ids}-yearly-discount`}
+                            value={draft.yearlyDiscount}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            aria-invalid={has('yearlyDiscount')}
+                            className="numeric-price font-bold rtl:text-end"
+                            onChange={(event) =>
+                              setDraft({
+                                yearlyDiscount: digitsOnly(
+                                  event.target.value,
+                                  2
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                        {yearlyTotalShown !== null ? (
+                          <div>
+                            <p className="mb-1.5 text-label font-semibold text-foreground">
+                              {t('yearlyTotal')}
+                            </p>
+                            <p className="numeric-price rounded-md border bg-muted/60 px-3 py-2 text-body font-bold text-foreground">
+                              {formatMoney(yearlyTotalShown)}
+                            </p>
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="me-1 text-caption text-muted-foreground">
+                          {t('yearlyPresets')}
+                        </span>
+                        {YEARLY_DISCOUNT_SHORTCUTS.map((percent) => (
+                          <button
+                            key={percent}
+                            type="button"
+                            aria-pressed={
+                              draftYearlyDiscount(draft.yearlyDiscount) ===
+                              percent
+                            }
+                            onClick={() =>
+                              setDraft({ yearlyDiscount: String(percent) })
+                            }
+                            className={cn(
+                              'btn-tactile rounded-sm border px-2.5 py-1 text-caption font-semibold',
+                              draftYearlyDiscount(draft.yearlyDiscount) ===
+                                percent
+                                ? 'border-inverse bg-inverse text-inverse-foreground'
+                                : 'border-input bg-card text-foreground hover:bg-accent'
+                            )}
+                          >
+                            {format.number(percent / 100, { style: 'percent' })}
+                          </button>
+                        ))}
+                      </div>
+                      {has('yearlyDiscount') ? (
+                        <p className="flex items-center gap-1.5 text-caption font-medium text-amber-600 dark:text-amber-400">
+                          <AlertCircle
+                            aria-hidden
+                            className="size-3.5 shrink-0"
+                          />
+                          {t('errors.yearlyDiscount')}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </Card>
 

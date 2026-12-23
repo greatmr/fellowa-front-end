@@ -16,6 +16,8 @@ const saved: Tier = {
   priceToman: 150000,
   chatEnabled: false,
   highlighted: false,
+  yearlyDiscountPercent: null,
+  yearlyPrice: null,
   capacity: null,
   cover: null,
   benefits: [

@@ -626,7 +626,8 @@
         "title": "Enter a name for the tier.",
         "priceMinimum": "The monthly price must be at least {amount}.",
         "capacity": "Enter the member limit as a whole number above zero.",
-        "benefits": "Every benefit needs a title of up to {max} characters."
+        "benefits": "Every benefit needs a title of up to {max} characters.",
+        "yearlyDiscount": "The discount must be between 1% and 50%."
       },
       "saveError": "Could not save this tier. Try again.",
       "sessionExpired": "Your session has ended. Sign in again.",
@@ -646,7 +647,13 @@
       "reopenError": "Could not reopen enrolment. Try again.",
       "reopenBelowMinimum": "The saved price of this tier is below {amount}. Correct and save the price, then reopen enrolment.",
       "highlighted": "Show as the recommended tier",
-      "highlightedHint": "This tier's card stands out with a frame and a badge on the public page."
+      "highlightedHint": "This tier's card stands out with a frame and a badge on the public page.",
+      "yearly": "Yearly subscription",
+      "yearlyHint": "Each tier can have its own yearly discount.",
+      "yearlyDiscount": "Yearly discount",
+      "yearlyRange": "1% to 50%",
+      "yearlyPresets": "Suggested:",
+      "yearlyTotal": "Yearly total (Toman)"
     },
     "preview": {
       "title": "Tier card preview",
