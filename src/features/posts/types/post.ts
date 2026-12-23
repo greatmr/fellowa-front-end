@@ -32,6 +32,12 @@ export type OwnerPost = {
   excerpt: string | null
   /** `visibility.type`: `true` is public, `false` is limited to tiers. */
   isPublic: boolean
+  /**
+   * `visibility.audience` (BE-CONT-20): a limited post is for every member
+   * (`paid_members`) or for its tiers (`selected_tiers`); `null` when public
+   * or from a server older than BE-CONT-20.
+   */
+  audience: PostAudience | null
   /** `visibility.datePublished`; `null` is a draft (api.md → "Drafts"). */
   publishedAt: string | null
   createdAt: string
@@ -113,8 +119,13 @@ export type PostPoll = {
  * `VisibilityOptionDto`. A PUT replaces the last one, so `textPreview` and
  * `dateEarly` are resent; `datePublished` keeps a published post's date.
  */
+/** BE-CONT-20's `visibility.audience` values the composer writes. */
+export type PostAudience = 'selected_tiers' | 'paid_members'
+
 export type PostVisibilityPayload = {
   type: boolean
+  /** With `type: false`: every member, or the tiers in `tireIds`. */
+  audience?: PostAudience
   isDraft?: boolean
   datePublished?: string
   textPreview?: string

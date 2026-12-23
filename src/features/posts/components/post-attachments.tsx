@@ -1,11 +1,18 @@
 'use client'
 
 import { useRef, useState, type ChangeEvent } from 'react'
-import { Loader2, Paperclip, RotateCcw, Trash2, X } from 'lucide-react'
+import {
+  FileArchive,
+  FileText,
+  Loader2,
+  Paperclip,
+  RotateCcw,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import { useDeletePostAttachmentMutation } from '@/features/posts/api/post-hooks'
 import type { QueuedAttachment } from '@/features/posts/hooks/use-attachment-queue'
 import type { SaveIntent } from '@/features/posts/lib/post-draft'
@@ -46,7 +53,11 @@ const FINAL: readonly UploadProblem[] = ['size', 'type', 'unavailable']
 
 /**
  * The post's attachments (`POST /content/:id/attachment`, `DELETE
- * /content/attachment/:id`; `ComposerView.tsx:348-355` @ d843c3b). The
+ * /content/attachment/:id`), as the «فایل پیوست» block of the media card
+ * (`ComposerView.tsx:1666-1757` @ a20b536): the pick button, the dashed
+ * empty state, one row per file. The empty state's second line is the real
+ * allow-list, not the design's (it names PSD and project files, which the
+ * server refuses). The
  * paperclip works from the start: on a new post the files wait in the queue
  * and upload right after the first save (FE-POST-05, `useAttachmentQueue`).
  * Each file shows its own state; a Server Action reports no byte progress.
@@ -104,21 +115,36 @@ export function PostAttachments({
 
   const empty = attachments.length === 0 && queue.length === 0
 
+  const fileIcon = (name: string | null) =>
+    name && /\.zip$/i.test(name) ? (
+      <FileArchive aria-hidden className="size-4" />
+    ) : (
+      <FileText aria-hidden className="size-4" />
+    )
+
   return (
-    <Card
-      role="group"
-      aria-labelledby="post-attachments-title"
-      className="gap-3 p-5"
-    >
-      <div className="border-b pb-4">
-        <h2
-          id="post-attachments-title"
-          className="text-body font-bold text-foreground"
-        >
-          {t('title')}
-        </h2>
-        <p className="mt-0.5 text-label text-muted-foreground">{t('hint')}</p>
-      </div>
+    <section aria-label={t('title')} className="grid gap-3.5">
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={POST_ATTACHMENT_TYPES.join(',')}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        data-testid="post-attachment-input"
+        onChange={choose}
+      />
+      <Button
+        type="button"
+        variant="dark"
+        size="sm"
+        className="justify-self-start"
+        onClick={() => input.current?.click()}
+      >
+        <Paperclip aria-hidden />
+        {t('add')}
+      </Button>
 
       {afterSave ? (
         <div
@@ -144,22 +170,32 @@ export function PostAttachments({
       ) : null}
 
       {empty ? (
-        <p className="text-label text-muted-foreground">{t('empty')}</p>
+        <div className="flex flex-col items-center justify-center rounded-md border border-dashed bg-muted/40 px-4 py-8 text-center">
+          <span className="flex size-11 items-center justify-center rounded-md border bg-card text-muted-foreground">
+            <FileArchive aria-hidden className="size-5" />
+          </span>
+          <p className="mt-3 text-body-sm font-semibold text-foreground">
+            {t('empty')}
+          </p>
+          <p className="mt-1 text-label text-muted-foreground">{t('hint')}</p>
+        </div>
       ) : (
         <ul className="grid gap-2">
           {attachments.map((file, index) => (
             <li
               key={`saved-${file.id}`}
-              className="flex items-center justify-between gap-2 rounded-md border px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-md border bg-muted/50 px-3.5 py-2.5"
             >
-              <span className="flex min-w-0 items-center gap-2 text-label text-foreground">
-                <Paperclip aria-hidden className="size-4 shrink-0" />
+              <span className="flex min-w-0 items-center gap-3 text-body-sm font-semibold text-foreground">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-sm border bg-card text-muted-foreground">
+                  {fileIcon(file.url)}
+                </span>
                 {file.url ? (
                   <a
                     href={file.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="truncate text-link hover:underline"
+                    className="truncate hover:underline"
                   >
                     {t('file', { index: index + 1 })}
                   </a>
@@ -175,7 +211,8 @@ export function PostAttachments({
                 size="icon-sm"
                 disabled={remove.isPending}
                 aria-label={t('remove', { index: index + 1 })}
-                className="text-muted-foreground hover:text-destructive"
+                title={t('remove', { index: index + 1 })}
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => {
                   setDeleteFailed(false)
                   remove.mutate(file.id, {
@@ -193,95 +230,80 @@ export function PostAttachments({
           {queue.map((item) => (
             <li
               key={`queued-${item.key}`}
-              className="grid gap-1 rounded-md border px-3 py-2"
+              className="flex items-center justify-between gap-3 rounded-md border bg-muted/50 px-3.5 py-2.5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-2 text-label text-foreground">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-sm border bg-card text-muted-foreground">
                   {item.status === 'uploading' ? (
                     <Loader2
                       aria-hidden
-                      className="size-4 shrink-0 motion-safe:animate-spin"
+                      className="size-4 motion-safe:animate-spin"
                     />
                   ) : (
-                    <Paperclip aria-hidden className="size-4 shrink-0" />
+                    fileIcon(item.file.name)
                   )}
-                  <span dir="auto" className="truncate">
+                </span>
+                <div className="min-w-0">
+                  <p
+                    dir="ltr"
+                    className="truncate text-body-sm font-semibold text-foreground"
+                  >
                     {item.file.name}
-                  </span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  {item.status === 'failed' &&
-                  postId !== null &&
-                  !FINAL.includes(item.problem ?? 'failed') ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      aria-label={t('retry', { name: item.file.name })}
-                      onClick={() => onRetry(item.key)}
+                  </p>
+                  {/* Separate keys: a row turning failed mounts a new alert,
+                      which a screen reader announces. */}
+                  {item.status === 'failed' ? (
+                    <p
+                      key="failed"
+                      role="alert"
+                      className="text-caption text-destructive"
                     >
-                      <RotateCcw aria-hidden />
-                      {t('retryShort')}
-                    </Button>
-                  ) : null}
-                  {item.status === 'queued' || item.status === 'failed' ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('discard', { name: item.file.name })}
-                      title={t('discard', { name: item.file.name })}
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => onDiscard(item.key)}
+                      {problemLine(item.problem)}
+                    </p>
+                  ) : (
+                    <p
+                      key="status"
+                      role="status"
+                      className="text-caption text-muted-foreground"
                     >
-                      <X aria-hidden />
-                    </Button>
-                  ) : null}
-                </span>
+                      {t(`status.${item.status}`)}
+                    </p>
+                  )}
+                </div>
               </div>
-              {/* Separate keys: a row turning failed mounts a new alert,
-                  which a screen reader announces. */}
-              {item.status === 'failed' ? (
-                <p
-                  key="failed"
-                  role="alert"
-                  className="text-caption text-destructive"
-                >
-                  {problemLine(item.problem)}
-                </p>
-              ) : (
-                <p
-                  key="status"
-                  role="status"
-                  className="text-caption text-muted-foreground"
-                >
-                  {t(`status.${item.status}`)}
-                </p>
-              )}
+              <span className="flex shrink-0 items-center gap-1">
+                {item.status === 'failed' &&
+                postId !== null &&
+                !FINAL.includes(item.problem ?? 'failed') ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={t('retry', { name: item.file.name })}
+                    onClick={() => onRetry(item.key)}
+                  >
+                    <RotateCcw aria-hidden />
+                    {t('retryShort')}
+                  </Button>
+                ) : null}
+                {item.status === 'queued' || item.status === 'failed' ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t('discard', { name: item.file.name })}
+                    title={t('discard', { name: item.file.name })}
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => onDiscard(item.key)}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={POST_ATTACHMENT_TYPES.join(',')}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        data-testid="post-attachment-input"
-        onChange={choose}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        className="justify-self-start"
-        onClick={() => input.current?.click()}
-      >
-        <Paperclip aria-hidden />
-        {t('add')}
-      </Button>
       {postId === null && queue.length > 0 ? (
         <p className="text-caption text-muted-foreground">{t('queuedNote')}</p>
       ) : null}
@@ -294,6 +316,6 @@ export function PostAttachments({
               : t('deleteError')}
         </p>
       ) : null}
-    </Card>
+    </section>
   )
 }

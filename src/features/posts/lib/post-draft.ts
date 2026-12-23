@@ -47,8 +47,18 @@ export type DraftGalleryItem = {
   attached: boolean
 }
 
-/** The one media block a post holds (FQ-30: one block per post). */
-export type PostMediaKind = 'gallery' | 'audio' | 'poll'
+/**
+ * The one block under the text (FQ-30: one block per post). `attachment` is
+ * the design's «فایل پیوست» tab: files on a text post (they upload through
+ * their own route, so the post itself saves as text).
+ */
+export type PostMediaKind = 'gallery' | 'audio' | 'poll' | 'attachment'
+
+/**
+ * Who can read the post (`ComposerView.tsx:1765-1833` @ a20b536): everyone,
+ * every member of any tier (BE-CONT-20 `paid_members`), or chosen tiers.
+ */
+export type PostAccess = 'free' | 'members' | 'tiers'
 
 export type DraftUpload = PostMedia & {
   /** Already on this post, or finalized and waiting for the save to claim it. */
@@ -89,8 +99,13 @@ export type PostDraft = {
   before: string
   /** The part after the divider, as HTML; `null` when there is no divider. */
   after: string | null
-  access: 'free' | 'tiers'
+  access: PostAccess
   tiers: TierSelection
+  /**
+   * The teaser non-members see instead of the body's start
+   * (`visibility.textPreview`); blank is none. Sent only when not free.
+   */
+  textPreview: string
   /** The gallery block's items, in order (images and videos). */
   gallery: DraftGalleryItem[]
   /** `null`: a text post, or a new post whose block is not chosen yet. */
@@ -108,9 +123,16 @@ export function isEditableType(type: string): boolean {
   return ['text', 'image', 'video', 'audio', 'poll'].includes(type)
 }
 
-function mediaKindOf(type: string): PostMediaKind | null {
+function mediaKindOf(post: OwnerPost): PostMediaKind | null {
+  const { type } = post
   if (type === 'image' || type === 'video') return 'gallery'
-  return type === 'audio' || type === 'poll' ? type : null
+  if (type === 'audio' || type === 'poll') return type
+  return post.attachments.length > 0 ? 'attachment' : null
+}
+
+export function accessOf(post: OwnerPost): PostAccess {
+  if (post.isPublic) return 'free'
+  return post.audience === 'paid_members' ? 'members' : 'tiers'
 }
 
 /**
@@ -192,6 +214,7 @@ export function emptyPostDraft(): PostDraft {
     after: null,
     access: 'free',
     tiers: { mode: 'pick', ids: [] },
+    textPreview: '',
     gallery: [],
     media: null,
     upload: null,
@@ -219,10 +242,13 @@ export function draftFromPost(post: OwnerPost): PostDraft {
     title: post.title,
     before: parts.before,
     after: parts.after,
-    access: post.isPublic ? 'free' : 'tiers',
-    tiers: post.isPublic ? { mode: 'pick', ids: [] } : { mode: 'keep' },
+    access: accessOf(post),
+    // A members post names no tier, so there is nothing to keep.
+    tiers:
+      accessOf(post) === 'tiers' ? { mode: 'keep' } : { mode: 'pick', ids: [] },
+    textPreview: post.textPreview ?? '',
     gallery: galleryFromPost(post),
-    media: mediaKindOf(post.type),
+    media: mediaKindOf(post),
     upload: savedUpload(post),
     poll: pollFromPost(post),
   }
@@ -278,14 +304,22 @@ export function paywallPositionOf(draft: PostDraft): number | null {
  * post keeps its date (no date would publish it again "now").
  */
 export function visibilityFor(
-  isPublic: boolean,
+  access: PostAccess,
   intent: SaveIntent,
-  saved: OwnerPost | null
+  saved: OwnerPost | null,
+  /** The composer's teaser; left out, the stored one is resent. */
+  textPreview?: string
 ): PostVisibilityPayload {
-  const visibility: PostVisibilityPayload = { type: isPublic }
+  const visibility: PostVisibilityPayload = { type: access === 'free' }
+  if (access !== 'free')
+    visibility.audience =
+      access === 'members' ? 'paid_members' : 'selected_tiers'
   if (intent === 'draft') visibility.isDraft = true
   else if (saved?.publishedAt) visibility.datePublished = saved.publishedAt
-  if (saved?.textPreview) visibility.textPreview = saved.textPreview
+  const teaser =
+    textPreview === undefined ? saved?.textPreview : textPreview.trim()
+  // A free post shows its whole body: no teaser to keep.
+  if (teaser && access !== 'free') visibility.textPreview = teaser
   if (saved?.dateEarly) {
     visibility.earlyAccess = true
     visibility.dateEarly = saved.dateEarly
@@ -294,8 +328,9 @@ export function visibilityFor(
 }
 
 function tierIdsFor(draft: PostDraft): number[] | undefined {
-  // A free post drops its links; they would do nothing (api.md → Mapping).
-  if (draft.access === 'free') return []
+  // A free or members post drops its links; they would do nothing (api.md →
+  // Mapping, BE-CONT-20).
+  if (draft.access !== 'tiers') return []
   return draft.tiers.mode === 'keep' ? undefined : draft.tiers.ids
 }
 
@@ -377,7 +412,7 @@ export function saveInputFromDraft(
       bodyFormat: 'html',
       paywallPosition: paywallPositionOf(draft),
       ...(tireIds ? { tireIds } : {}),
-      visibility: visibilityFor(draft.access === 'free', intent, saved),
+      visibility: visibilityFor(draft.access, intent, saved, draft.textPreview),
       ...mediaPayload(kind, draft),
     },
   }
@@ -394,6 +429,6 @@ export function statusInput(
   return {
     postId: post.id,
     title: post.title,
-    visibility: visibilityFor(post.isPublic, intent, post),
+    visibility: visibilityFor(accessOf(post), intent, post),
   }
 }

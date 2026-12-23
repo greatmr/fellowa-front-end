@@ -189,39 +189,94 @@ export function PostMediaField({
 
   useImperativeHandle(ref, () => ({ kind, start }))
 
-  return (
-    <section aria-label={t('title')} className="grid gap-3">
-      {upload ? (
-        <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-            <Icon aria-hidden className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p
-              dir="auto"
-              className="truncate text-label font-medium text-foreground"
-            >
-              {upload.name ?? t('unnamed')}
-            </p>
-            <p className="text-caption text-muted-foreground">
-              {upload.attached ? tMedia('savedNote') : tMedia('pendingNote')}
-            </p>
-          </div>
-          {upload.attached ? null : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t('remove')}
-              title={t('remove')}
-              onClick={() => onUploaded(null)}
-            >
-              <X aria-hidden />
-            </Button>
-          )}
-        </div>
+  const coverUrl = upload?.pickedCoverUrl ?? upload?.coverUrl ?? null
+  const fileInput = (
+    <input
+      ref={input}
+      type="file"
+      accept={types.join(',')}
+      className="sr-only"
+      tabIndex={-1}
+      aria-hidden
+      data-testid={`post-${kind}-input`}
+      onChange={choose}
+    />
+  )
+  const fileRow = upload ? (
+    <div className="flex items-center gap-3 rounded-md border bg-card p-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+        <Icon aria-hidden className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p
+          dir="auto"
+          className="truncate text-label font-medium text-foreground"
+        >
+          {upload.name ?? t('unnamed')}
+        </p>
+        <p className="text-caption text-muted-foreground">
+          {upload.attached ? tMedia('savedNote') : tMedia('pendingNote')}
+        </p>
+      </div>
+      {upload.attached ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t('remove')}
+          title={t('remove')}
+          onClick={() => onUploaded(null)}
+        >
+          <X aria-hidden />
+        </Button>
+      )}
+    </div>
+  ) : null
+  const progressBlock = active ? (
+    <div className="grid gap-2 rounded-md border bg-card p-3">
+      <div className="flex items-center justify-between gap-3 text-label font-medium text-muted-foreground">
+        <span role="status">
+          {active.phase === 'finalizing'
+            ? tMedia('finalizing')
+            : cancelling
+              ? tMedia('cancelling')
+              : t('uploading')}
+        </span>
+        <span>{format.number(ratio, { style: 'percent' })}</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label={t('uploading')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(ratio * 100)}
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300"
+          style={{ width: `${ratio * 100}%` }}
+        />
+      </div>
+      {active.phase === 'uploading' ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="justify-self-start"
+          disabled={cancelling}
+          onClick={() => {
+            cancelled.current = true
+            setCancelling(true)
+          }}
+        >
+          {tMedia('cancel')}
+        </Button>
       ) : null}
+    </div>
+  ) : null
 
+  return (
+    <section aria-label={t('title')} className="grid gap-4">
       {/* Object storage answers with a URL at once (BE-CONT-16); an Arvan
           file has none and keeps the name only. */}
       {upload?.playbackUrl ? (
@@ -232,122 +287,104 @@ export function PostMediaField({
         />
       ) : null}
 
-      {kind === 'audio' && upload ? (
-        <div className="flex items-center gap-3 rounded-md border p-3">
-          <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted text-muted-foreground">
-            {(upload.pickedCoverUrl ?? upload.coverUrl) ? (
-              <Image
-                src={(upload.pickedCoverUrl ?? upload.coverUrl) as string}
-                alt={tCover('alt')}
-                fill
-                unoptimized
-                className="object-cover"
-              />
-            ) : (
-              <Headphones aria-hidden className="size-5" />
-            )}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-label font-semibold text-foreground">
-              {tCover('title')}
-            </p>
-          </div>
-          <input
-            ref={coverInput}
-            type="file"
-            accept={POST_IMAGE_TYPES.join(',')}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            data-testid="post-audio-cover-input"
-            onChange={(event) => void pickCover(event)}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={coverBusy}
-            onClick={() => coverInput.current?.click()}
-          >
-            {coverBusy ? (
-              <Loader2
+      {kind === 'audio' ? (
+        // `ComposerView.tsx:1488-1576` @ a20b536: the thumbnail card and the
+        // file card side by side. The cover needs the audio first: the save
+        // sends both together.
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid content-start gap-2 rounded-md border bg-muted/50 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-label font-bold text-foreground">
+                {tCover('title')}
+              </span>
+              <input
+                ref={coverInput}
+                type="file"
+                accept={POST_IMAGE_TYPES.join(',')}
+                className="sr-only"
+                tabIndex={-1}
                 aria-hidden
-                className="animate-spin motion-reduce:animate-none"
+                data-testid="post-audio-cover-input"
+                onChange={(event) => void pickCover(event)}
               />
-            ) : (
-              <Upload aria-hidden />
-            )}
-            {tCover('upload')}
-          </Button>
-        </div>
-      ) : null}
-
-      {active ? (
-        <div className="grid gap-2 rounded-md border p-3">
-          <div className="flex items-center justify-between gap-3 text-label font-medium text-muted-foreground">
-            <span role="status">
-              {active.phase === 'finalizing'
-                ? tMedia('finalizing')
-                : cancelling
-                  ? tMedia('cancelling')
-                  : t('uploading')}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 px-2.5"
+                disabled={!upload || coverBusy}
+                onClick={() => coverInput.current?.click()}
+              >
+                {coverBusy ? (
+                  <Loader2
+                    aria-hidden
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <Upload aria-hidden />
+                )}
+                {tCover('upload')}
+              </Button>
+            </div>
+            <span className="relative mt-1 flex size-12 items-center justify-center overflow-hidden rounded-sm border bg-card text-muted-foreground">
+              {coverUrl ? (
+                <Image
+                  src={coverUrl}
+                  alt={tCover('alt')}
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <Headphones aria-hidden className="size-5" />
+              )}
             </span>
-            <span>{format.number(ratio, { style: 'percent' })}</span>
           </div>
-          <div
-            role="progressbar"
-            aria-label={t('uploading')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(ratio * 100)}
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300"
-              style={{ width: `${ratio * 100}%` }}
-            />
+          <div className="grid content-start gap-3 rounded-md border bg-muted/50 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-label font-bold text-foreground">
+                {t('fileTitle')}
+              </span>
+              {!upload && !uploading ? (
+                <>
+                  {fileInput}
+                  <Button
+                    type="button"
+                    variant="dark"
+                    size="sm"
+                    className="h-8 px-2.5"
+                    onClick={() => input.current?.click()}
+                  >
+                    <Icon aria-hidden />
+                    {t('add')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
+            {fileRow}
+            {progressBlock}
           </div>
-          {active.phase === 'uploading' ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="justify-self-start"
-              disabled={cancelling}
-              onClick={() => {
-                cancelled.current = true
-                setCancelling(true)
-              }}
-            >
-              {tMedia('cancel')}
-            </Button>
-          ) : null}
         </div>
-      ) : null}
-
-      {!upload && !uploading ? (
+      ) : (
         <>
-          <input
-            ref={input}
-            type="file"
-            accept={types.join(',')}
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            data-testid={`post-${kind}-input`}
-            onChange={choose}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            className="justify-self-start"
-            onClick={() => input.current?.click()}
-          >
-            <Icon aria-hidden />
-            {t('add')}
-          </Button>
+          {fileRow}
+          {progressBlock}
+          {!upload && !uploading ? (
+            <>
+              {fileInput}
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-self-start"
+                onClick={() => input.current?.click()}
+              >
+                <Icon aria-hidden />
+                {t('add')}
+              </Button>
+            </>
+          ) : null}
         </>
-      ) : null}
+      )}
 
       {problem ? (
         <p role="alert" className="text-label text-destructive">

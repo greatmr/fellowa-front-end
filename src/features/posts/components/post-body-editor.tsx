@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
 import {
@@ -40,6 +40,8 @@ type Props = {
   /** Off while a saved post's attachments settle (the composer's fieldset). */
   editable: boolean
   onChange: (parts: RichParts) => void
+  /** Shown at the end of the toolbar row (the composer's teaser toggle). */
+  toolbarEnd?: ReactNode
 }
 
 /**
@@ -56,6 +58,7 @@ export function PostBodyEditor({
   isPublic,
   editable,
   onChange,
+  toolbarEnd,
 }: Props) {
   const t = useTranslations('posts.composer')
   const ids = useId()
@@ -111,7 +114,7 @@ export function PostBodyEditor({
   return (
     <div className="grid gap-2">
       {editor ? (
-        <Toolbar editor={editor} />
+        <Toolbar editor={editor} end={toolbarEnd} />
       ) : (
         <div className="h-11 border-y" aria-hidden />
       )}
@@ -205,7 +208,7 @@ function activeTools(editor: Editor): Record<ToolKey | 'link', boolean> {
   }
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, end }: { editor: Editor; end?: ReactNode }) {
   const t = useTranslations('posts.composer.toolbar')
   const tComposer = useTranslations('posts.composer')
   const ids = useId()
@@ -224,65 +227,68 @@ function Toolbar({ editor }: { editor: Editor }) {
 
   return (
     <div className="grid gap-2 border-y py-2">
-      <div
-        role="toolbar"
-        aria-label={t('label')}
-        className="flex flex-wrap items-center gap-1"
-      >
-        {tools.slice(0, 2).map((tool) => (
-          <ToolButton
-            key={tool.key}
-            label={t(tool.key)}
-            Icon={tool.Icon}
-            pressed={state.active[tool.key]}
-            disabled={off}
-            onClick={() => tool.run(editor)}
-          />
-        ))}
-        <ToolButton
-          label={t('link')}
-          Icon={Link2}
-          pressed={state.active.link || linkOpen}
-          disabled={off}
-          onClick={() => setLinkOpen((open) => !open)}
-          controls={linkOpen ? `${ids}-link` : undefined}
-        />
-        <Divider />
-        {tools.slice(2).map((tool) => (
-          <ToolButton
-            key={tool.key}
-            label={t(tool.key)}
-            Icon={tool.Icon}
-            pressed={state.active[tool.key]}
-            disabled={off}
-            onClick={() => tool.run(editor)}
-          />
-        ))}
-        <Divider />
-        <ToolButton
-          label={t('undo')}
-          Icon={Undo2}
-          disabled={off || !state.canUndo}
-          onClick={() => editor.chain().focus().undo().run()}
-        />
-        <ToolButton
-          label={t('redo')}
-          Icon={Redo2}
-          disabled={off || !state.canRedo}
-          onClick={() => editor.chain().focus().redo().run()}
-        />
-        <Divider />
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-500/15 dark:text-violet-200"
-          disabled={off || state.hasDivider}
-          onClick={() => editor.chain().focus().insertPaywallDivider().run()}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="toolbar"
+          aria-label={t('label')}
+          className="flex flex-wrap items-center gap-1"
         >
-          <Lock aria-hidden strokeWidth={2} />
-          {tComposer('insertDivider')}
-        </Button>
+          {tools.slice(0, 2).map((tool) => (
+            <ToolButton
+              key={tool.key}
+              label={t(tool.key)}
+              Icon={tool.Icon}
+              pressed={state.active[tool.key]}
+              disabled={off}
+              onClick={() => tool.run(editor)}
+            />
+          ))}
+          <ToolButton
+            label={t('link')}
+            Icon={Link2}
+            pressed={state.active.link || linkOpen}
+            disabled={off}
+            onClick={() => setLinkOpen((open) => !open)}
+            controls={linkOpen ? `${ids}-link` : undefined}
+          />
+          <Divider />
+          {tools.slice(2).map((tool) => (
+            <ToolButton
+              key={tool.key}
+              label={t(tool.key)}
+              Icon={tool.Icon}
+              pressed={state.active[tool.key]}
+              disabled={off}
+              onClick={() => tool.run(editor)}
+            />
+          ))}
+          <Divider />
+          <ToolButton
+            label={t('undo')}
+            Icon={Undo2}
+            disabled={off || !state.canUndo}
+            onClick={() => editor.chain().focus().undo().run()}
+          />
+          <ToolButton
+            label={t('redo')}
+            Icon={Redo2}
+            disabled={off || !state.canRedo}
+            onClick={() => editor.chain().focus().redo().run()}
+          />
+          <Divider />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="bg-violet-50 text-violet-700 hover:bg-violet-100 dark:bg-violet-500/15 dark:text-violet-200"
+            disabled={off || state.hasDivider}
+            onClick={() => editor.chain().focus().insertPaywallDivider().run()}
+          >
+            <Lock aria-hidden strokeWidth={2} />
+            {tComposer('insertDivider')}
+          </Button>
+        </div>
+        {end}
       </div>
       {linkOpen ? (
         <LinkForm

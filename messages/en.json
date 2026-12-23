@@ -1344,6 +1344,7 @@
       "badge": {
         "free": "Free",
         "tiers": "Selected tiers",
+        "members": "All members",
         "paywall": "Paywall",
         "draft": "Draft",
         "published": "Published"
@@ -1434,8 +1435,13 @@
       "back": "Back to posts",
       "createTitle": "Create post",
       "editTitle": "Edit post",
+      "subtitle": "The text goes on top; media, a podcast, a poll or attached files go below it",
+      "previewButton": "Preview post",
+      "zoneOne": "Part one · Title and text",
+      "optional": "(optional)",
+      "wordCount": "{count, plural, one {# word} other {# words}}",
       "titleLabel": "Post title",
-      "titlePlaceholder": "Post title",
+      "titlePlaceholder": "Write the post title…",
       "titleRequired": "Write a title for the post.",
       "bodyLabel": "Post text",
       "bodyPlaceholder": "Write your post here… Keep the part you want to stay free above the divider.",
@@ -1482,14 +1488,14 @@
       "attachments": {
         "title": "Attachments",
         "hint": "PDF, ZIP, text, MP3, Office documents or images, up to 10 MB each.",
-        "add": "Add attachment",
+        "add": "Choose files to attach",
         "remove": "Delete attachment {index}",
         "file": "Attachment {index}",
         "typeError": "This file type is not accepted as an attachment.",
         "sizeError": "An attachment can be at most 10 MB.",
         "uploadError": "The attachment did not upload. Please try again.",
         "deleteError": "The attachment was not deleted. Please try again.",
-        "empty": "No attachments yet.",
+        "empty": "No file attached yet",
         "queuedNote": "These files upload as soon as you save the post for the first time, as a draft or published.",
         "unavailable": "Attachment uploads are unavailable right now. You can save the post without them and add attachments later.",
         "status": {
@@ -1507,10 +1513,10 @@
         "title": "Who can access this post?",
         "free": "Free for everyone",
         "freeHint": "Visible to every visitor",
+        "members": "All members",
+        "membersHint": "Anyone who is a member of any tier",
         "tiers": "Specific tiers only",
         "tiersHint": "Choose one or more tiers",
-        "selectAll": "Select all tiers",
-        "laterTiersNote": "Tiers you create later are not added to this post automatically.",
         "keepTitle": "This post keeps its current tiers.",
         "keepBody": "The current tiers cannot be read back from the server. To change them, choose the tiers again.",
         "choose": "Choose tiers again",
@@ -1550,7 +1556,8 @@
           "gallery": "Remove images and videos"
         },
         "gallery": "Images and video",
-        "removeBlock": "Remove the closing block"
+        "removeBlock": "Remove the closing block",
+        "attachment": "File attachment"
       },
       "media": {
         "savedNote": "Saved on this post. A saved file cannot be replaced yet.",
@@ -1564,6 +1571,7 @@
         "uploadError": "The file did not upload. Please try again.",
         "video": {
           "title": "Video",
+          "fileTitle": "Video file",
           "hint": "MP4, MOV, WebM or MKV, up to 2 GB.",
           "add": "Upload video",
           "uploading": "Uploading video…",
@@ -1575,6 +1583,7 @@
         },
         "audio": {
           "title": "Audio",
+          "fileTitle": "Audio file",
           "hint": "MP3, M4A, AAC, OGG or WAV, up to 2 GB.",
           "add": "Upload audio file",
           "uploading": "Uploading audio…",
@@ -1647,6 +1656,20 @@
         "maxItems": "A gallery holds at most {count, number} items.",
         "typeError": "This file type is not accepted. Choose JPEG, PNG, WebP or GIF.",
         "sizeError": "An image can be at most 10 MB."
+      },
+      "teaser": {
+        "open": "+ Preview text for non-members",
+        "close": "Close teaser text",
+        "label": "Teaser text for visitors who are not members (optional)"
+      },
+      "preview": {
+        "title": "Standard post preview",
+        "subtitle": "Your post appears with exactly this structure and layout in the feed and on your public page.",
+        "back": "Back to editing",
+        "close": "Close",
+        "viewLabel": "Preview as:",
+        "memberView": "Member with access",
+        "visitorView": "Regular visitor"
       }
     },
     "collections": {

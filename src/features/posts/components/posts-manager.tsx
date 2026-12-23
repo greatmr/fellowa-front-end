@@ -955,7 +955,11 @@ function PostTable({
                       {post.isPublic ? (
                         <Badge variant="money">{t('badge.free')}</Badge>
                       ) : (
-                        <Badge variant="violet">{t('badge.tiers')}</Badge>
+                        <Badge variant="violet">
+                          {post.audience === 'paid_members'
+                            ? t('badge.members')
+                            : t('badge.tiers')}
+                        </Badge>
                       )}
                       {post.paywallPosition !== null ? (
                         <Badge variant="neutral">
