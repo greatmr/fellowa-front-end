@@ -4,8 +4,7 @@ import {
   splitAtBlock,
 } from '@/features/posts/lib/rich-body'
 import type {
-  MediaUploadKind,
-  PostFile,
+  PostGalleryItem,
   PostMedia,
   PostStatusInput,
   PostVisibilityPayload,
@@ -22,17 +21,41 @@ import type {
  */
 export type TierSelection = { mode: 'keep' } | { mode: 'pick'; ids: number[] }
 
-export type DraftImage = PostFile & {
-  /** Already on this post (a delete is real) or only uploaded (not yet claimed). */
+/**
+ * One item of the gallery block (BE-CONT-19): an image or a video with its
+ * caption, in the order it will be shown. A save sends the whole list.
+ */
+export type DraftGalleryItem = {
+  id: number
+  kind: 'image' | 'video'
+  /** An image's address. */
+  url: string | null
+  /** A video's file name. */
+  name: string | null
+  /** As typed; blank is none. */
+  caption: string
+  /** The thumbnail already stored, shown until a new one is picked. */
+  coverUrl: string | null
+  /**
+   * A video thumbnail uploaded in this session (`image-file`): a number is
+   * sent as `coverId`, `null` removes the stored one, `undefined` keeps it.
+   */
+  coverId?: number | null
+  /** The new thumbnail's address, for the preview. */
+  pickedCoverUrl?: string | null
+  /** Already on this post, or only uploaded and waiting for the save. */
   attached: boolean
 }
 
-/** The one media block a post holds (FQ-30: one media type per post). */
-export type PostMediaKind = 'image' | MediaUploadKind | 'poll'
+/** The one media block a post holds (FQ-30: one block per post). */
+export type PostMediaKind = 'gallery' | 'audio' | 'poll'
 
 export type DraftUpload = PostMedia & {
   /** Already on this post, or finalized and waiting for the save to claim it. */
   attached: boolean
+  /** An audio cover uploaded in this session; see `DraftGalleryItem.coverId`. */
+  coverId?: number | null
+  pickedCoverUrl?: string | null
 }
 
 export type DraftPoll = {
@@ -58,7 +81,8 @@ export type PostDraft = {
   after: string | null
   access: 'free' | 'tiers'
   tiers: TierSelection
-  images: DraftImage[]
+  /** The gallery block's items, in order (images and videos). */
+  gallery: DraftGalleryItem[]
   /** `null`: a text post, or a new post whose block is not chosen yet. */
   media: PostMediaKind | null
   /** The video or audio, once finalized. */
@@ -75,20 +99,53 @@ export function isEditableType(type: string): boolean {
 }
 
 function mediaKindOf(type: string): PostMediaKind | null {
-  return type === 'image' ||
-    type === 'video' ||
-    type === 'audio' ||
-    type === 'poll'
-    ? type
-    : null
+  if (type === 'image' || type === 'video') return 'gallery'
+  return type === 'audio' || type === 'poll' ? type : null
 }
 
-/** The saved video or audio; a post has one (FQ-30), the first is shown. */
+/**
+ * The saved gallery as draft items. A server older than BE-CONT-19 sends no
+ * `gallery`: its images and videos are listed in that order, uncaptioned.
+ */
+export function galleryFromPost(post: OwnerPost): DraftGalleryItem[] {
+  const items: PostGalleryItem[] =
+    post.gallery.length > 0
+      ? post.gallery
+      : [
+          ...post.images.map((image): PostGalleryItem => ({
+            id: image.id,
+            kind: 'image',
+            url: image.url,
+            playbackUrl: null,
+            coverUrl: null,
+            caption: null,
+            name: null,
+          })),
+          ...post.videos.map((video): PostGalleryItem => ({
+            id: video.id,
+            kind: 'video',
+            url: null,
+            playbackUrl: video.playbackUrl,
+            coverUrl: video.coverUrl,
+            caption: null,
+            name: video.name,
+          })),
+        ]
+  return items.map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    url: item.url,
+    name: item.name,
+    caption: item.caption ?? '',
+    coverUrl: item.coverUrl,
+    attached: true,
+  }))
+}
+
+/** The saved audio; a post has one (FQ-30), the first is shown. */
 export function savedUpload(post: OwnerPost): DraftUpload | null {
-  const media = post.type === 'audio' ? post.audios[0] : post.videos[0]
-  return media && (post.type === 'video' || post.type === 'audio')
-    ? { ...media, attached: true }
-    : null
+  const media = post.audios[0]
+  return media && post.type === 'audio' ? { ...media, attached: true } : null
 }
 
 export function emptyPoll(): DraftPoll {
@@ -123,7 +180,7 @@ export function emptyPostDraft(): PostDraft {
     after: null,
     access: 'free',
     tiers: { mode: 'pick', ids: [] },
-    images: [],
+    gallery: [],
     media: null,
     upload: null,
     poll: emptyPoll(),
@@ -152,7 +209,7 @@ export function draftFromPost(post: OwnerPost): PostDraft {
     after: parts.after,
     access: post.isPublic ? 'free' : 'tiers',
     tiers: post.isPublic ? { mode: 'pick', ids: [] } : { mode: 'keep' },
-    images: post.images.map((image) => ({ ...image, attached: true })),
+    gallery: galleryFromPost(post),
     media: mediaKindOf(post.type),
     upload: savedUpload(post),
     poll: pollFromPost(post),
@@ -178,8 +235,7 @@ export function draftProblems(
     problems.push('tiers')
   }
   if (intent === 'publish') {
-    if ((draft.media === 'video' || draft.media === 'audio') && !draft.upload)
-      problems.push('media')
+    if (draft.media === 'audio' && !draft.upload) problems.push('media')
     if (
       draft.media === 'poll' &&
       pollOptionsOf(draft.poll).length < MIN_POLL_OPTIONS
@@ -236,13 +292,10 @@ function tierIdsFor(draft: PostDraft): number[] | undefined {
  * media yet reads `text` (api.md), so an empty image block saves as text.
  */
 function writeKindOf(draft: PostDraft, saved: OwnerPost | null): PostWriteKind {
-  if (
-    draft.media === 'poll' ||
-    draft.media === 'video' ||
-    draft.media === 'audio'
-  )
-    return draft.media
-  return draft.images.length > 0 || saved?.type === 'image' ? 'image' : 'text'
+  if (draft.media === 'poll' || draft.media === 'audio') return draft.media
+  // An emptied gallery still goes to its route, which detaches what is left.
+  const savedGallery = saved?.type === 'image' || saved?.type === 'video'
+  return draft.gallery.length > 0 || savedGallery ? 'gallery' : 'text'
 }
 
 /** The route's own keys (`Create{Image,Video,Audio,Poll}ContentDto`). */
@@ -251,15 +304,29 @@ function mediaPayload(
   draft: PostDraft
 ): Partial<PostWritePayload> {
   switch (kind) {
+    case 'gallery':
+      return {
+        items: draft.gallery.map((item) => ({
+          mediaId: item.id,
+          caption: item.caption.trim() ? item.caption.trim() : null,
+          // Only a video has a thumbnail; the server ignores it on an image.
+          ...(item.kind === 'video' && item.coverId !== undefined
+            ? { coverId: item.coverId }
+            : {}),
+        })),
+      }
     case 'image':
-      return { imageIds: draft.images.map((image) => image.id) }
     case 'video':
+      return {}
     case 'audio': {
       // Only a new upload: the route attaches, it never replaces, so resending
       // the saved id would do nothing and a second id would add a second file.
       const upload = draft.upload
-      if (!upload || upload.attached) return {}
-      return kind === 'video' ? { videoId: upload.id } : { audioId: upload.id }
+      if (!upload) return {}
+      return {
+        ...(upload.attached ? {} : { audioId: upload.id }),
+        ...(upload.coverId !== undefined ? { coverId: upload.coverId } : {}),
+      }
     }
     case 'poll':
       return {

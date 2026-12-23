@@ -173,14 +173,56 @@ function FullBody({ post }: { post: FullReaderPost }) {
   const t = useTranslations('postReader')
   // Only object-storage files carry a URL (BE-CONT-16); Arvan ones keep the
   // "playback opens soon" line.
-  const unplayableVideos = post.videos.filter((v) => !v.playbackUrl).length
+  // A gallery post shows its images and videos in the owner's order, each with
+  // its caption; older posts and servers fall back to the separate lists.
+  const gallery = post.gallery.length > 0
+  const unplayableVideos = gallery
+    ? 0
+    : post.videos.filter((v) => !v.playbackUrl).length
   const unplayableAudios = post.audios.filter((a) => !a.playbackUrl)
 
   return (
     <div className="grid gap-5 px-5 pt-4 pb-5">
       {post.body ? <PostBodyText body={post.body} /> : null}
 
-      {post.images.length > 0 ? (
+      {gallery ? (
+        <ul className="grid gap-4">
+          {post.gallery.map((item, index) => (
+            <li key={item.id} className="grid gap-2">
+              {item.kind === 'image' ? (
+                item.url ? (
+                  <Image
+                    src={item.url}
+                    alt={item.caption ?? t('imageAlt', { index: index + 1 })}
+                    width={1200}
+                    height={900}
+                    unoptimized
+                    className="h-auto w-full rounded-md border border-border object-cover"
+                  />
+                ) : null
+              ) : item.playbackUrl ? (
+                <PostMediaPlayer
+                  kind="video"
+                  src={item.playbackUrl}
+                  title={item.caption ?? post.title}
+                />
+              ) : (
+                <MediaNotice
+                  icon={<VideoIcon aria-hidden />}
+                  text={t('videoUnavailable', { count: 1 })}
+                />
+              )}
+              {item.caption ? (
+                <p className="text-body-sm text-muted-foreground">
+                  {item.caption}
+                </p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {!gallery && post.images.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2">
           {post.images.map((image, index) =>
             image.url ? (
@@ -201,7 +243,7 @@ function FullBody({ post }: { post: FullReaderPost }) {
         </ul>
       ) : null}
 
-      {post.videos.map((video) =>
+      {(gallery ? [] : post.videos).map((video) =>
         video.playbackUrl ? (
           <PostMediaPlayer
             key={video.id}

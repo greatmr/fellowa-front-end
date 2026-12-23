@@ -64,19 +64,29 @@ describe('composer draft → write payload', () => {
     })
   })
 
-  it('limits to picked tiers, trims the title, and routes image posts to the image route', () => {
+  it('limits to picked tiers, trims the title, and routes gallery posts to the gallery route', () => {
     const input = saveInputFromDraft(
       draft({
         title: '  عنوان  ',
         access: 'tiers',
         tiers: { mode: 'pick', ids: [3, 5] },
-        images: [{ id: 40, url: null, attached: false }],
+        gallery: [
+          {
+            id: 40,
+            kind: 'image',
+            url: null,
+            name: null,
+            caption: '',
+            coverUrl: null,
+            attached: false,
+          },
+        ],
       }),
       'publish',
       null
     )
     expect(input).toEqual({
-      kind: 'image',
+      kind: 'gallery',
       payload: {
         title: 'عنوان',
         text: '<p>متن</p>',
@@ -84,7 +94,7 @@ describe('composer draft → write payload', () => {
         paywallPosition: null,
         tireIds: [3, 5],
         visibility: { type: false },
-        imageIds: [40],
+        items: [{ mediaId: 40, caption: null }],
       },
     })
   })
@@ -179,12 +189,20 @@ describe('draftFromPost', () => {
     ).toMatchObject({ before: '<p>a</p>', after: null })
   })
 
-  it('marks saved images as attached', () => {
+  it('lists saved images as attached gallery items', () => {
     const result = draftFromPost(
       ownerPost({ images: [{ id: 1, url: 'https://cdn.example/a.png' }] })
     )
-    expect(result.images).toEqual([
-      { id: 1, url: 'https://cdn.example/a.png', attached: true },
+    expect(result.gallery).toEqual([
+      {
+        id: 1,
+        kind: 'image',
+        url: 'https://cdn.example/a.png',
+        name: null,
+        caption: '',
+        coverUrl: null,
+        attached: true,
+      },
     ])
     expect(result.after).toBe(null)
   })
@@ -228,24 +246,30 @@ it('edits every type the composer writes, and not links', () => {
 })
 
 describe('video, audio and poll posts (FE-POST-02)', () => {
-  it('creates a video post with the finalized upload id', () => {
+  it('creates an audio post with the finalized upload id', () => {
     const input = saveInputFromDraft(
       draft({
-        media: 'video',
-        upload: { id: 70, name: 'clip', playbackUrl: null, attached: false },
+        media: 'audio',
+        upload: {
+          id: 70,
+          name: 'clip',
+          playbackUrl: null,
+          coverUrl: null,
+          attached: false,
+        },
       }),
       'publish',
       null
     )
-    expect(input.kind).toBe('video')
-    expect(input.payload.videoId).toBe(70)
-    expect(input.payload).not.toHaveProperty('imageIds')
+    expect(input.kind).toBe('audio')
+    expect(input.payload.audioId).toBe(70)
+    expect(input.payload).not.toHaveProperty('items')
   })
 
   it('sends an audio id only for a new upload, never the saved one again', () => {
     const saved = ownerPost({
       type: 'audio',
-      audios: [{ id: 81, name: 'ep1.mp3', playbackUrl: null }],
+      audios: [{ id: 81, name: 'ep1.mp3', playbackUrl: null, coverUrl: null }],
     })
     const fromSaved = draftFromPost(saved)
     expect(fromSaved.media).toBe('audio')
@@ -253,6 +277,7 @@ describe('video, audio and poll posts (FE-POST-02)', () => {
       id: 81,
       name: 'ep1.mp3',
       playbackUrl: null,
+      coverUrl: null,
       attached: true,
     })
     const input = saveInputFromDraft(fromSaved, 'publish', saved)
@@ -260,19 +285,25 @@ describe('video, audio and poll posts (FE-POST-02)', () => {
     expect(input.payload).not.toHaveProperty('audioId')
   })
 
-  it('adds a video to a saved text post through the video route', () => {
+  it('adds an audio to a saved text post through the audio route', () => {
     const saved = ownerPost()
     const input = saveInputFromDraft(
       {
         ...draftFromPost(saved),
-        media: 'video',
-        upload: { id: 5, name: null, playbackUrl: null, attached: false },
+        media: 'audio',
+        upload: {
+          id: 5,
+          name: null,
+          playbackUrl: null,
+          coverUrl: null,
+          attached: false,
+        },
       },
       'draft',
       saved
     )
-    expect(input).toMatchObject({ postId: 12, kind: 'video' })
-    expect(input.payload.videoId).toBe(5)
+    expect(input).toMatchObject({ postId: 12, kind: 'audio' })
+    expect(input.payload.audioId).toBe(5)
   })
 
   it('sends trimmed poll options without blanks, the choice mode, and resends the closing time', () => {
@@ -318,16 +349,16 @@ describe('video, audio and poll posts (FE-POST-02)', () => {
     expect(input.payload.typeSelect).toBe(false)
   })
 
-  it('saves an empty image block as text, as the API would read it', () => {
+  it('saves an empty gallery block as text, as the API would read it', () => {
     expect(
-      saveInputFromDraft(draft({ media: 'image' }), 'draft', null).kind
+      saveInputFromDraft(draft({ media: 'gallery' }), 'draft', null).kind
     ).toBe('text')
   })
 
   it('needs the file and two options to publish, not to save a draft', () => {
-    const video = draft({ media: 'video' })
-    expect(draftProblems(video, 'publish')).toEqual(['media'])
-    expect(draftProblems(video, 'draft')).toEqual([])
+    const audio = draft({ media: 'audio' })
+    expect(draftProblems(audio, 'publish')).toEqual(['media'])
+    expect(draftProblems(audio, 'draft')).toEqual([])
     const poll = draft({
       media: 'poll',
       poll: { options: ['one', '  '], multiSelect: false, closesAt: null },

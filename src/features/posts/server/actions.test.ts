@@ -370,6 +370,7 @@ describe('posts server boundary', () => {
                 // BE-CONT-16, object storage: no Arvan asset id.
                 playbackUrl:
                   'http://localhost:9000/fellowa/content/video/1-a.mp4',
+                coverUrl: null,
                 createdAt: '2026-11-20T08:00:00.000Z',
               },
             ],
@@ -419,6 +420,7 @@ describe('posts server boundary', () => {
               name: 'clip.mp4',
               playbackUrl:
                 'http://localhost:9000/fellowa/content/video/1-a.mp4',
+              coverUrl: null,
             },
           ],
         }),
@@ -426,7 +428,7 @@ describe('posts server boundary', () => {
           id: 21,
           type: 'audio',
           // A server older than BE-CONT-16 sends no `playbackUrl`.
-          audios: [{ id: 81, name: null, playbackUrl: null }],
+          audios: [{ id: 81, name: null, playbackUrl: null, coverUrl: null }],
         }),
         ownerPost({
           id: 22,
@@ -569,7 +571,7 @@ describe('posts server boundary', () => {
       })
     ).toEqual({
       ok: true,
-      data: { id: 70, name: 'clip.mp4', playbackUrl: null },
+      data: { id: 70, name: 'clip.mp4', playbackUrl: null, coverUrl: null },
     })
     expect(writes).toEqual([
       { method: 'POST', path: '/content/upload/init', body: start },
@@ -638,6 +640,7 @@ describe('posts server boundary', () => {
           fileNameCloud: 'ep1.mp3',
           status: 'Ready',
           playbackUrl: 'http://localhost:9000/fellowa/content/audio/1-b.mp3',
+          coverUrl: null,
         })
       )
     )
@@ -653,6 +656,7 @@ describe('posts server boundary', () => {
         id: 81,
         name: 'ep1.mp3',
         playbackUrl: 'http://localhost:9000/fellowa/content/audio/1-b.mp3',
+        coverUrl: null,
       },
     })
   })

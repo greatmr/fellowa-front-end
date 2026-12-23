@@ -45,6 +45,11 @@ export type OwnerPost = {
   /** `visibility.dateEarly`, resent on every write so it is not cleared. */
   dateEarly: string | null
   images: PostFile[]
+  /**
+   * Images and videos in the owner's order, with captions (BE-CONT-19); `[]`
+   * from a server older than it.
+   */
+  gallery: PostGalleryItem[]
   attachments: PostFile[]
   /** `videos[]`: videos on this post (FQ-30: at most one in practice). */
   videos: PostMedia[]
@@ -68,6 +73,30 @@ export type PostMedia = {
   id: number
   name: string | null
   playbackUrl: string | null
+  /** An audio's cover (BE-CONT-19); `null` when it has none. */
+  coverUrl: string | null
+}
+
+/** One item of a gallery post (`gallery[]`, BE-CONT-19). */
+export type PostGalleryItem = {
+  id: number
+  kind: 'image' | 'video'
+  /** An image's address; `null` for a video. */
+  url: string | null
+  playbackUrl: string | null
+  /** A video's thumbnail. */
+  coverUrl: string | null
+  caption: string | null
+  /** A video's file name (from `videos[]`). */
+  name: string | null
+}
+
+/** `GalleryItemDto`: an upload or an item already on the post. */
+export type PostGalleryItemPayload = {
+  mediaId: number
+  caption: string | null
+  /** A video's thumbnail upload; left out keeps it, `null` removes it. */
+  coverId?: number | null
 }
 
 export type PostPollOption = { id: number; label: string }
@@ -116,6 +145,10 @@ export type PostWritePayload = {
   videoId?: number
   /** Audio posts only: a finalized upload's id (`finalize-audio`). */
   audioId?: number
+  /** Audio posts only: the cover image upload; `null` removes it. */
+  coverId?: number | null
+  /** Gallery posts only: every item, in order (a PUT replaces the list). */
+  items?: PostGalleryItemPayload[]
   /** Poll posts only: every option, as a PUT replaces them all. */
   options?: { option: string }[]
   /** Poll posts only. */
@@ -125,7 +158,8 @@ export type PostWritePayload = {
 }
 
 /** Which create/update route a write goes to. */
-export type PostWriteKind = 'text' | 'image' | 'video' | 'audio' | 'poll'
+export type PostWriteKind =
+  'text' | 'image' | 'video' | 'audio' | 'poll' | 'gallery'
 
 /** The two kinds that upload through Arvan (`upload/init` … `finalize-*`). */
 export type MediaUploadKind = 'video' | 'audio'
