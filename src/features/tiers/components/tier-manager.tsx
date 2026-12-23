@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import {
   useDeleteTierMutation,
   useReopenTierMutation,
+  useTierQuery,
   useTierRolesQuery,
   useTiersWithArchivedQuery,
 } from '@/features/tiers/api/tier-hooks'
@@ -19,16 +20,17 @@ import { TierBuilder } from '@/features/tiers/components/tier-builder'
 import { TierCard } from '@/features/tiers/components/tier-card'
 import { TierDeleteDialog } from '@/features/tiers/components/tier-delete-dialog'
 import { TierEmptyState } from '@/features/tiers/components/tier-empty-state'
-import { TierGuideDialog } from '@/features/tiers/components/tier-guide-dialog'
 import {
-  draftFromTier,
-  emptyTierDraft,
-  type TierDraft,
-} from '@/features/tiers/lib/tier-draft'
+  TierBuilderSkeleton,
+  TierListSkeleton,
+} from '@/features/tiers/components/tier-skeletons'
+import { TierGuideDialog } from '@/features/tiers/components/tier-guide-dialog'
+import { draftFromTier, emptyTierDraft } from '@/features/tiers/lib/tier-draft'
 import { MIN_TIER_PRICE_TOMAN } from '@/features/tiers/schemas/tier'
-import type { Tier } from '@/features/tiers/types/tier'
+import type { Tier, TierDetail } from '@/features/tiers/types/tier'
 
-type Builder = { key: number; saved: Tier | null; draft: TierDraft }
+/** `tierId` null creates; otherwise the builder loads that tier itself (`GET /tire/:id`). */
+type Builder = { key: number; tierId: number | null }
 
 /**
  * The tiers page (presentation `TiersView` @ 4de7f73): the list or its
@@ -52,9 +54,9 @@ export function TierManager({ viewerId }: { viewerId: number }) {
   // Remounts the builder and the guide so each opening starts fresh.
   const [openings, setOpenings] = useState(0)
 
-  function openBuilder(saved: Tier | null, draft: TierDraft) {
+  function openBuilder(tierId: number | null) {
     setOpenings((count) => count + 1)
-    setBuilder({ key: openings + 1, saved, draft })
+    setBuilder({ key: openings + 1, tierId })
   }
 
   function openGuide() {
@@ -65,7 +67,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
   /** The design opens the builder only when there is no plan yet. */
   function finishGuide() {
     setGuideOpen(false)
-    if (empty) openBuilder(null, emptyTierDraft())
+    if (empty) openBuilder(null)
   }
 
   function confirmDelete() {
@@ -82,12 +84,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
 
   function reopenTier(tier: Tier) {
     const reopened = () => {
-      // The open builder keeps its draft; only the tier's state changes.
-      setBuilder((open) =>
-        open?.saved?.id === tier.id
-          ? { ...open, saved: { ...open.saved, archived: false } }
-          : open
-      )
+      // The open builder reads the tier itself: the write refreshes it.
       toast.success(t('builder.reopenedToast', { title: tier.title }))
     }
     reopen.mutate(tier.id, {
@@ -123,22 +120,33 @@ export function TierManager({ viewerId }: { viewerId: number }) {
   )
 
   if (builder) {
+    const shared = {
+      viewerId,
+      roles,
+      onClose: () => setBuilder(null),
+      onDelete: (tier: TierDetail) => {
+        remove.reset()
+        setDeleteTarget(tier)
+      },
+      onReopen: reopenTier,
+      reopening: reopen.isPending,
+    }
     return (
       <>
-        <TierBuilder
-          key={builder.key}
-          viewerId={viewerId}
-          saved={builder.saved}
-          initialDraft={builder.draft}
-          roles={roles}
-          onClose={() => setBuilder(null)}
-          onDelete={(tier) => {
-            remove.reset()
-            setDeleteTarget(tier)
-          }}
-          onReopen={reopenTier}
-          reopening={reopen.isPending}
-        />
+        {builder.tierId === null ? (
+          <TierBuilder
+            key={builder.key}
+            {...shared}
+            saved={null}
+            initialDraft={emptyTierDraft()}
+          />
+        ) : (
+          <EditTierBuilder
+            key={builder.key}
+            tierId={builder.tierId}
+            {...shared}
+          />
+        )}
         {deleteDialog}
       </>
     )
@@ -165,9 +173,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
           {/* No plans yet: the primary call to action opens the guide. */}
           <Button
             type="button"
-            onClick={() =>
-              empty ? openGuide() : openBuilder(null, emptyTierDraft())
-            }
+            onClick={() => (empty ? openGuide() : openBuilder(null))}
           >
             <Plus aria-hidden strokeWidth={2.5} />
             {empty ? t('createFirst') : t('create')}
@@ -176,9 +182,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
       </div>
 
       {tiers.isPending ? (
-        <p role="status" className="py-12 text-center text-muted-foreground">
-          {tCommon('loading')}
-        </p>
+        <TierListSkeleton />
       ) : tiers.isError ? (
         <ErrorState
           title={t('loadError')}
@@ -196,7 +200,7 @@ export function TierManager({ viewerId }: { viewerId: number }) {
             <TierCard
               key={tier.id}
               tier={tier}
-              onEdit={(target) => openBuilder(target, draftFromTier(target))}
+              onEdit={(target) => openBuilder(target.id)}
             />
           ))}
         </div>
@@ -218,5 +222,48 @@ export function TierManager({ viewerId }: { viewerId: number }) {
       />
       {deleteDialog}
     </div>
+  )
+}
+
+type BuilderProps = Omit<
+  React.ComponentProps<typeof TierBuilder>,
+  'saved' | 'initialDraft'
+>
+
+/**
+ * The edit page: it loads its own tier from `GET /tire/:id` (BE-TIER-12), not
+ * from the list, and shows the skeleton until it has it.
+ */
+function EditTierBuilder({
+  tierId,
+  ...props
+}: BuilderProps & { tierId: number }) {
+  const t = useTranslations('tiers')
+  const tCommon = useTranslations('common')
+  const tier = useTierQuery(props.viewerId, tierId)
+  if (tier.isPending) return <TierBuilderSkeleton />
+  if (tier.isError) {
+    return (
+      <ErrorState
+        title={t('loadError')}
+        action={
+          <div className="flex gap-2">
+            <Button type="button" onClick={() => void tier.refetch()}>
+              {tCommon('retry')}
+            </Button>
+            <Button type="button" variant="outline" onClick={props.onClose}>
+              {t('builder.back')}
+            </Button>
+          </div>
+        }
+      />
+    )
+  }
+  return (
+    <TierBuilder
+      {...props}
+      saved={tier.data}
+      initialDraft={draftFromTier(tier.data)}
+    />
   )
 }

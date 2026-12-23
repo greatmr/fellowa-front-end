@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import { Check } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 
 import { Money } from '@/components/common/money'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,14 @@ type Props = {
   description: string
   coverUrl: string | null
   highlighted?: boolean
+  /** The server's yearly figures for what is typed; `null` when no yearly plan is on. */
+  yearly?: {
+    discountPercent: number
+    monthlyPrice: number
+    yearlyPrice: number
+  } | null
+  /** Which price the card shows; yearly only when `yearly` is there. */
+  interval?: 'monthly' | 'yearly'
   benefits: string[]
   className?: string
 }
@@ -27,10 +35,13 @@ export function TierPreviewCard({
   description,
   coverUrl,
   highlighted = false,
+  yearly = null,
+  interval = 'monthly',
   benefits,
   className,
 }: Props) {
   const t = useTranslations('tiers.preview')
+  const format = useFormatter()
   const name = title.trim()
 
   return (
@@ -71,21 +82,49 @@ export function TierPreviewCard({
         >
           {name || t('namePlaceholder')}
         </h3>
-        <p className="mt-2.5 flex items-baseline gap-1.5">
-          <span
-            className={cn(
-              'numeric-price text-title-md font-bold',
-              priceToman === null
-                ? 'text-ink-300 dark:text-ink-600'
-                : 'text-foreground'
-            )}
-          >
-            <Money amountToman={priceToman ?? 0} />
-          </span>
-          <span className="text-caption font-medium text-muted-foreground">
-            {t('perMonth')}
-          </span>
-        </p>
+        {interval === 'yearly' && yearly !== null && priceToman !== null ? (
+          <div className="mt-2.5">
+            <div className="flex items-center gap-2">
+              <span className="numeric-price text-label font-semibold text-muted-foreground line-through">
+                <Money amountToman={priceToman} />
+              </span>
+              <span className="numeric-price rounded-sm bg-success/10 px-1.5 py-0.5 text-micro font-bold text-success">
+                {t('discount', {
+                  percent: format.number(yearly.discountPercent / 100, {
+                    style: 'percent',
+                  }),
+                })}
+              </span>
+            </div>
+            <p className="mt-1 flex items-baseline gap-1.5">
+              <span className="numeric-price text-title-md font-bold text-foreground">
+                <Money amountToman={yearly.monthlyPrice} />
+              </span>
+              <span className="text-caption font-medium text-muted-foreground">
+                {t('perMonth')}
+              </span>
+            </p>
+            <p className="numeric-price mt-1 text-caption text-muted-foreground">
+              {t('yearlyPayment')} <Money amountToman={yearly.yearlyPrice} />
+            </p>
+          </div>
+        ) : (
+          <p className="mt-2.5 flex items-baseline gap-1.5">
+            <span
+              className={cn(
+                'numeric-price text-title-md font-bold',
+                priceToman === null
+                  ? 'text-ink-300 dark:text-ink-600'
+                  : 'text-foreground'
+              )}
+            >
+              <Money amountToman={priceToman ?? 0} />
+            </span>
+            <span className="text-caption font-medium text-muted-foreground">
+              {t('perMonth')}
+            </span>
+          </p>
+        )}
         {description.trim() ? (
           <p
             dir="auto"

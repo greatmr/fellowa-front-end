@@ -4,6 +4,8 @@ import type {
   PostRequiredTier,
   Tier,
   TierCover,
+  TierDetail,
+  TierPricingPreview,
   TierRole,
 } from '@/features/tiers/types/tier'
 import { parseEnvelope } from '@/lib/api/envelope'
@@ -15,6 +17,10 @@ import { httpUrlOrNull } from '@/lib/url'
 export const MAX_TIER_PRICE_TOMAN = 999_999_999_999
 /** `tier.title` varchar(120). */
 export const MAX_TIER_TITLE = 120
+/** BE-TIER-12: the design's counter, «n / ۳۰۰». */
+export const MAX_TIER_DESCRIPTION = 300
+/** BE-TIER-13 [PROP]. */
+export const MAX_TIER_WELCOME_NOTE = 1000
 /** `tier_benefit.custom_title` varchar(160). */
 export const MAX_BENEFIT_TITLE = 160
 /** `benefit_template.id` smallint. */
@@ -70,18 +76,16 @@ const rawTierSchema = z.object({
   title: z.string(),
   description: z.string().nullish(),
   price: z.union([z.number(), z.string()]),
-  chatEnabled: z.boolean(),
   highlighted: z.boolean().optional(),
   yearlyDiscountPercent: z.number().int().nullish(),
+  yearlyMonthlyPrice: z.number().int().nullish(),
   yearlyPrice: z.number().int().nullish(),
   // `GET /tire`: `{id, tireId, image, url}`; `image` is the storage key and
   // `url` (BE-TIER-07) is a string whenever `cover` is an object.
   cover: z.object({ id: z.string().min(1), url: z.string().min(1) }).nullable(),
-  // `GET /tire`: `[]` for no limit, one row otherwise.
-  advanced: z.array(z.object({ limitNumberUser: id })),
   benefits: z.array(rawBenefitSchema),
   // Owner-only, on `GET /tire` (BE-TIER-06).
-  seatsTaken: z.number().int().nonnegative().safe(),
+  seatsTaken: z.number().int().nonnegative().safe().default(0),
   // Owner-only, on `GET /tire` (BE-TIER-08); absent from an older server.
   postCount: z.number().int().nonnegative().safe().optional(),
   // Only with `?include=archived` (BE-TIER-09).
@@ -144,18 +148,18 @@ function toRequiredTier(value: unknown): PostRequiredTier[] {
   }
 }
 
-export function parseTierList(value: unknown): Tier[] {
-  const rows = parseEnvelope(z.array(rawTierSchema), value, invalid)
-  return rows.map((row) => ({
+type RawTier = z.infer<typeof rawTierSchema>
+
+function toTier(row: RawTier): Tier {
+  return {
     id: row.id,
     title: row.title,
     description: row.description ?? '',
     priceToman: parseTierPrice(row.price),
-    chatEnabled: row.chatEnabled,
     highlighted: row.highlighted ?? false,
     yearlyDiscountPercent: row.yearlyDiscountPercent || null,
+    yearlyMonthlyPrice: row.yearlyMonthlyPrice ?? null,
     yearlyPrice: row.yearlyPrice ?? null,
-    capacity: row.advanced[0]?.limitNumberUser ?? null,
     cover: row.cover ? toCover(row.cover) : null,
     benefits: row.benefits.map((benefit) => ({
       id: benefit.id,
@@ -165,7 +169,42 @@ export function parseTierList(value: unknown): Tier[] {
     seatsTaken: row.seatsTaken,
     postCount: row.postCount,
     archived: row.status === 'archived',
-  }))
+  }
+}
+
+/** `GET /tire`: the summary the tiers page lists (BE-TIER-12). */
+export function parseTierList(value: unknown): Tier[] {
+  return parseEnvelope(z.array(rawTierSchema), value, invalid).map(toTier)
+}
+
+const rawTierDetailSchema = rawTierSchema.extend({
+  chatEnabled: z.boolean(),
+  // `GET /tire/:id`: `null` for no limit, one object otherwise.
+  advanced: z.object({ limitNumberUser: id }).nullable(),
+  welcomeNote: z.string().nullish(),
+})
+
+/** `GET /tire/:id`: everything the edit page needs (BE-TIER-12). */
+export function parseTierDetail(value: unknown): TierDetail {
+  const row = parseEnvelope(rawTierDetailSchema, value, invalid)
+  return {
+    ...toTier(row),
+    chatEnabled: row.chatEnabled,
+    capacity: row.advanced?.limitNumberUser ?? null,
+    welcomeNote: row.welcomeNote ?? '',
+  }
+}
+
+const rawPricingPreviewSchema = z.object({
+  price: z.number().int().nonnegative().safe(),
+  yearlyDiscountPercent: z.number().int().nullable(),
+  yearlyMonthlyPrice: z.number().int().nullable(),
+  yearlyPrice: z.number().int().nullable(),
+})
+
+/** `GET /tire/pricing-preview`. */
+export function parseTierPricingPreview(value: unknown): TierPricingPreview {
+  return parseEnvelope(rawPricingPreviewSchema, value, invalid)
 }
 
 export function parseTierRoles(value: unknown): TierRole[] {
@@ -204,10 +243,11 @@ const coverIdSchema = z.string().regex(TIER_COVER_ID)
 
 export const tierInputSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TIER_TITLE),
-  description: z.string().trim().optional(),
+  description: z.string().trim().max(MAX_TIER_DESCRIPTION).optional(),
   price: z.number().int().positive().safe().max(MAX_TIER_PRICE_TOMAN),
   chatEnabled: z.boolean().optional(),
   highlighted: z.boolean().optional(),
+  welcomeNote: z.string().max(MAX_TIER_WELCOME_NOTE).nullable().optional(),
   yearlyDiscountPercent: z.number().int().min(1).max(50).nullable().optional(),
   tireAdvanced: advancedInputSchema.optional(),
   benefits: z.array(benefitInputSchema).optional(),

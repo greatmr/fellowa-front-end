@@ -2,14 +2,14 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Tier } from '@/features/tiers/types/tier'
+import type { TierDetail } from '@/features/tiers/types/tier'
 import { ApiError } from '@/lib/api/errors'
 
 import { renderWithIntl } from '../../../../test/render'
 import en from '../../../../messages/en.json'
 import fa from '../../../../messages/fa.json'
 
-const saved: Tier = {
+const saved: TierDetail = {
   id: 7,
   title: 'Supporter',
   description: 'Monthly support',
@@ -17,8 +17,10 @@ const saved: Tier = {
   chatEnabled: false,
   highlighted: false,
   yearlyDiscountPercent: null,
+  yearlyMonthlyPrice: null,
   yearlyPrice: null,
   capacity: null,
+  welcomeNote: '',
   cover: null,
   benefits: [
     { id: 2, title: 'Special posts', roleId: 1 },

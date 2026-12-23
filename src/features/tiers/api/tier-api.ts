@@ -3,7 +3,9 @@ import 'server-only'
 import {
   parseTierCoverUpload,
   parseTierDelete,
+  parseTierDetail,
   parseTierList,
+  parseTierPricingPreview,
   parseTierRoles,
   parseTierWrite,
 } from '@/features/tiers/schemas/tier'
@@ -27,6 +29,31 @@ export async function listOwnTiers(token: string) {
 export async function listOwnTiersWithArchived(token: string) {
   return parseTierList(
     await apiGet<unknown>('/tire?include=archived', withBearer(token))
+  )
+}
+
+/** `GET /tire/:id`: the whole tier an edit page needs (BE-TIER-12). */
+export async function getOwnTier(token: string, tierId: number) {
+  return parseTierDetail(
+    await apiGet<unknown>(`/tire/${tierId}`, withBearer(token))
+  )
+}
+
+/** `GET /tire/pricing-preview`: the server's yearly figures (BE-TIER-12). */
+export async function getTierPricingPreview(
+  token: string,
+  price: number,
+  yearlyDiscountPercent: number | null
+) {
+  const query = new URLSearchParams({ price: String(price) })
+  if (yearlyDiscountPercent !== null) {
+    query.set('yearlyDiscountPercent', String(yearlyDiscountPercent))
+  }
+  return parseTierPricingPreview(
+    await apiGet<unknown>(
+      `/tire/pricing-preview?${query.toString()}`,
+      withBearer(token)
+    )
   )
 }
 

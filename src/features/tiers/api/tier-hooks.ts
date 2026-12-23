@@ -11,7 +11,9 @@ import {
 import {
   createTierForHook,
   deleteTierForHook,
+  getTierForHook,
   listAllTiersForHook,
+  pricingPreviewForHook,
   reopenTierForHook,
   listTierRolesForHook,
   listTiersForHook,
@@ -22,6 +24,8 @@ import type {
   CreateTierPayload,
   Tier,
   TierCover,
+  TierDetail,
+  TierPricingPreview,
   TierRole,
   UpdateTierPayload,
 } from '@/features/tiers/types/tier'
@@ -37,6 +41,11 @@ export const tierKeys = {
   /** Under `list`, so every write invalidates both. */
   listWithArchived: (viewerId: number) =>
     ['tiers', 'list', viewerId, 'with-archived'] as const,
+  /** One tier for its edit page (`GET /tire/:id`); under `list` so writes refresh it. */
+  detail: (viewerId: number, tierId: number) =>
+    ['tiers', 'list', viewerId, 'detail', tierId] as const,
+  preview: (viewerId: number, price: number, discount: number | null) =>
+    ['tiers', 'preview', viewerId, price, discount] as const,
   roles: (viewerId: number) => ['tiers', 'roles', viewerId] as const,
   mutation: (name: string, viewerId: number) =>
     ['tiers', name, viewerId] as const,
@@ -76,6 +85,38 @@ export function useTiersWithArchivedQuery(viewerId: number) {
     queryFn: async () =>
       unwrapApiActionResult(await listAllTiersForHook(viewerId)),
     enabled: validId(viewerId),
+  })
+}
+
+/** The edit page's own read, never the list (BE-TIER-12). */
+export function useTierQuery(viewerId: number, tierId: number) {
+  return useQuery<TierDetail, ApiError>({
+    queryKey: tierKeys.detail(viewerId, tierId),
+    queryFn: async () =>
+      unwrapApiActionResult(await getTierForHook(viewerId, tierId)),
+    enabled: validId(viewerId) && validId(tierId),
+  })
+}
+
+/**
+ * The server's yearly figures for what is typed, so the builder shows them
+ * while the owner types and nothing is computed in the browser. Off when the
+ * price is not a valid amount.
+ */
+export function useTierPricingPreview(
+  viewerId: number,
+  price: number | null,
+  discount: number | null
+) {
+  return useQuery<TierPricingPreview, ApiError>({
+    queryKey: tierKeys.preview(viewerId, price ?? 0, discount),
+    queryFn: async () =>
+      unwrapApiActionResult(
+        await pricingPreviewForHook(viewerId, price ?? 0, discount)
+      ),
+    enabled: validId(viewerId) && price !== null && validId(price),
+    placeholderData: (previous) => previous,
+    staleTime: 60_000,
   })
 }
 

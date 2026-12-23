@@ -1,6 +1,6 @@
 import {
   MAX_BENEFIT_TITLE,
-  MAX_TIER_CAPACITY,
+  MAX_TIER_DESCRIPTION,
   MAX_TIER_PRICE_TOMAN,
   MAX_TIER_TITLE,
   MIN_TIER_PRICE_TOMAN,
@@ -9,6 +9,7 @@ import type {
   CreateTierPayload,
   Tier,
   TierBenefitPayload,
+  TierDetail,
 } from '@/features/tiers/types/tier'
 import { toLatinDigits } from '@/lib/digits'
 
@@ -24,13 +25,12 @@ export type TierDraft = {
   coverId: string | null
   /** That cover's URL, saved or uploaded in this session. */
   coverUrl: string | null
-  chatEnabled: boolean
   highlighted: boolean
+  /** BE-TIER-13: the message a new member sees. */
+  welcomeNote: string
   yearlyEnabled: boolean
   /** As typed; a whole percent, 1 to 50. */
   yearlyDiscount: string
-  capacityEnabled: boolean
-  capacity: string
   benefits: DraftBenefit[]
 }
 
@@ -39,7 +39,7 @@ export type TierDraftError =
   | 'price'
   | 'priceMinimum'
   | 'yearlyDiscount'
-  | 'capacity'
+  | 'description'
   | 'benefits'
 
 export function emptyTierDraft(): TierDraft {
@@ -49,32 +49,28 @@ export function emptyTierDraft(): TierDraft {
     price: '',
     coverId: null,
     coverUrl: null,
-    chatEnabled: false,
     highlighted: false,
+    welcomeNote: '',
     yearlyEnabled: false,
     yearlyDiscount: '',
-    capacityEnabled: false,
-    capacity: '',
     benefits: [],
   }
 }
 
-export function draftFromTier(tier: Tier): TierDraft {
+export function draftFromTier(tier: TierDetail): TierDraft {
   return {
     title: tier.title,
     description: tier.description,
     price: String(tier.priceToman),
     coverId: tier.cover?.id ?? null,
     coverUrl: tier.cover?.url ?? null,
-    chatEnabled: tier.chatEnabled,
     highlighted: tier.highlighted,
+    welcomeNote: tier.welcomeNote,
     yearlyEnabled: tier.yearlyDiscountPercent !== null,
     yearlyDiscount:
       tier.yearlyDiscountPercent === null
         ? ''
         : String(tier.yearlyDiscountPercent),
-    capacityEnabled: tier.capacity !== null,
-    capacity: tier.capacity === null ? '' : String(tier.capacity),
     benefits: tier.benefits.map(({ id, title, roleId }) => ({
       key: `existing-${id}`,
       title,
@@ -107,11 +103,6 @@ export function draftYearlyDiscount(value: string): number | null {
   return wholeNumber(value, 50)
 }
 
-/** The typed member limit, or null. */
-export function draftCapacity(value: string): number | null {
-  return wholeNumber(value, MAX_TIER_CAPACITY)
-}
-
 /**
  * Every reason the draft cannot be saved, in form order. `savedPrice` is the
  * edited tier's stored price: the server checks the minimum only on a price
@@ -135,8 +126,8 @@ export function draftErrors(
   ) {
     errors.push('yearlyDiscount')
   }
-  if (draft.capacityEnabled && draftCapacity(draft.capacity) === null) {
-    errors.push('capacity')
+  if (draft.description.trim().length > MAX_TIER_DESCRIPTION) {
+    errors.push('description')
   }
   if (
     draft.benefits.some(
@@ -167,20 +158,16 @@ export function payloadFromDraft(
         ? { title: title.trim() }
         : { title: title.trim(), roleId }
   )
-  const capacity = draft.capacityEnabled ? draftCapacity(draft.capacity) : null
   return {
     title: draft.title.trim(),
     description: draft.description.trim(),
     price,
-    chatEnabled: draft.chatEnabled,
     highlighted: draft.highlighted,
+    // Blank clears it; the server keeps what is left out.
+    welcomeNote: draft.welcomeNote.trim() || null,
     yearlyDiscountPercent: draft.yearlyEnabled
       ? draftYearlyDiscount(draft.yearlyDiscount)
       : null,
-    tireAdvanced:
-      capacity === null
-        ? { limitedUser: false }
-        : { limitedUser: true, limitNumberUser: capacity },
     benefits,
   }
 }
