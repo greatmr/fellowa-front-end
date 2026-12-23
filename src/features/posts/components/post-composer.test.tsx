@@ -962,10 +962,10 @@ describe('PostComposer', () => {
         await user.click(
           screen.getByRole('button', { name: t.mediaChoice.poll })
         )
-        expect(screen.getByText(t.poll.lockedNote)).toBeInTheDocument()
+        expect(screen.getByText(t.poll.optionsTitle)).toBeInTheDocument()
         expect(
           within(
-            screen.getByRole('region', { name: t.poll.title })
+            screen.getByRole('region', { name: t.poll.optionsTitle })
           ).getAllByRole('textbox')
         ).toHaveLength(2)
       }
@@ -1294,9 +1294,9 @@ describe('PostComposer', () => {
         })
       )
       expect(
-        within(screen.getByRole('region', { name: c.poll.title })).getAllByRole(
-          'textbox'
-        )
+        within(
+          screen.getByRole('region', { name: c.poll.optionsTitle })
+        ).getAllByRole('textbox')
       ).toHaveLength(2)
     })
   })
@@ -1427,9 +1427,9 @@ describe('PostComposer', () => {
       await user.click(screen.getByRole('button', { name: f.mediaChoice.poll }))
       expect(clicked).toEqual([])
       expect(
-        within(screen.getByRole('region', { name: f.poll.title })).getAllByRole(
-          'textbox'
-        )
+        within(
+          screen.getByRole('region', { name: f.poll.optionsTitle })
+        ).getAllByRole('textbox')
       ).toHaveLength(2)
     })
   })

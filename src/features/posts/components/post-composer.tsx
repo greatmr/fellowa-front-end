@@ -472,12 +472,12 @@ export function PostComposer({ viewerId, saved }: Props) {
                     onClick={() => chooseMedia(null)}
                   >
                     <Trash2 aria-hidden />
-                    {t(`mediaChoice.remove.${draft.media}`)}
+                    {t('mediaChoice.removeBlock')}
                   </Button>
                 ) : null}
               </div>
               {canChooseMedia ? (
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {choices.map(({ kind, Icon }) => {
                     const active = draft.media === kind
                     return (

@@ -62,12 +62,22 @@ export type DraftPoll = {
   /** As typed; blank ones are dropped when saving. */
   options: string[]
   multiSelect: boolean
-  /** The stored closing time, resent untouched (the panel does not edit it). */
+  /** The stored closing time, resent untouched unless a duration is picked. */
   closesAt: string | null
+  /**
+   * The duration picked in the block (the design's «مدت اعتبار»): the closing
+   * time is that many days after the save. `null` keeps `closesAt`.
+   */
+  closesInDays: number | null
 }
 
 /** Options a published poll needs ([PROP]: the API takes any number). */
 export const MIN_POLL_OPTIONS = 2
+/** The design's limit (`ComposerView.tsx` «n از ۶ گزینه»); the API sets none. */
+export const MAX_POLL_OPTIONS = 6
+/** The design's duration choices, in days; 3 is its default. */
+export const POLL_DURATIONS = [1, 2, 3, 7, 14] as const
+export const DEFAULT_POLL_DAYS = 3
 
 export type PostDraft = {
   title: string
@@ -153,6 +163,7 @@ export function emptyPoll(): DraftPoll {
     options: Array.from({ length: MIN_POLL_OPTIONS }, () => ''),
     multiSelect: false,
     closesAt: null,
+    closesInDays: DEFAULT_POLL_DAYS,
   }
 }
 
@@ -165,6 +176,7 @@ function pollFromPost(post: OwnerPost): DraftPoll {
     options,
     multiSelect: post.poll.multiSelect,
     closesAt: post.poll.closesAt,
+    closesInDays: null,
   }
 }
 
@@ -333,9 +345,15 @@ function mediaPayload(
         options: pollOptionsOf(draft.poll).map((option) => ({ option })),
         typeSelect: draft.poll.multiSelect,
         // A PUT clears the closing time when it is left out.
-        ...(draft.poll.closesAt
-          ? { endDataPublished: draft.poll.closesAt }
-          : {}),
+        ...(draft.poll.closesInDays !== null
+          ? {
+              endDataPublished: new Date(
+                Date.now() + draft.poll.closesInDays * 86_400_000
+              ).toISOString(),
+            }
+          : draft.poll.closesAt
+            ? { endDataPublished: draft.poll.closesAt }
+            : {}),
       }
     case 'text':
       return {}

@@ -340,7 +340,12 @@ describe('video, audio and poll posts (FE-POST-02)', () => {
     const input = saveInputFromDraft(
       draft({
         media: 'poll',
-        poll: { options: ['a', 'b'], multiSelect: false, closesAt: null },
+        poll: {
+          options: ['a', 'b'],
+          multiSelect: false,
+          closesAt: null,
+          closesInDays: null,
+        },
       }),
       'publish',
       null
@@ -361,7 +366,12 @@ describe('video, audio and poll posts (FE-POST-02)', () => {
     expect(draftProblems(audio, 'draft')).toEqual([])
     const poll = draft({
       media: 'poll',
-      poll: { options: ['one', '  '], multiSelect: false, closesAt: null },
+      poll: {
+        options: ['one', '  '],
+        multiSelect: false,
+        closesAt: null,
+        closesInDays: null,
+      },
     })
     expect(draftProblems(poll, 'publish')).toEqual(['poll'])
     expect(draftProblems(poll, 'draft')).toEqual([])
