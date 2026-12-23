@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { readOwnProfileOnce } from '@/features/auth/api/auth-api'
 import {
   parseDashboardPosts,
   parseHasRows,
@@ -23,7 +24,7 @@ export async function getDashboardProfile(
 ): Promise<{ facts: Omit<SetupFacts, 'hasPost'>; identity: CreatorIdentity }> {
   const auth = withBearer(token)
   const [profile, tiers] = await Promise.all([
-    apiGet<unknown>(`/user/${viewerId}/profile`, auth).then(parseProfile),
+    readOwnProfileOnce(token, viewerId).then(parseProfile),
     apiGet<unknown>('/tire', auth).then(parseHasRows),
   ])
   return {
