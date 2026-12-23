@@ -123,7 +123,7 @@ export function isEditableType(type: string): boolean {
   return ['text', 'image', 'video', 'audio', 'poll'].includes(type)
 }
 
-function mediaKindOf(post: OwnerPost): PostMediaKind | null {
+export function mediaKindOf(post: OwnerPost): PostMediaKind | null {
   const { type } = post
   if (type === 'image' || type === 'video') return 'gallery'
   if (type === 'audio' || type === 'poll') return type
@@ -335,14 +335,15 @@ function tierIdsFor(draft: PostDraft): number[] | undefined {
 }
 
 /**
- * The route a save goes to. A post created through a media route with no
- * media yet reads `text` (api.md), so an empty image block saves as text.
+ * The route a save goes to: the chosen block's. An update sends
+ * `replaceMedia` (BE-CONT-21), so switching a saved post's block detaches
+ * the old one's media; attachments and links stay.
  */
-function writeKindOf(draft: PostDraft, saved: OwnerPost | null): PostWriteKind {
+function writeKindOf(draft: PostDraft): PostWriteKind {
   if (draft.media === 'poll' || draft.media === 'audio') return draft.media
-  // An emptied gallery still goes to its route, which detaches what is left.
-  const savedGallery = saved?.type === 'image' || saved?.type === 'video'
-  return draft.gallery.length > 0 || savedGallery ? 'gallery' : 'text'
+  return draft.media === 'gallery' && draft.gallery.length > 0
+    ? 'gallery'
+    : 'text'
 }
 
 /** The route's own keys (`Create{Image,Video,Audio,Poll}ContentDto`). */
@@ -400,7 +401,7 @@ export function saveInputFromDraft(
   intent: SaveIntent,
   saved: OwnerPost | null
 ): SavePostInput {
-  const kind = writeKindOf(draft, saved)
+  const kind = writeKindOf(draft)
   const tireIds = tierIdsFor(draft)
   return {
     ...(saved ? { postId: saved.id } : {}),
@@ -414,6 +415,7 @@ export function saveInputFromDraft(
       ...(tireIds ? { tireIds } : {}),
       visibility: visibilityFor(draft.access, intent, saved, draft.textPreview),
       ...mediaPayload(kind, draft),
+      ...(saved && kind !== 'poll' ? { replaceMedia: true } : {}),
     },
   }
 }

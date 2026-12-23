@@ -166,6 +166,11 @@ export type PostWritePayload = {
   typeSelect?: boolean
   /** Poll posts only; resent on a PUT, which clears it when left out. */
   endDataPublished?: string
+  /**
+   * BE-CONT-21, text / gallery / audio PUT: this block becomes the post's
+   * only one (the others' media are detached), so a saved post can switch.
+   */
+  replaceMedia?: boolean
 }
 
 /** Which create/update route a write goes to. */
