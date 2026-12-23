@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { z } from 'zod'
 
 import type {
@@ -120,6 +121,23 @@ export async function submitCredentials(
   return parseEnvelope(tokenSchema, response, invalid).token
 }
 
+/**
+ * `GET /user/:id/profile` as the API answers it, read once per server render:
+ * the session gate and the dashboard both need it, and each used to make the
+ * call. Keyed by token and id, so a new sign-in never sees another's read. Not
+ * used after a mutation — `fetchOwnProfile` stays the fresh read for that.
+ */
+export const readOwnProfileOnce = cache(
+  (token: string, userId: number): Promise<unknown> =>
+    apiGet<unknown>(`/user/${userId}/profile`, withBearer(token))
+)
+
+function parseOwnProfile(response: unknown, userId: number): AuthUser {
+  const user = parseEnvelope(userSchema, response, invalid)
+  if (user.id !== userId) throw invalid()
+  return user
+}
+
 export async function fetchOwnProfile(
   token: string,
   userId: number
@@ -128,9 +146,15 @@ export async function fetchOwnProfile(
     `/user/${userId}/profile`,
     withBearer(token)
   )
-  const user = parseEnvelope(userSchema, response, invalid)
-  if (user.id !== userId) throw invalid()
-  return user
+  return parseOwnProfile(response, userId)
+}
+
+/** The session's read: the same parse as `fetchOwnProfile`, shared per render. */
+export async function fetchOwnProfileOnce(
+  token: string,
+  userId: number
+): Promise<AuthUser> {
+  return parseOwnProfile(await readOwnProfileOnce(token, userId), userId)
 }
 
 export async function verifyEmailCode(token: string, code: string) {

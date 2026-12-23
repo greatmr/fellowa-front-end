@@ -6,7 +6,7 @@ import { cache } from 'react'
 import { z } from 'zod'
 
 import {
-  fetchOwnProfile,
+  fetchOwnProfileOnce,
   InvalidAuthResponseError,
 } from '@/features/auth/api/auth-api'
 import type { AuthUser } from '@/features/auth/types'
@@ -68,7 +68,7 @@ export async function authenticateToken(token: string): Promise<AuthSession> {
   await connection()
   const hints = readTokenHints(token)
   if (!hints) throw new InvalidAuthResponseError()
-  const user = await fetchOwnProfile(token, hints.userId)
+  const user = await fetchOwnProfileOnce(token, hints.userId)
   // Validation might have crossed the token's expiry while the API was pending.
   if (hints.expiresAt.getTime() <= Date.now()) {
     throw new InvalidAuthResponseError()
