@@ -328,7 +328,6 @@ export function PageAddressForm({
         <div className="pt-2">
           <Button
             type="submit"
-            variant="inverse"
             size="lg"
             className="h-12 w-full rounded-xl"
             disabled={!(unchanged || canSaveAddress(status)) || pending}

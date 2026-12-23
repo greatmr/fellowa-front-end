@@ -87,7 +87,7 @@ export function ForgotPasswordForm({ returnTo }: { returnTo?: string }) {
           {t('forgot.sent')}
         </p>
         <div className="space-y-3">
-          <Button asChild size="lg" variant="inverse" className="w-full">
+          <Button asChild size="lg" className="w-full">
             <Link href={authHref('/auth/reset-password', returnTo)}>
               {t('forgot.haveToken')}
             </Link>
@@ -145,13 +145,7 @@ export function ForgotPasswordForm({ returnTo }: { returnTo?: string }) {
             />
           </fieldset>
           {!pending && <AuthFeedback state={hookFeedback(mutation.error)} />}
-          <Button
-            type="submit"
-            size="lg"
-            variant="inverse"
-            className="w-full"
-            disabled={pending}
-          >
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
             {pending && (
               <LoaderCircleIcon
                 className="animate-spin motion-reduce:animate-none"

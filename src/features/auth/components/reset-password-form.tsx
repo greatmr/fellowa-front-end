@@ -83,7 +83,7 @@ export function ResetPasswordForm({ returnTo }: { returnTo?: string }) {
         >
           {t('reset.done')}
         </p>
-        <Button asChild size="lg" variant="inverse" className="w-full">
+        <Button asChild size="lg" className="w-full">
           <Link href={authHref('/auth/login/email', returnTo)}>
             {t('reset.login')}
           </Link>
@@ -153,13 +153,7 @@ export function ResetPasswordForm({ returnTo }: { returnTo?: string }) {
             />
           </fieldset>
           {!pending && <AuthFeedback state={state} />}
-          <Button
-            type="submit"
-            size="lg"
-            variant="inverse"
-            className="w-full"
-            disabled={pending}
-          >
+          <Button type="submit" size="lg" className="w-full" disabled={pending}>
             {pending && (
               <LoaderCircleIcon
                 className="animate-spin motion-reduce:animate-none"
