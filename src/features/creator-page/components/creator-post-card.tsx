@@ -5,6 +5,7 @@ import { type ReactNode, useId } from 'react'
 import { useFormatMoney } from '@/components/common/money'
 import { RichBody } from '@/components/common/rich-body'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { CopyLinkButton } from '@/features/creator-page/components/copy-link-button'
 import { OpenTabButton } from '@/features/creator-page/components/creator-tabs'
@@ -41,6 +42,7 @@ export function CreatorPostCard({
   author,
   link = 'reader',
   shareUrl = null,
+  gateHref = null,
 }: {
   post: CreatorPost
   creatorId: number
@@ -48,6 +50,11 @@ export function CreatorPostCard({
   link?: CreatorPostLink
   /** The post's absolute reader address; `null` hides the share button. */
   shareUrl?: string | null
+  /**
+   * Where the gate's action goes when the card is not inside a creator page
+   * (the feed, FE-FEED-01); `null` opens the page's Tiers tab in place.
+   */
+  gateHref?: string | null
 }) {
   const t = useTranslations('creatorPage.posts')
   const tPage = useTranslations('creatorPage')
@@ -151,23 +158,45 @@ export function CreatorPostCard({
             {/* One span, so the button's flex gap does not split the
                 sentence; it wraps rather than overflow the card when a long
                 plan name does not fit a phone's width. */}
-            <OpenTabButton
-              tab="tiers"
-              size="sm"
-              className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
-            >
-              {plan ? (
-                <span>
-                  {t.rich('joinTier', {
-                    title: plan.title,
-                    price: formatMoney(plan.priceToman),
-                    plan: planName,
-                  })}
-                </span>
-              ) : (
-                tPage('join')
-              )}
-            </OpenTabButton>
+            {gateHref ? (
+              <Button
+                asChild
+                size="sm"
+                className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
+              >
+                <Link href={gateHref}>
+                  {plan ? (
+                    <span>
+                      {t.rich('joinTier', {
+                        title: plan.title,
+                        price: formatMoney(plan.priceToman),
+                        plan: planName,
+                      })}
+                    </span>
+                  ) : (
+                    tPage('join')
+                  )}
+                </Link>
+              </Button>
+            ) : (
+              <OpenTabButton
+                tab="tiers"
+                size="sm"
+                className="h-auto min-h-9 max-w-full py-1.5 whitespace-normal"
+              >
+                {plan ? (
+                  <span>
+                    {t.rich('joinTier', {
+                      title: plan.title,
+                      price: formatMoney(plan.priceToman),
+                      plan: planName,
+                    })}
+                  </span>
+                ) : (
+                  tPage('join')
+                )}
+              </OpenTabButton>
+            )}
           </div>
         </section>
       ) : null}
