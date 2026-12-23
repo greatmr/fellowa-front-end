@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import dynamic from 'next/dynamic'
 import { useIsMutating } from '@tanstack/react-query'
 import {
+  AlignRight,
   ArrowRight,
   BarChart2,
   Eye,
@@ -101,10 +102,11 @@ const PostPreviewDialog = dynamic(
   { ssr: false }
 )
 
-// The design's order (`ComposerView.tsx:1156` @ a20b536); its plain-text tab
-// is left out (owner, Round 19: the block is optional, removing it is the
-// plain-text post).
+// The design's tabs and order (`ComposerView.tsx:884-900` @ a20b536): plain
+// text first (no block), then the blocks. The poll tab is hidden as in the
+// design (`FEATURES.composerPoll`); a saved poll still opens on it.
 const mediaChoices = [
+  { kind: 'none', Icon: AlignRight },
   { kind: 'gallery', Icon: ImageIcon },
   { kind: 'audio', Icon: Headphones },
   { kind: 'poll', Icon: BarChart2 },
@@ -226,7 +228,7 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
   // A poll only on a new post (FQ-30); the design hides the tab altogether
   // (`FEATURES.composerPoll`), the saved poll still opens on it.
   const choices = mediaChoices.filter(
-    (choice) => saved === null || choice.kind !== 'poll'
+    (choice) => choice.kind !== 'poll' || draft.media === 'poll'
   )
   const showAttachments =
     draft.media === 'attachment' ||
@@ -648,33 +650,45 @@ export function PostComposer({ viewerId, saved, byline }: Props) {
                   </Button>
                 ) : null}
               </div>
-              {canChooseMedia ? (
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {choices.map(({ kind, Icon }) => {
-                    const active = draft.media === kind
-                    return (
-                      <button
-                        key={kind}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={busy}
-                        onClick={() => {
-                          if (!active) pickMedia(kind)
-                        }}
-                        className={cn(
-                          'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2.5 py-3 text-label font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
-                          active
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'bg-card text-muted-foreground hover:border-foreground/25 hover:text-foreground'
-                        )}
-                      >
-                        <Icon aria-hidden className="size-4" />
-                        <span className="truncate">
-                          {t(`mediaChoice.${kind}`)}
-                        </span>
-                      </button>
-                    )
-                  })}
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {choices.map(({ kind, Icon }) => {
+                  const active =
+                    kind === 'none'
+                      ? draft.media === null
+                      : draft.media === kind
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={active}
+                      // A saved media post keeps its block: the routes
+                      // cannot change a post's type.
+                      disabled={busy || (!active && !canChooseMedia)}
+                      onClick={() => {
+                        if (active) return
+                        if (kind === 'none') chooseMedia(null)
+                        else pickMedia(kind)
+                      }}
+                      className={cn(
+                        'flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border px-2.5 py-3 text-label font-semibold transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                        active
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'bg-card text-muted-foreground hover:border-foreground/25 hover:text-foreground'
+                      )}
+                    >
+                      <Icon aria-hidden className="size-4" />
+                      <span className="truncate">
+                        {t(`mediaChoice.${kind}`)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              {draft.media === null ? (
+                <div className="mt-4 rounded-md border border-dashed bg-muted/40 px-4 py-5 text-center">
+                  <p className="text-body-sm font-medium text-muted-foreground">
+                    {t('mediaChoice.noneNote')}
+                  </p>
                 </div>
               ) : null}
               {draft.media === null || draft.media === 'attachment' ? null : (
