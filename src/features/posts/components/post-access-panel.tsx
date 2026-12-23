@@ -5,32 +5,32 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import type { TierSelection } from '@/features/posts/lib/post-draft'
+import type { PostAccess, TierSelection } from '@/features/posts/lib/post-draft'
 import { useTiersQuery, type Tier } from '@/features/tiers/client'
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/lib/utils'
 
 type Props = {
   viewerId: number
-  access: 'free' | 'tiers'
+  access: PostAccess
   tiers: TierSelection
   /** The edit started from a limited post, so "keep" can be offered again. */
   canKeep: boolean
   /** O-4, from the client check or the server's `CONTENT_TIER_REQUIRED`. */
   tiersError: string | null
-  onAccessChange: (access: 'free' | 'tiers') => void
+  onAccessChange: (access: PostAccess) => void
   onTiersChange: (tiers: TierSelection) => void
 }
 
 const optionClass =
   'flex cursor-pointer items-start gap-2.5 rounded-md border border-input p-3 transition-colors has-checked:border-primary has-checked:bg-primary/5'
 
+const accessOptions = ['free', 'members', 'tiers'] as const
+
 /**
- * "Who can access this post?" (`ComposerView.tsx:400-476` @ d843c3b), as
- * FQ-30 (2): free, or specific tiers with a select-all shortcut. The
- * design's "all members" option is not offered: no route writes
- * `paid_members` (api.md → Mapping), and selecting every tier is the same
- * today but does not grow with new tiers, which the note says.
+ * "Who can access this post?" (`ComposerView.tsx:1765-1833` @ a20b536):
+ * free, every member (BE-CONT-20 `audience: 'paid_members'`), or specific
+ * tiers. "Keep the current tiers" stays: the owner read carries no tier ids.
  */
 export function PostAccessPanel({
   viewerId,
@@ -46,38 +46,30 @@ export function PostAccessPanel({
   const errorId = `${ids}-tiers-error`
 
   return (
-    <fieldset className="grid gap-3">
+    <fieldset className="grid gap-2.5">
       <legend className="mb-3 text-body font-semibold text-foreground">
         {t('title')}
       </legend>
-      <label className={optionClass}>
-        <input
-          type="radio"
-          name={`${ids}-access`}
-          value="free"
-          checked={access === 'free'}
-          onChange={() => onAccessChange('free')}
-          className="mt-0.5 accent-foreground"
-        />
-        <span className="text-label leading-5 text-foreground">
-          <span className="block font-semibold">{t('free')}</span>
-          <span className="text-muted-foreground">{t('freeHint')}</span>
-        </span>
-      </label>
-      <label className={optionClass}>
-        <input
-          type="radio"
-          name={`${ids}-access`}
-          value="tiers"
-          checked={access === 'tiers'}
-          onChange={() => onAccessChange('tiers')}
-          className="mt-0.5 accent-foreground"
-        />
-        <span className="text-label leading-5 text-foreground">
-          <span className="block font-semibold">{t('tiers')}</span>
-          <span className="text-muted-foreground">{t('tiersHint')}</span>
-        </span>
-      </label>
+      <div className="grid gap-2">
+        {accessOptions.map((option) => (
+          <label key={option} className={optionClass}>
+            <input
+              type="radio"
+              name={`${ids}-access`}
+              value={option}
+              checked={access === option}
+              onChange={() => onAccessChange(option)}
+              className="mt-0.5 accent-foreground"
+            />
+            <span className="text-label leading-5 text-foreground">
+              <span className="block font-semibold">{t(option)}</span>
+              <span className="text-muted-foreground">
+                {t(`${option}Hint`)}
+              </span>
+            </span>
+          </label>
+        ))}
+      </div>
       {access === 'tiers' ? (
         <div
           className={cn(
@@ -189,7 +181,6 @@ function TierPicker({
       </div>
     )
   }
-  const allSelected = tiers.every((tier) => selected.includes(tier.id))
   return (
     <>
       <ul className="grid gap-2" aria-describedby={errorId}>
@@ -215,20 +206,6 @@ function TierPicker({
           )
         })}
       </ul>
-      {!allSelected ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="justify-self-start"
-          onClick={() => onChange(tiers.map((tier) => tier.id))}
-        >
-          {t('selectAll')}
-        </Button>
-      ) : null}
-      <p className="text-label leading-5 text-muted-foreground">
-        {t('laterTiersNote')}
-      </p>
     </>
   )
 }

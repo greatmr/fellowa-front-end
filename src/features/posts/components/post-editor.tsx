@@ -6,7 +6,10 @@ import { EmptyState } from '@/components/common/empty-state'
 import { ErrorState } from '@/components/common/error-state'
 import { Button } from '@/components/ui/button'
 import { usePostQuery } from '@/features/posts/api/post-hooks'
-import { PostComposer } from '@/features/posts/components/post-composer'
+import {
+  PostComposer,
+  type ComposerByline,
+} from '@/features/posts/components/post-composer'
 import { PostComposerSkeleton } from '@/features/posts/components/post-skeletons'
 import { isEditableType } from '@/features/posts/lib/post-draft'
 import { postErrorKey } from '@/features/posts/lib/post-errors'
@@ -20,9 +23,11 @@ import { Link } from '@/i18n/navigation'
 export function PostEditor({
   viewerId,
   postId,
+  byline,
 }: {
   viewerId: number
   postId: number
+  byline: ComposerByline
 }) {
   const t = useTranslations('posts.composer')
   const tPosts = useTranslations('posts')
@@ -48,7 +53,12 @@ export function PostEditor({
       )
     }
     return (
-      <PostComposer key={post.data.id} viewerId={viewerId} saved={post.data} />
+      <PostComposer
+        key={post.data.id}
+        viewerId={viewerId}
+        saved={post.data}
+        byline={byline}
+      />
     )
   }
   if (post.isError) {

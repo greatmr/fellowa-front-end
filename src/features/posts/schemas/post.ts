@@ -7,6 +7,7 @@ import {
 import type {
   MediaUploadSession,
   PostFile,
+  PostAudience,
   PostMedia,
   OwnerPost,
 } from '@/features/posts/types/post'
@@ -81,6 +82,8 @@ const rawPostSchema = z.object({
     datePublished: z.string().nullable(),
     dateEarly: z.string().nullish(),
     textPreview: z.string().nullish(),
+    // BE-CONT-20; other access levels (`free_members`) read as unknown.
+    audience: z.string().nullish(),
   }),
   images: z.array(rawFileSchema),
   // BE-CONT-19; absent from a server older than it.
@@ -115,6 +118,10 @@ const toMedia = (media: z.infer<typeof rawCloudMediaSchema>): PostMedia => ({
   coverUrl: httpUrlOrNull(media.coverUrl),
 })
 
+function audienceOf(value: string | null | undefined): PostAudience | null {
+  return value === 'paid_members' || value === 'selected_tiers' ? value : null
+}
+
 function toPost(raw: RawPost): OwnerPost {
   const poll = raw.polls[0]
   return {
@@ -125,6 +132,7 @@ function toPost(raw: RawPost): OwnerPost {
     bodyFormat: raw.bodyFormat ?? 'plain',
     excerpt: raw.excerpt ?? null,
     isPublic: raw.visibility.type,
+    audience: raw.visibility.type ? null : audienceOf(raw.visibility.audience),
     publishedAt: raw.visibility.datePublished,
     createdAt: raw.createdAt,
     paywallPosition: raw.paywallPosition,
@@ -230,6 +238,7 @@ export const postIdSchema = id
 const visibilitySchema = z
   .object({
     type: z.boolean(),
+    audience: z.enum(['selected_tiers', 'paid_members']).optional(),
     isDraft: z.boolean().optional(),
     datePublished: z.iso.datetime({ offset: true }).optional(),
     textPreview: z.string().optional(),

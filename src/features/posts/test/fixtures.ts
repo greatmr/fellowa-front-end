@@ -48,6 +48,7 @@ export function ownerPost(overrides: Partial<OwnerPost> = {}): OwnerPost {
     bodyFormat: 'plain',
     excerpt: 'متن آزاد. ادامه برای اعضا',
     isPublic: true,
+    audience: null,
     publishedAt: '2026-11-20T08:00:00.000Z',
     createdAt: '2026-11-20T08:00:00.000Z',
     paywallPosition: null,

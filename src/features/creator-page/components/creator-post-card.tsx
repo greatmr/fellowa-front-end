@@ -43,6 +43,7 @@ export function CreatorPostCard({
   link = 'reader',
   shareUrl = null,
   gateHref = null,
+  bodySlot,
 }: {
   post: CreatorPost
   creatorId: number
@@ -55,6 +56,11 @@ export function CreatorPostCard({
    * (the feed, FE-FEED-01); `null` opens the page's Tiers tab in place.
    */
   gateHref?: string | null
+  /**
+   * Shown in place of the body the server sent (the composer's preview of a
+   * draft, FE-POST-12); `undefined` renders the post's own body.
+   */
+  bodySlot?: ReactNode
 }) {
   const t = useTranslations('creatorPage.posts')
   const tPage = useTranslations('creatorPage')
@@ -128,7 +134,9 @@ export function CreatorPostCard({
         </Link>
       </h2>
 
-      {shown ? (
+      {bodySlot !== undefined ? (
+        <div className={gated ? 'mt-2 teaser-fade' : 'mt-2'}>{bodySlot}</div>
+      ) : shown ? (
         <div className={gated ? 'mt-2 teaser-fade' : 'mt-2'}>
           <RichBody
             body={shown}

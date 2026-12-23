@@ -148,7 +148,11 @@ function renderComposer(
   const client = new QueryClient()
   return renderWithIntl(
     <QueryClientProvider client={client}>
-      <PostComposer viewerId={4} saved={saved} />
+      <PostComposer
+        viewerId={4}
+        saved={saved}
+        byline={{ pageName: 'Page', alias: null, avatarUrl: null }}
+      />
     </QueryClientProvider>,
     { locale, strict: true }
   )
@@ -206,7 +210,7 @@ describe('PostComposer', () => {
       await user.click(
         screen.getByRole('radio', { name: new RegExp(t.access.tiers) })
       )
-      expect(screen.getByText(t.access.laterTiersNote)).toBeInTheDocument()
+      expect(screen.getByText(t.access.membersHint)).toBeInTheDocument()
       // FE-POST-05: the paperclip works before the first save.
       expect(
         screen.getByRole('button', { name: t.attachments.add })
@@ -432,10 +436,6 @@ describe('PostComposer', () => {
     expect(lastSave()[0]).toMatchObject({
       payload: { tireIds: [], visibility: { type: false, isDraft: true } },
     })
-    await user.click(screen.getByRole('button', { name: c.access.selectAll }))
-    expect(
-      screen.queryByRole('button', { name: c.access.selectAll })
-    ).not.toBeInTheDocument()
     await user.click(screen.getByRole('checkbox', { name: 'Bronze' }))
     await user.click(screen.getByRole('button', { name: c.publish }))
     expect(lastSave()[0]).toMatchObject({
