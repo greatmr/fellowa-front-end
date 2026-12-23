@@ -1557,7 +1557,9 @@
         },
         "gallery": "Images and video",
         "removeBlock": "Remove the closing block",
-        "attachment": "File attachment"
+        "attachment": "File attachment",
+        "none": "Plain text",
+        "noneNote": "This post is published as text. To add a photo, video, voice, poll or file, choose one of the options above."
       },
       "media": {
         "savedNote": "Saved on this post. A saved file cannot be replaced yet.",
