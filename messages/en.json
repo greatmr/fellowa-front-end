@@ -2366,5 +2366,38 @@
       "unconfirmedBody": "Do not pay again; your membership activates once it is confirmed.",
       "viewMemberships": "View memberships"
     }
+  },
+  "feed": {
+    "tabsLabel": "What's new sections",
+    "tabs": {
+      "all": "Home",
+      "memberships": "My memberships"
+    },
+    "typesLabel": "Content type",
+    "types": {
+      "all": "All",
+      "video": "Video",
+      "audio": "Audio and podcasts",
+      "gallery": "Images and galleries",
+      "article": "Text and notes",
+      "poll": "Polls",
+      "attachment": "File attachments",
+      "locked": "Members only"
+    },
+    "empty": {
+      "typeTitle": "No posts of this type",
+      "typeBody": "Set the content type back to “All” to see every post.",
+      "membershipsTitle": "You are not a member of any page yet",
+      "homeTitle": "Your feed is empty for now",
+      "body": "Follow or support your favourite creators and their latest posts will appear here.",
+      "showAll": "Show all posts",
+      "explore": "Discover creators"
+    },
+    "end": "You have seen everything new in this section.",
+    "endExplore": "Explore more creators",
+    "loading": "Loading what's new",
+    "errorTitle": "What's new could not be loaded",
+    "retry": "Try again",
+    "loadMore": "Show more"
   }
 }
