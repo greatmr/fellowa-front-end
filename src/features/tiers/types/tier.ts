@@ -11,16 +11,14 @@ export type Tier = {
   title: string
   description: string
   priceToman: number
-  /** Q-69: whether this tier's members may chat with the page owner. */
-  chatEnabled: boolean
   /** BE-TIER-10: the owner's «recommended» mark; `false` from a server older than that. */
   highlighted: boolean
   /** BE-TIER-11, FQ-61: whole percent 1–50, `null` = no yearly plan. */
   yearlyDiscountPercent: number | null
+  /** Server-computed integer Toman the card shows per month on the yearly plan (BE-TIER-12). */
+  yearlyMonthlyPrice: number | null
   /** Server-computed integer Toman for twelve months; shown, never derived here. */
   yearlyPrice: number | null
-  /** `tier.capacity_limit`; `null` is unlimited (O-19). */
-  capacity: number | null
   /** `GET /tire` `cover` `{id, url}` (`url` since BE-TIER-07); `null` for none. */
   cover: TierCover | null
   /** Benefits in their saved order (`sort_order`, BE-TIER-06). */
@@ -43,6 +41,27 @@ export type Tier = {
    * so left out means active.
    */
   archived?: boolean
+}
+
+/**
+ * One tier as `GET /tire/:id` gives it (BE-TIER-12): the summary plus what only
+ * an edit page needs. The list never carries these.
+ */
+export type TierDetail = Tier & {
+  /** Q-69: whether this tier's members may chat with the page owner. */
+  chatEnabled: boolean
+  /** `tier.capacity_limit`; `null` is unlimited (O-19). */
+  capacity: number | null
+  /** BE-TIER-13: the message a new member sees; empty for none. */
+  welcomeNote: string
+}
+
+/** `GET /tire/pricing-preview` (BE-TIER-12): the server's figures for a price and a discount. */
+export type TierPricingPreview = {
+  price: number
+  yearlyDiscountPercent: number | null
+  yearlyMonthlyPrice: number | null
+  yearlyPrice: number | null
 }
 
 /**
@@ -78,6 +97,7 @@ export type CreateTierPayload = {
   description?: string
   price: number
   chatEnabled?: boolean
+  welcomeNote?: string | null
   highlighted?: boolean
   /** `null` clears the yearly plan; left out keeps it. */
   yearlyDiscountPercent?: number | null

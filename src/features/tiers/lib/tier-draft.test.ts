@@ -13,11 +13,11 @@ import {
   payloadFromDraft,
   type TierDraft,
 } from '@/features/tiers/lib/tier-draft'
-import type { Tier } from '@/features/tiers/types/tier'
+import type { TierDetail } from '@/features/tiers/types/tier'
 
 const coverId = '1712345678-abcdef012345.webp'
 
-const tier: Tier = {
+const tier: TierDetail = {
   id: 7,
   title: 'Supporter',
   description: 'Monthly support',
@@ -25,8 +25,10 @@ const tier: Tier = {
   chatEnabled: true,
   highlighted: false,
   yearlyDiscountPercent: null,
+  yearlyMonthlyPrice: null,
   yearlyPrice: null,
   capacity: 25,
+  welcomeNote: '',
   cover: { id: coverId, url: `https://cdn.example/${coverId}` },
   benefits: [{ id: 2, title: 'Special posts', roleId: 1 }],
   seatsTaken: 3,
@@ -72,12 +74,11 @@ describe('draftErrors', () => {
         draft({
           title: 'x'.repeat(121),
           price: '99999',
-          capacityEnabled: true,
-          capacity: '0',
+          description: 'z'.repeat(301),
           benefits: [{ key: 'b', title: 'y'.repeat(161), roleId: 1 }],
         })
       )
-    ).toEqual(['title', 'priceMinimum', 'capacity', 'benefits'])
+    ).toEqual(['title', 'priceMinimum', 'description', 'benefits'])
     expect(draftErrors(draft({ price: '' }))).toEqual(['price'])
   })
 
@@ -95,17 +96,10 @@ describe('payloadFromDraft', () => {
       title: 'Gold',
       description: 'Perks',
       price: 150000,
-      chatEnabled: false,
-      tireAdvanced: { limitedUser: false },
+      highlighted: false,
+      yearlyDiscountPercent: null,
+      welcomeNote: null,
       benefits: [{ title: 'Chat', roleId: 3 }],
-    })
-  })
-
-  it('sends a capacity as tireAdvanced', () => {
-    expect(
-      payloadFromDraft(draft({ capacityEnabled: true, capacity: '۲۵' }))
-    ).toMatchObject({
-      tireAdvanced: { limitedUser: true, limitNumberUser: 25 },
     })
   })
 
@@ -142,9 +136,10 @@ describe('draftFromTier', () => {
       price: '150000',
       coverId,
       coverUrl: `https://cdn.example/${coverId}`,
-      chatEnabled: true,
-      capacityEnabled: true,
-      capacity: '25',
+      highlighted: false,
+      welcomeNote: '',
+      yearlyEnabled: false,
+      yearlyDiscount: '',
       benefits: [{ key: 'existing-2', title: 'Special posts', roleId: 1 }],
     })
   })

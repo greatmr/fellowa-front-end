@@ -574,7 +574,8 @@
       "stopped": "Enrolment stopped",
       "stoppedArchived": "Enrolment stopped (archived)",
       "highlighted": "Recommended",
-      "highlightedStrip": "Most recommended tier"
+      "highlightedStrip": "Most recommended tier",
+      "yearly": "Yearly: {monthly} / month ({percent} off · {total} a year)"
     },
     "builder": {
       "back": "Back to tiers",
@@ -627,7 +628,8 @@
         "priceMinimum": "The monthly price must be at least {amount}.",
         "capacity": "Enter the member limit as a whole number above zero.",
         "benefits": "Every benefit needs a title of up to {max} characters.",
-        "yearlyDiscount": "The discount must be between 1% and 50%."
+        "yearlyDiscount": "The discount must be between 1% and 50%.",
+        "description": "The description can be at most {max, number} characters."
       },
       "saveError": "Could not save this tier. Try again.",
       "sessionExpired": "Your session has ended. Sign in again.",
@@ -653,7 +655,12 @@
       "yearlyDiscount": "Yearly discount",
       "yearlyRange": "1% to 50%",
       "yearlyPresets": "Suggested:",
-      "yearlyTotal": "Yearly total (Toman)"
+      "yearlyTotal": "Yearly total (Toman)",
+      "welcomeNote": "Welcome message",
+      "welcomeNoteHint": "Shown to the supporter right after they join. You can put a private group link, a discount code or a thank-you note here.",
+      "welcomeNotePlaceholder": "Thank you for your support! Join the supporters group: ...",
+      "yearlyMonthlyCard": "Monthly price on the card (with discount)",
+      "perMonth": "/ month"
     },
     "preview": {
       "title": "Tier card preview",
@@ -664,7 +671,12 @@
       "benefitsEmpty": "Benefits you add appear here",
       "footer": "This card appears at this size on your public page.",
       "highlighted": "Recommended",
-      "highlightedStrip": "Recommended tier"
+      "highlightedStrip": "Recommended tier",
+      "interval": "Preview price",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "discount": "{percent} off",
+      "yearlyPayment": "Pay yearly:"
     },
     "picker": {
       "catalogTitle": "Add a new benefit",

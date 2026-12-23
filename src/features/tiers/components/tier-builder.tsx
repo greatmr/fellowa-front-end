@@ -35,8 +35,10 @@ import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { useDebouncedValue } from '@/features/audience'
 import {
   useCreateTierMutation,
+  useTierPricingPreview,
   useUpdateTierMutation,
   useUploadTierCoverMutation,
 } from '@/features/tiers/api/tier-hooks'
@@ -65,12 +67,14 @@ import {
 } from '@/features/tiers/lib/tier-draft'
 import {
   MAX_BENEFIT_TITLE,
+  MAX_TIER_DESCRIPTION,
   MAX_TIER_TITLE,
+  MAX_TIER_WELCOME_NOTE,
   MIN_TIER_PRICE_TOMAN,
   TIER_COVER_TYPES,
   TIER_PRICE_SHORTCUTS,
 } from '@/features/tiers/schemas/tier'
-import type { Tier, TierRole } from '@/features/tiers/types/tier'
+import type { TierDetail, TierRole } from '@/features/tiers/types/tier'
 import type { ApiError } from '@/lib/api/errors'
 import { digitsOnly } from '@/lib/digits'
 import { uploadProblem, type UploadProblem } from '@/lib/api/upload-problem'
@@ -86,13 +90,13 @@ type RolesState = {
 type Props = {
   viewerId: number
   /** The saved tier being edited; `null` creates one. */
-  saved: Tier | null
+  saved: TierDetail | null
   initialDraft: TierDraft
   roles: RolesState
   onClose: () => void
-  onDelete: (tier: Tier) => void
+  onDelete: (tier: TierDetail) => void
   /** Puts an archived tier back on sale (BE-TIER-09). */
-  onReopen: (tier: Tier) => void
+  onReopen: (tier: TierDetail) => void
   reopening: boolean
 }
 
@@ -144,6 +148,9 @@ export function TierBuilder({
   const [picker, setPicker] = useState<BenefitPickerRequest | null>(null)
   // Remounts the picker so each opening starts at its first step.
   const [pickerKey, setPickerKey] = useState(0)
+  const [previewInterval, setPreviewInterval] = useState<'monthly' | 'yearly'>(
+    'monthly'
+  )
   const [coverProblem, setCoverProblem] = useState<CoverProblem>(null)
   const [noPage, setNoPage] = useState(false)
   // 400 TIER_PRICE_BELOW_MINIMUM, shown on the price until it is edited.
@@ -169,14 +176,25 @@ export function TierBuilder({
   const archived = saved?.archived === true
   const minimum = formatMoney(MIN_TIER_PRICE_TOMAN)
   const priceWords = price === null ? '' : moneyInWords(price)
-  // The server's own figure, shown only while it still matches what is typed;
-  // an edited price or percent has no yearly total until it is saved.
-  const yearlyTotalShown =
-    saved &&
-    saved.yearlyPrice !== null &&
-    saved.yearlyDiscountPercent === draftYearlyDiscount(draft.yearlyDiscount) &&
-    saved.priceToman === price
-      ? saved.yearlyPrice
+  // The server's figures for what is typed (`GET /tire/pricing-preview`), so the
+  // yearly total and the card's discounted month show while the owner types
+  // and no amount is computed here. Off until the price and the percent are valid.
+  const yearlyDiscount = draft.yearlyEnabled
+    ? draftYearlyDiscount(draft.yearlyDiscount)
+    : null
+  const typedPrice = useDebouncedValue(
+    yearlyDiscount === null ? null : price,
+    350
+  )
+  const typedDiscount = useDebouncedValue(yearlyDiscount, 350)
+  const pricing = useTierPricingPreview(viewerId, typedPrice, typedDiscount)
+  const yearly =
+    yearlyDiscount !== null &&
+    price !== null &&
+    pricing.data &&
+    pricing.data.price === price &&
+    pricing.data.yearlyDiscountPercent === yearlyDiscount
+      ? pricing.data
       : null
   // One box above the bottom buttons, as the design has it: the first reason
   // the draft cannot be saved, or the server's price refusal.
@@ -188,8 +206,8 @@ export function TierBuilder({
         ? t('errors.priceMinimum', { amount: minimum })
         : firstError === 'yearlyDiscount'
           ? t('errors.yearlyDiscount')
-          : firstError === 'capacity'
-            ? t('errors.capacity')
+          : firstError === 'description'
+            ? t('errors.description', { max: MAX_TIER_DESCRIPTION })
             : firstError === 'benefits'
               ? t('errors.benefits', { max: MAX_BENEFIT_TITLE })
               : null
@@ -409,10 +427,15 @@ export function TierBuilder({
                     label={t('description')}
                     optional={t('optional')}
                     hint={t('descriptionHint')}
+                    aside={t('charCount', {
+                      count: format.number(draft.description.length),
+                      max: format.number(MAX_TIER_DESCRIPTION),
+                    })}
                   >
                     <Textarea
                       id={`${ids}-description`}
                       rows={4}
+                      maxLength={MAX_TIER_DESCRIPTION}
                       value={draft.description}
                       placeholder={t('descriptionPlaceholder')}
                       className="min-h-24 resize-none text-label leading-6"
@@ -631,16 +654,19 @@ export function TierBuilder({
                             }
                           />
                         </div>
-                        {yearlyTotalShown !== null ? (
-                          <div>
-                            <p className="mb-1.5 text-label font-semibold text-foreground">
-                              {t('yearlyTotal')}
-                            </p>
-                            <p className="numeric-price rounded-md border bg-muted/60 px-3 py-2 text-body font-bold text-foreground">
-                              {formatMoney(yearlyTotalShown)}
-                            </p>
-                          </div>
-                        ) : null}
+                        <div>
+                          <p className="mb-1.5 text-label font-semibold text-foreground">
+                            {t('yearlyTotal')}
+                          </p>
+                          <p
+                            aria-live="polite"
+                            className="numeric-price rounded-md border bg-muted/60 px-3 py-2 text-body font-bold text-foreground"
+                          >
+                            {yearly?.yearlyPrice != null
+                              ? formatMoney(yearly.yearlyPrice)
+                              : format.number(0)}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="me-1 text-caption text-muted-foreground">
@@ -677,6 +703,24 @@ export function TierBuilder({
                           />
                           {t('errors.yearlyDiscount')}
                         </p>
+                      ) : null}
+                      {yearly?.yearlyMonthlyPrice != null && price !== null ? (
+                        <div className="rounded-md border bg-muted/50 px-3.5 py-2.5">
+                          <p className="text-caption text-muted-foreground">
+                            {t('yearlyMonthlyCard')}
+                          </p>
+                          <p className="numeric-price mt-1 flex flex-wrap items-baseline gap-1.5">
+                            <span className="text-caption font-medium text-muted-foreground line-through">
+                              {formatMoney(price)}
+                            </span>
+                            <span className="text-body font-bold text-foreground">
+                              {formatMoney(yearly.yearlyMonthlyPrice)}
+                            </span>
+                            <span className="text-caption text-muted-foreground">
+                              {t('perMonth')}
+                            </span>
+                          </p>
+                        </div>
                       ) : null}
                     </div>
                   ) : null}
@@ -803,55 +847,37 @@ export function TierBuilder({
             </Card>
 
             <Card className="gap-0 p-6 sm:p-7">
+              <div className="mb-3.5">
+                <h2 className="text-subtitle font-semibold text-foreground">
+                  {t('welcomeNote')}{' '}
+                  <span className="text-label font-normal text-muted-foreground">
+                    {t('optional')}
+                  </span>
+                </h2>
+                <p className="mt-1 text-label leading-5 text-muted-foreground">
+                  {t('welcomeNoteHint')}
+                </p>
+              </div>
+              <Textarea
+                id={`${ids}-welcome`}
+                rows={3}
+                maxLength={MAX_TIER_WELCOME_NOTE}
+                value={draft.welcomeNote}
+                placeholder={t('welcomeNotePlaceholder')}
+                aria-label={t('welcomeNote')}
+                className="resize-none text-label leading-6"
+                onChange={(event) =>
+                  setDraft({ welcomeNote: event.target.value })
+                }
+              />
+            </Card>
+
+            <Card className="gap-0 p-6 sm:p-7">
               <h2 className="mb-2 text-subtitle font-semibold text-foreground">
                 {t('advanced')}
               </h2>
               <div className="divide-y">
-                <div className="py-4">
-                  <SwitchRow
-                    id={`${ids}-capacity`}
-                    title={t('capacity')}
-                    hint={t('capacityHint')}
-                    checked={draft.capacityEnabled}
-                    onCheckedChange={(capacityEnabled) =>
-                      setDraft({ capacityEnabled })
-                    }
-                  />
-                  {draft.capacityEnabled ? (
-                    <div className="mt-3 flex flex-wrap items-center gap-3 pt-2">
-                      <label
-                        htmlFor={`${ids}-capacity-number`}
-                        className="text-label font-medium text-muted-foreground"
-                      >
-                        {t('capacityLabel')}
-                      </label>
-                      <Input
-                        id={`${ids}-capacity-number`}
-                        value={draft.capacity}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        aria-invalid={has('capacity')}
-                        className="numeric h-9 w-24 text-center font-semibold"
-                        onChange={(event) =>
-                          setDraft({ capacity: event.target.value })
-                        }
-                      />
-                      <span className="text-label text-muted-foreground">
-                        {t('capacityUnit')}
-                      </span>
-                    </div>
-                  ) : null}
-                </div>
-                <div className="pt-4">
-                  <SwitchRow
-                    id={`${ids}-chat`}
-                    title={t('chat')}
-                    hint={t('chatHint')}
-                    checked={draft.chatEnabled}
-                    onCheckedChange={(chatEnabled) => setDraft({ chatEnabled })}
-                  />
-                </div>
-                <div className="pt-4">
+                <div className="py-2">
                   <SwitchRow
                     id={`${ids}-highlighted`}
                     title={t('highlighted')}
@@ -942,6 +968,30 @@ export function TierBuilder({
               <span className="rounded-sm border bg-card px-2 py-0.5 text-caption font-medium text-muted-foreground">
                 {tPreview('badge')}
               </span>
+              {yearly ? (
+                <div
+                  role="group"
+                  aria-label={tPreview('interval')}
+                  className="ms-auto flex shrink-0 items-center rounded-sm bg-muted p-0.5"
+                >
+                  {(['monthly', 'yearly'] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={previewInterval === value}
+                      onClick={() => setPreviewInterval(value)}
+                      className={cn(
+                        'rounded-xs px-2.5 py-1 text-caption font-semibold transition-colors',
+                        previewInterval === value
+                          ? 'bg-card text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {tPreview(value)}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <TierPreviewCard
               title={draft.title}
@@ -949,6 +999,18 @@ export function TierBuilder({
               description={draft.description}
               coverUrl={coverUrl}
               highlighted={draft.highlighted}
+              yearly={
+                yearly &&
+                yearly.yearlyMonthlyPrice !== null &&
+                yearly.yearlyPrice !== null
+                  ? {
+                      discountPercent: yearly.yearlyDiscountPercent ?? 0,
+                      monthlyPrice: yearly.yearlyMonthlyPrice,
+                      yearlyPrice: yearly.yearlyPrice,
+                    }
+                  : null
+              }
+              interval={yearly ? previewInterval : 'monthly'}
               benefits={draft.benefits.map((benefit) => benefit.title)}
             />
             <p className="mt-3.5 text-center text-caption text-muted-foreground">

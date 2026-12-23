@@ -3,6 +3,8 @@
 import {
   createTier,
   deleteTier,
+  getOwnTier,
+  getTierPricingPreview,
   listOwnTiers,
   listOwnTiersWithArchived,
   reopenTier,
@@ -23,6 +25,8 @@ import type {
   CreateTierPayload,
   Tier,
   TierCover,
+  TierDetail,
+  TierPricingPreview,
   TierRole,
   UpdateTierPayload,
 } from '@/features/tiers/types/tier'
@@ -76,6 +80,43 @@ export async function listAllTiersForHook(
   }
   return execute(async () =>
     listOwnTiersWithArchived(await authorizedToken(viewerId))
+  )
+}
+
+export async function getTierForHook(
+  viewerId: number,
+  tierId: number
+): Promise<ApiActionResult<TierDetail>> {
+  if (
+    !tierIdSchema.safeParse(viewerId).success ||
+    !tierIdSchema.safeParse(tierId).success
+  ) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return execute(async () =>
+    getOwnTier(await authorizedToken(viewerId), tierId)
+  )
+}
+
+export async function pricingPreviewForHook(
+  viewerId: number,
+  price: number,
+  yearlyDiscountPercent: number | null
+): Promise<ApiActionResult<TierPricingPreview>> {
+  if (
+    !tierIdSchema.safeParse(viewerId).success ||
+    !tierIdSchema.safeParse(price).success ||
+    (yearlyDiscountPercent !== null &&
+      !tierIdSchema.max(50).safeParse(yearlyDiscountPercent).success)
+  ) {
+    return { ok: false, status: 400, code: 'INVALID_REQUEST' }
+  }
+  return execute(async () =>
+    getTierPricingPreview(
+      await authorizedToken(viewerId),
+      price,
+      yearlyDiscountPercent
+    )
   )
 }
 

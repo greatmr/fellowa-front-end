@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { Check, Edit3 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { Money } from '@/components/common/money'
+import { Money, useFormatMoney } from '@/components/common/money'
 import { Button } from '@/components/ui/button'
 import type { Tier } from '@/features/tiers/types/tier'
 import { cn } from '@/lib/utils'
@@ -24,6 +24,7 @@ type Props = {
 export function TierCard({ tier, onEdit }: Props) {
   const t = useTranslations('tiers')
   const format = useFormatter()
+  const formatMoney = useFormatMoney()
   const hidden = tier.benefits.length - VISIBLE_BENEFITS
   const coverUrl = tier.cover?.url
 
@@ -73,6 +74,19 @@ export function TierCard({ tier, onEdit }: Props) {
             {t('card.perMonth')}
           </span>
         </p>
+        {tier.yearlyDiscountPercent !== null &&
+        tier.yearlyMonthlyPrice !== null &&
+        tier.yearlyPrice !== null ? (
+          <p className="numeric-price mt-1 text-caption font-medium text-success">
+            {t('card.yearly', {
+              monthly: formatMoney(tier.yearlyMonthlyPrice),
+              percent: format.number(tier.yearlyDiscountPercent / 100, {
+                style: 'percent',
+              }),
+              total: formatMoney(tier.yearlyPrice),
+            })}
+          </p>
+        ) : null}
         {tier.description ? (
           <p
             dir="auto"
