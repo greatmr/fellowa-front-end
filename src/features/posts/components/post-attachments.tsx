@@ -5,6 +5,7 @@ import { Loader2, Paperclip, RotateCcw, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { useDeletePostAttachmentMutation } from '@/features/posts/api/post-hooks'
 import type { QueuedAttachment } from '@/features/posts/hooks/use-attachment-queue'
 import type { SaveIntent } from '@/features/posts/lib/post-draft'
@@ -104,15 +105,19 @@ export function PostAttachments({
   const empty = attachments.length === 0 && queue.length === 0
 
   return (
-    <section aria-labelledby="post-attachments-title" className="grid gap-3">
-      <div>
+    <Card
+      role="group"
+      aria-labelledby="post-attachments-title"
+      className="gap-3 p-5"
+    >
+      <div className="border-b pb-4">
         <h2
           id="post-attachments-title"
-          className="text-body font-semibold text-foreground"
+          className="text-body font-bold text-foreground"
         >
           {t('title')}
         </h2>
-        <p className="mt-1 text-label text-muted-foreground">{t('hint')}</p>
+        <p className="mt-0.5 text-label text-muted-foreground">{t('hint')}</p>
       </div>
 
       {afterSave ? (
@@ -289,6 +294,6 @@ export function PostAttachments({
               : t('deleteError')}
         </p>
       ) : null}
-    </section>
+    </Card>
   )
 }
